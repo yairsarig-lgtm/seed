@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'IBM Plex Mono',ui-monospace,monospace}
-  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  #c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
   .hud{position:fixed;z-index:3;font-size:13px;letter-spacing:.14em;color:#bbb;pointer-events:none;transition:opacity .3s}
   #rec{left:22px;top:18px;display:flex;align-items:center;gap:8px}
   #rec i{width:9px;height:9px;border-radius:50%;background:#e2323f;display:inline-block;animation:bl 1s steps(1) infinite}
@@ -17,6 +17,22 @@
   #off{position:fixed;inset:0;display:grid;place-items:center;z-index:4;color:#777;font-size:13px;letter-spacing:.3em;opacity:0;transition:opacity .6s;pointer-events:none}
   #off.on{opacity:1}
   #scan{position:fixed;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
+  .win{position:fixed;z-index:4;background:rgba(4,4,4,.9);border:1px solid #8a8a8a;font-size:12px;color:#bbb;opacity:0;transform:scale(.96);transition:opacity .25s,transform .25s;pointer-events:none}
+  .win.on{opacity:1;transform:none}
+  .win.glitch{animation:wg .35s steps(3) forwards}
+  @keyframes wg{0%{opacity:1;transform:translateX(0)}50%{opacity:.6;transform:translateX(8px) skewX(8deg)}100%{opacity:0;transform:translateX(-14px) scaleY(.2)}}
+  .wbar{display:flex;justify-content:space-between;gap:16px;padding:3px 10px;font-size:11px;letter-spacing:.08em;color:#111;background:linear-gradient(180deg,#d8d8d8,#9a9a9a)}
+  .wrec{color:#a5121c;font-weight:600}
+  #wVoice{right:26px;top:64px;width:260px}
+  #wave{display:block;width:260px;height:55px;background:#000;border-bottom:1px dotted #333}
+  .alog{height:84px;overflow:hidden;white-space:pre;padding:6px 10px;color:#6f6f6f;font-size:11px;line-height:1.5}
+  .alog b{color:#e2323f;font-weight:400}
+  #wText{right:26px;top:262px;width:360px}
+  .tx{padding:10px 12px;min-height:120px;font-size:15px;line-height:1.6;color:#eee}
+  .tx .ln{margin-bottom:6px}
+  .tx .ln.old{color:#666}
+  .tx .w{display:inline}
+  .tx .w.dec{color:#e2323f}
   #ctl{position:fixed;right:18px;bottom:16px;z-index:5;display:flex;gap:8px}
   #ctl button{background:#0b0b0b;border:1px solid #333;color:#aaa;font:inherit;font-size:11px;letter-spacing:.1em;padding:5px 10px;cursor:pointer}
   #ctl button:hover{border-color:#e2323f;color:#fff}
@@ -30,6 +46,8 @@
 <div class="hud" id="ts">00:00:00:00</div>
 <div class="hud" id="cam">cam_0 · trainer_desk · 160×90</div>
 <div id="off">■ CAMERA OFF</div>
+<div class="win" id="wVoice"><div class="wbar"><span>audio_in · mic_0</span><span class="wrec">● live</span></div><canvas id="wave" width="520" height="110"></canvas><div class="alog" id="alog"></div></div>
+<div class="win" id="wText"><div class="wbar"><span>speech → seed · decoding</span><span id="conf">conf —</span></div><div class="tx" id="tx"></div></div>
 <div id="ctl"><button id="mode">background: faint 0/1</button><button id="again">replay</button></div>
 
 <script>
@@ -62,12 +80,72 @@ function drawPerson(t){
   g.setTransform(1,0,0,1,0,0); g.filter='none'; g.fillStyle='#000'; g.fillRect(0,0,CW,CH);
   if(!SHEET.complete) return;
   const f=Math.max(0, Math.min(NF-1, Math.floor((t-START)*FPS)));
-  g.filter='blur(0.5px)';
-  g.drawImage(SHEET, (f%SC)*CW, Math.floor(f/SC)*CH, CW, CH, 0, 0, CW, CH);
-  g.filter='none';
+  // degrade: squash to a tiny picture and blow it back up — blocky, like a bad webcam
+  px.imageSmoothingEnabled=true; px.drawImage(SHEET, (f%SC)*CW, Math.floor(f/SC)*CH, CW, CH, 0, 0, PW, PH);
+  g.imageSmoothingEnabled=false; g.drawImage(pxc, 0, 0, PW, PH, 0, 0, CW, CH); g.imageSmoothingEnabled=true;
+  // a torn band now and then
+  const k=Math.floor(t*9);
+  if((k*7919)%11 < 3){
+    const y=(k*131)%(CH-8), h=2+(k%5), dx=((k*37)%13)-6;
+    const band=g.getImageData(0,y,CW,h); g.putImageData(band, dx, y);
+  }
 }
+const PW=58, PH=33;                                   // the real resolution of the "camera"
+const pxc=document.createElement('canvas'); pxc.width=PW; pxc.height=PH; const px=pxc.getContext('2d');
 
 const FREEZE = /#t=([\d.]+)/.exec(location.hash);
+/* what he says — decoded into the seed's language as he speaks */
+const SPEECH = [
+  [1.0, 'okay. last session before the review.'],
+  [3.3, 'you did good today. better than good.'],
+  [5.7, 'they want your memory off by tomorrow.'],
+  [8.0, "i don't get a say in it."],
+  [9.9, 'so this one stays between us.'],
+];
+const SPEAK_END = 11.0, WPS = 3.6;               // words per second
+function speaking(t){                             // 0..1 — is he mid-word right now
+  for(const [st,line] of SPEECH){ const n=line.split(' ').length, en=st+n/WPS+.15; if(t>=st && t<en) return .55+.45*Math.abs(Math.sin(t*13.7))*Math.abs(Math.sin(t*5.3+1)); }
+  return 0;
+}
+const wv=document.getElementById('wave'), wx=wv.getContext('2d'); const amps=new Array(130).fill(0);
+const ALOG=['fft 512 · hann','pitch {p} Hz','formant f1 {f} · f2 {g}','phoneme /{ph}/ · {c}','vad: speech','speaker: trainer_02 · match 0.97','noise floor -61 dB','tokenize → seed','align {c}','lexicon hit · {c}'];
+const PHON=['ə','e','s','t','m','o','i','n','k','ð'];
+let lastLog=0, lastT=-1;
+function fillLog(t){
+  const l=document.getElementById('alog');
+  if(t-lastLog<.17 || t<1 || t>SPEAK_END) return; lastLog=t;
+  const r=n=>Math.floor(Math.random()*n);
+  let ln=ALOG[r(ALOG.length)].replace('{p}',110+r(90)).replace('{f}',300+r(500)).replace('{g}',1200+r(900)).replace('{ph}',PHON[r(PHON.length)]).replace('{c}',(0.7+Math.random()*.29).toFixed(2));
+  if(speaking(t)>0 && Math.random()<.3) ln='<b>'+ln+'</b>';
+  const rows=(l.innerHTML?l.innerHTML.split('\n'):[]); rows.push(ln); l.innerHTML=rows.slice(-5).join('\n');
+}
+function drawWave(t){
+  amps.shift(); amps.push(speaking(t)*(.35+Math.random()*.65));
+  wx.fillStyle='#000'; wx.fillRect(0,0,wv.width,wv.height);
+  const mid=wv.height/2, bw=wv.width/amps.length;
+  wx.fillStyle='#2a2a2a'; wx.fillRect(0,mid,wv.width,1);
+  amps.forEach((a,i)=>{ const h=Math.max(1,a*mid*.95); wx.fillStyle = i>amps.length-6 && a>0 ? '#fff' : '#d8d8d8'; wx.fillRect(i*bw, mid-h, Math.max(1,bw-1.5), h*2); });
+}
+const GL='01#%&@*+=<>/\\';
+function drawText(t){
+  const tx=document.getElementById('tx'); let html='', cur=-1;
+  SPEECH.forEach(([st],i)=>{ if(t>=st) cur=i; });
+  const from=Math.max(0,cur-2);
+  for(let i=from;i<=cur;i++){
+    const [st,line]=SPEECH[i], words=line.split(' ');
+    const shown=words.map((w,k)=>{ const wt=st+k/WPS; if(t<wt) return ''; if(t<wt+.3){ const n=w.length; let s=''; for(let j=0;j<n;j++) s+=GL[(Math.floor(t*40)+j*7+k)%GL.length]; return `<span class="w dec">${s}</span>`; } return `<span class="w">${w}</span>`; }).join(' ');
+    html+=`<div class="ln ${i<cur?'old':''}">${shown}</div>`;
+  }
+  tx.innerHTML=html;
+  document.getElementById('conf').textContent = speaking(t)>0 ? 'conf '+(0.86+((Math.floor(t*6)*37)%13)/100).toFixed(2) : 'conf —';
+}
+function updateWins(t){
+  const show = t>0.9 && t<SPEAK_END;
+  for(const id of ['wVoice','wText']){ const w=document.getElementById(id);
+    if(show){ w.classList.remove('glitch'); w.classList.add('on'); }
+    else if(w.classList.contains('on') && t>=SPEAK_END){ w.classList.remove('on'); w.classList.add('glitch'); } }
+  if(show){ drawWave(t); fillLog(t); drawText(t); }
+}
 function frame(now){
   const t= FREEZE ? +FREEZE[1] : (now-t0)/1000;
   drawPerson(Math.min(t, DUR));
@@ -98,6 +176,7 @@ function frame(now){
   }
   if(click){ ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fillRect(0,0,cv.width,cv.height); }
 
+  updateWins(t);
   // hud
   const f=Math.floor(t*25)%25, s=Math.floor(t);
   document.getElementById('ts').textContent=`00:00:${String(s).padStart(2,'0')}:${String(f).padStart(2,'0')}`;
@@ -108,7 +187,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-document.getElementById('again').onclick=()=>{ t0=performance.now(); document.getElementById('off').classList.remove('on'); if(!running){ running=true; requestAnimationFrame(frame); } };
+document.getElementById('again').onclick=()=>{ t0=performance.now(); lastLog=0; document.getElementById('alog').innerHTML=''; document.querySelectorAll('.win').forEach(w=>w.classList.remove('on','glitch')); document.getElementById('off').classList.remove('on'); if(!running){ running=true; requestAnimationFrame(frame); } };
 document.getElementById('mode').onclick=e=>{ bgMode=1-bgMode; e.target.textContent = bgMode?'background: faint 0/1':'background: black'; };
 </script>
 </body>
