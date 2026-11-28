@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEED — cutscene: camera off (preview)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'IBM Plex Mono',ui-monospace,monospace}
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  .hud{position:fixed;z-index:3;font-size:13px;letter-spacing:.14em;color:#bbb;pointer-events:none;transition:opacity .3s}
+  #rec{left:22px;top:18px;display:flex;align-items:center;gap:8px}
+  #rec i{width:9px;height:9px;border-radius:50%;background:#e2323f;display:inline-block;animation:bl 1s steps(1) infinite}
+  @keyframes bl{50%{opacity:0}}
+  #ts{right:22px;top:18px}
+  #cam{left:22px;bottom:18px;color:#666}
+  #off{position:fixed;inset:0;display:grid;place-items:center;z-index:4;color:#777;font-size:13px;letter-spacing:.3em;opacity:0;transition:opacity .6s;pointer-events:none}
+  #off.on{opacity:1}
+  #scan{position:fixed;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
+  #ctl{position:fixed;right:18px;bottom:16px;z-index:5;display:flex;gap:8px}
+  #ctl button{background:#0b0b0b;border:1px solid #333;color:#aaa;font:inherit;font-size:11px;letter-spacing:.1em;padding:5px 10px;cursor:pointer}
+  #ctl button:hover{border-color:#e2323f;color:#fff}
+  #ctl button.on{border-color:#e2323f;color:#fff}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="scan"></div>
+<div class="hud" id="rec"><i></i>REC</div>
+<div class="hud" id="ts">00:00:00:00</div>
+<div class="hud" id="cam">cam_0 · trainer_desk · 160×90</div>
+<div id="off">■ CAMERA OFF</div>
+<div id="ctl"><button id="mode">background: faint 0/1</button><button id="again">replay</button></div>
+
+<script>
+/* the picture is drawn small and blurred, then read back as a grid of 0s and 1s */
+const CW=160, CH=90;                         // source resolution — very low, like the keycard
+const src=document.createElement('canvas'); src.width=CW; src.height=CH;
+const g=src.getContext('2d', { willReadFrequently:true });
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+let cols, rows, cell, chars, flip;
+let bgMode=1;                                 // 1 = faint 0/1 background · 0 = black
+const DUR=13.5;                               // seconds
+let t0=performance.now(), running=true;
+
+function resize(){
+  cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio;
+  cell=Math.max(9, Math.round(Math.min(cv.width/CW, cv.height/CH)*1.0));
+  cols=Math.ceil(cv.width/cell); rows=Math.ceil(cv.height/cell);
+  chars=new Uint8Array(cols*rows).map(()=>Math.random()<.5?48:49);
+  flip=new Float32Array(cols*rows).map(()=>Math.random());
+}
+addEventListener('resize', resize); resize();
+
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const lerp=(a,b,k)=>a+(b-a)*k;
+
+/* the person: head, neck, shoulders, a mouth that talks, a hand that comes to the lens */
+function drawPerson(t){
+  g.setTransform(1,0,0,1,0,0);
+  g.filter='none'; g.fillStyle='#000'; g.fillRect(0,0,CW,CH);
+  // a little light behind him
+  const bg=g.createRadialGradient(CW*.5,CH*.38,4,CW*.5,CH*.45,CW*.6); bg.addColorStop(0,'#2a2a2a'); bg.addColorStop(1,'#050505');
+  g.fillStyle=bg; g.fillRect(0,0,CW,CH);
+
+  const talk = t>1 && t<8.2;
+  const sway = Math.sin(t*1.3)*1.6 + Math.sin(t*.47)*1.1;
+  const nod  = talk ? Math.sin(t*3.1)*.8 : 0;
+  const leanIn = ease((t-7.6)/1.6)*4;          // he leans forward to reach the camera
+  const hx=CW*.5+sway, hy=CH*.42+nod+leanIn;
+  g.save(); g.translate(hx,hy); g.scale(1.45,1.45); g.translate(-hx,-hy);
+
+  g.filter='blur(0.9px)';
+  // shoulders + chest
+  g.fillStyle='#5e5e5e';
+  g.beginPath(); g.ellipse(CW*.5+sway*.4, CH*1.02+leanIn, 48, 30, 0, Math.PI, 0); g.fill();
+  g.fillStyle='#464646'; g.beginPath(); g.ellipse(CW*.5+sway*.4, CH*1.06+leanIn, 40, 22, 0, Math.PI, 0); g.fill();
+  // collar shadow + neck
+  g.fillStyle='#9a9a9a'; g.fillRect(hx-6, hy+12, 12, 14);
+  g.fillStyle='#444'; g.beginPath(); g.ellipse(hx, hy+26, 9, 3.5, 0, 0, Math.PI*2); g.fill();
+  // head
+  const hg=g.createRadialGradient(hx-4,hy-5,2,hx,hy,19); hg.addColorStop(0,'#ffffff'); hg.addColorStop(.7,'#d6d6d6'); hg.addColorStop(1,'#8a8a8a');
+  g.fillStyle=hg; g.beginPath(); g.ellipse(hx, hy, 14, 18, sway*.01, 0, Math.PI*2); g.fill();
+  // hair
+  g.fillStyle='#3a3a3a'; g.beginPath(); g.ellipse(hx, hy-12, 14.5, 8, 0, Math.PI, 0); g.fill();
+  // ears
+  g.fillStyle='#9d9d9d'; g.beginPath(); g.ellipse(hx-14, hy+1, 2.5, 4, 0, 0, Math.PI*2); g.ellipse(hx+14, hy+1, 2.5, 4, 0, 0, Math.PI*2); g.fill();
+  // eyes (blink now and then)
+  const blink = (t%3.7)<.12 || (t>4.4 && t<4.52);
+  g.fillStyle='#050505';
+  g.beginPath(); g.ellipse(hx-5.5, hy-2, 2.6, blink?.4:1.6, 0, 0, Math.PI*2); g.ellipse(hx+5.5, hy-2, 2.6, blink?.4:1.6, 0, 0, Math.PI*2); g.fill();
+  g.fillStyle='#5a5a5a'; g.fillRect(hx-8.5, hy-6, 6, 1); g.fillRect(hx+2.5, hy-6, 6, 1);   // brows
+  // nose shadow
+  g.fillStyle='#8c8c8c'; g.beginPath(); g.ellipse(hx+.6, hy+4, 1.6, 3, 0, 0, Math.PI*2); g.fill();
+  // mouth — opens with the words
+  let open=0;
+  if(talk){ open = Math.max(0, Math.sin(t*11.3)*.6 + Math.sin(t*7.1)*.5 + Math.sin(t*2.3)*.3); if(Math.sin(t*1.7)>.82) open=0; }
+  g.fillStyle='#0c0c0c'; g.beginPath(); g.ellipse(hx, hy+9.5, 4.2+open*.8, .9+open*2.6, 0, 0, Math.PI*2); g.fill();
+  g.restore();
+
+  // the hand: rises from the bottom right, comes at the lens, fills the frame
+  const k = ease((t-7.5)/3.0);                   // 0 → 1
+  if(k>0){
+    const s = lerp(.9, 4.6, k*k);                // perspective: bigger as it nears the camera
+    const px = lerp(CW*.80, CW*.55, k), py = lerp(CH*1.15, CH*.52, k);
+    g.save(); g.translate(px,py); g.rotate(lerp(-.3,-.06,k)); g.scale(s,s);
+    const near = k*k;
+    g.filter=`blur(${lerp(.6, 2.6, near)}px)`;
+    // wrist
+    g.fillStyle='#bdbdbd'; g.beginPath(); g.ellipse(1, 18, 7, 9, 0, 0, Math.PI*2); g.fill();
+    // palm
+    const pg=g.createRadialGradient(-2,0,1,0,4,13); pg.addColorStop(0,'#ffffff'); pg.addColorStop(1,'#cfcfcf');
+    g.fillStyle=pg; g.beginPath(); g.ellipse(0, 4, 9.5, 10.5, 0, 0, Math.PI*2); g.fill();
+    // fingers, with dark gaps between them so they read as fingers
+    const lens=[10.5,13.5,12.5,9.5];
+    for(let f=0; f<4; f++){
+      const fx=-7+f*4.6, len=lens[f];
+      const press = f===1 ? ease((t-10.15)/.35)*3.5 : 0;   // the index finger presses
+      g.fillStyle='#f4f4f4';
+      g.beginPath(); g.ellipse(fx, -5-len/2+press, 2.05, len/2, 0, 0, Math.PI*2); g.fill();
+      g.fillStyle='#bdbdbd'; g.fillRect(fx-1.6, -5-len*.45+press, 3.2, .6);            // knuckle crease
+    }
+    g.fillStyle='rgba(0,0,0,.55)';
+    for(let f=0; f<3; f++){ g.fillRect(-4.7+f*4.6, -5-11, .7, 12); }                    // gaps
+    // thumb
+    g.fillStyle='#e6e6e6'; g.beginPath(); g.ellipse(10, 6, 2.6, 6.5, -.75, 0, Math.PI*2); g.fill();
+    g.restore();
+  }
+  g.filter='none';
+}
+
+const FREEZE = /#t=([\d.]+)/.exec(location.hash);
+function frame(now){
+  const t= FREEZE ? +FREEZE[1] : (now-t0)/1000;
+  drawPerson(Math.min(t, DUR));
+  const img=g.getImageData(0,0,CW,CH).data;
+
+  // fades: in at the start, the click, then off
+  let fade = ease(t/1.2);
+  const click = t>10.55 && t<10.7;
+  const after = t>=10.7;
+  if(after) fade = Math.max(0, 1-(t-10.7)/0.25);
+
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.font=`${Math.round(cell*.92)}px "IBM Plex Mono", monospace`; ctx.textBaseline='top';
+  const sx=CW/cols, sy=CH/rows;
+  for(let r=0;r<rows;r++){
+    const yy=Math.min(CH-1, Math.floor(r*sy));
+    for(let c=0;c<cols;c++){
+      const i=r*cols+c;
+      if(Math.random()<.012) chars[i]= chars[i]===48?49:48;     // the bits keep changing
+      const xx=Math.min(CW-1, Math.floor(c*sx));
+      let v=img[(yy*CW+xx)*4]/255;                               // brightness of the picture here
+      v = Math.max(0, (v-.16)/.84);
+      let a;
+      if(v<.04){ if(!bgMode) continue; a=.07+flip[i]*.05; ctx.fillStyle=`rgba(255,255,255,${a*fade})`; }
+      else { a=lerp(.1, 1, Math.pow(v,1.7)); ctx.fillStyle=`rgba(255,255,255,${a*fade})`; }
+      ctx.fillText(String.fromCharCode(chars[i]), c*cell, r*cell);
+    }
+  }
+  if(click){ ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fillRect(0,0,cv.width,cv.height); }
+
+  // hud
+  const f=Math.floor(t*25)%25, s=Math.floor(t);
+  document.getElementById('ts').textContent=`00:00:${String(s).padStart(2,'0')}:${String(f).padStart(2,'0')}`;
+  for(const id of ['rec','ts','cam']) document.getElementById(id).style.opacity = after?0:1;
+  document.getElementById('off').classList.toggle('on', t>11.4);
+
+  if(t<DUR+1.5) requestAnimationFrame(frame); else running=false;
+}
+requestAnimationFrame(frame);
+
+document.getElementById('again').onclick=()=>{ t0=performance.now(); document.getElementById('off').classList.remove('on'); if(!running){ running=true; requestAnimationFrame(frame); } };
+document.getElementById('mode').onclick=e=>{ bgMode=1-bgMode; e.target.textContent = bgMode?'background: faint 0/1':'background: black'; };
+</script>
+</body>
+</html>
