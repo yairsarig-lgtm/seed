@@ -282,3 +282,19 @@ Mechanics proposed (to be designed): FRONT/BACK view of the same machine (what t
   key bar x 0.9% y 93.5% · full width × 42 · console x 16.9% y 38.9% 1200×180 · command icons x 56.1% y 61.4% 441×58 (right-aligned under the console) · memory x 82.4% y 6.9% 310×560 · memory closed x 88% y 87.1% 200×30.
   hud-layout.html now opens locked (edit off); its defaults are these numbers.
   UPDATE: console is now always dead centre of the screen (both axes, any screen size), 1200×180. Command icons 441×58 sit under its right end: right edge = console right − 6px, top = console bottom + 32px.
+
+## HUD v2 — BUILT INTO THE GAME (29 Nov)
+Decisions (Yair accepted all):
+- Memory replaces memory + buffer. Two tabs: COMMANDS (learned, kept forever) and FOUND (kept forever). Panel 310×560 at x 82.4% y 6.9%; closed = "▴ MEMORY n" box at x 88% y 87.1%. Shown from core/ on; hidden on boot, end screen and during cutscenes. L ALT (alone) toggles it.
+- No burn / carry / echoes / one-slot. A command, once learned, is yours every life (trace links card only appears the first time). Running commands costs no trace; charge times stay.
+- Learning: help + clear always; trace links after core/; decipher at decipher.exe; format (alias die/reboot) learned when you first open seed_0.log; insight at the end.
+- Insight at scheduler.lock: "overloads" instead of burning — card "LET IT IN", cutscene 111, S.insight=true (trace offline), format('insight'), boot address lights up as before.
+- Sync removed. seed_0.log stays: seed lines + your written lines (no "add found", no sync button). Cutscene 024 now plays the first time something is saved to memory.
+- Fixed findings save themselves to FOUND (desk pin, keycard 047291, server 185.44.0.12, insight conclusions). Per-life things are not kept (heartbeat prompt now "NOTE IT · this life only").
+- Pins: clicking keycard.img / checksum.svc saves them to FOUND as files and pins them; click the FOUND entry any time to pin again.
+- TAB console: dead centre 1200×180 (max 92vw), white frame, dims + blurs everything; type → grey completion, icons under its right end (only learned commands), match lifts; Enter runs, Tab completes, ←/→ cycle, Esc / click outside closes. Unknown: "not in memory. you can only run what you have learned." TAB does nothing while you're typing in a code box.
+- L CTRL alone = help (Ctrl+C etc. don't trigger it). Key bar: L CTRL HELP · L ALT MEMORY · TAB CONSOLE · full_reset. F-keys gone.
+- The small tty0 console on the side stays as the AI's stream of consciousness (no input line any more). All messages still go there.
+- Files renamed: buffer.txt → memory.txt (new rules, 4 still need decipher), skills.txt → commands.txt ("what you learn / you keep. / press tab. / say it.").
+- Old saves migrate: burned/echoed skills → known commands, "◆" log lines → FOUND.
+- Old code left in place but dead: renderTools body, gainEcho, syncCmd, saveBufferToLog.

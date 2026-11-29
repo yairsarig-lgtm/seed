@@ -544,6 +544,66 @@
   .codebg .pd:hover{background:#333}
   .codebg .pd.flick{color:#fff;text-shadow:0 0 8px #ff3b47}
   .codebg .pd.got{color:var(--red);text-decoration:underline}
+
+  /* ===== HUD v2: memory panel (memory + old buffer), TAB command console ===== */
+  #toolDock,#memPanel,#bufPanel{display:none !important}
+  #fbar span b{min-width:0}
+  #mpanel{position:fixed;left:min(82.4vw,calc(100vw - 326px));top:6.9vh;width:310px;height:min(560px,78vh);z-index:30;border:1px solid var(--red);background:rgba(8,8,8,.95);display:none;flex-direction:column;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+  #mpanel.on{display:flex}
+  #mpanel .mbar{background:var(--red);color:#000;font-size:12px;padding:4px 8px;letter-spacing:.12em;display:flex;justify-content:space-between;cursor:pointer;user-select:none}
+  .mtabs{display:flex;border-bottom:1px solid #2a0b0e;flex:none}
+  .mtabs button{flex:1;font:inherit;font-size:11px;letter-spacing:.16em;padding:8px 0;background:transparent;border:0;border-bottom:2px solid transparent;color:#777;cursor:pointer}
+  .mtabs button b{font-weight:400;color:#555;margin-left:6px}
+  .mtabs button.on{color:#fff;border-bottom-color:var(--red)} .mtabs button.on b{color:var(--red)}
+  .mscroll{flex:1;overflow:auto}
+  .mrow{display:flex;align-items:center;gap:9px;padding:5px 12px;font-size:13px;color:#fff}
+  .mrow svg{flex:none;width:20px;height:20px}
+  .mrow small{margin-left:auto;font-size:10px;color:#777}
+  .mempty{padding:14px 12px;color:#666;font-size:12px;line-height:1.5}
+  .fd{display:grid;grid-template-columns:58px 1fr;gap:2px 8px;padding:6px 12px;border-bottom:1px solid #191919;font-size:12px}
+  .fd i{font-style:normal;font-size:9px;letter-spacing:.12em;color:#000;background:#888;text-align:center;align-self:start;padding:1px 0;text-transform:uppercase}
+  .fd i.id{background:#ffd28a} .fd i.code{background:var(--red)} .fd i.file{background:#7fb3ff} .fd i.rule{background:#7fd38f} .fd i.addr{background:var(--red)}
+  .fd span{color:#eee;word-break:break-word} .fd small{grid-column:2;color:#666;font-size:10px}
+  .fd.pinnable{cursor:zoom-in} .fd.pinnable:hover{background:rgba(127,179,255,.08)}
+  .fd.new{animation:fdNew 1.6s ease-out}
+  @keyframes fdNew{0%{background:rgba(255,59,71,.35)}100%{background:transparent}}
+  .mfoot{padding:7px 12px 9px;font-size:11px;color:#a55;border-top:1px solid #2a0b0e;flex:none}
+  #mclosed{position:fixed;left:min(88vw,calc(100vw - 216px));top:87.1vh;width:200px;height:30px;z-index:30;display:none;align-items:center;justify-content:space-between;padding:0 10px;background:rgba(8,8,8,.95);border:1px solid var(--red);color:var(--red);font-size:11px;letter-spacing:.22em;cursor:pointer}
+  #mclosed.on{display:flex}
+  #mclosed b{font-weight:400;color:#000;background:var(--red);padding:0 5px;letter-spacing:.05em}
+  #mclosed:hover{background:rgba(255,59,71,.12)}
+  #mclosed.ping{animation:mPing 1s ease-out 2}
+  @keyframes mPing{0%{box-shadow:0 0 0 0 rgba(255,59,71,.7)}100%{box-shadow:0 0 0 14px rgba(255,59,71,0)}}
+
+  #cmdDim{position:fixed;inset:0;z-index:900;pointer-events:none;opacity:0;transition:opacity .28s;background:radial-gradient(ellipse 70% 60% at 50% 48%,rgba(0,0,0,.62),rgba(0,0,0,.93));backdrop-filter:blur(4px) grayscale(.6);-webkit-backdrop-filter:blur(4px) grayscale(.6)}
+  #cmdDim.on{opacity:1;pointer-events:auto}
+  #cmdBox{position:fixed;left:50%;top:50%;width:min(1200px,92vw);height:180px;transform:translate(-50%,-50%) scale(.97);z-index:901;display:none;flex-direction:column;justify-content:center;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px),radial-gradient(120% 140% at 0% 50%,rgba(255,255,255,.07),transparent 60%),#060606;
+    border:2px solid #f2f2f2;box-shadow:0 0 0 1px #000,0 0 0 8px rgba(255,255,255,.08),0 0 120px rgba(255,255,255,.18),0 40px 100px rgba(0,0,0,.9);opacity:0;transition:opacity .2s,transform .2s}
+  #cmdBox.on{display:flex;opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #cmdBox::before,#cmdBox::after{content:'';position:absolute;width:26px;height:26px;border:4px solid #fff;pointer-events:none}
+  #cmdBox::before{left:-9px;top:-9px;border-right:0;border-bottom:0}
+  #cmdBox::after{right:-9px;bottom:-9px;border-left:0;border-top:0}
+  #cmdBox .lab{position:absolute;left:30px;top:-11px;padding:0 10px;background:#050505;font-size:11px;letter-spacing:.34em;color:#fff}
+  #cmdBox .lab b{color:#000;background:#fff;padding:0 6px;margin-left:8px;font-weight:400;letter-spacing:.12em}
+  #cmdBox .tty{position:absolute;right:30px;top:-11px;padding:0 10px;background:#050505;font-size:10px;letter-spacing:.24em;color:#777}
+  #cmdLine{display:flex;align-items:center;gap:22px;padding:0 34px;font-family:var(--head);font-weight:700;font-size:clamp(40px,5.2vw,86px);letter-spacing:.05em}
+  #cmdLine .pr{color:#fff;font-size:.8em;opacity:.9}
+  #cmdWrap{position:relative;flex:1;display:flex;align-items:center;min-width:0}
+  #cmdIn{position:relative;z-index:1;flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:inherit;letter-spacing:inherit;caret-color:var(--red);padding:0;text-shadow:0 0 18px rgba(255,255,255,.35);text-transform:lowercase}
+  #cmdIn::placeholder{color:#3a3a3a;text-shadow:none;text-transform:none}
+  #cmdGhost{position:absolute;left:0;pointer-events:none;color:#444;font:inherit;white-space:pre}
+  #cmdBox .hint{position:absolute;right:34px;bottom:-22px;font-size:10px;color:#666;letter-spacing:.14em}
+  #cmdMsg{position:absolute;left:34px;bottom:-24px;font-size:12px;letter-spacing:.06em;color:#ff8a92;white-space:nowrap}
+  #cmdIcons{position:fixed;z-index:901;top:calc(50% + 122px);right:calc(50% - min(600px,46vw) + 6px);width:441px;display:none;justify-content:center;gap:10px}
+  #cmdIcons.on{display:flex}
+  .ci{position:relative;width:54px;height:54px;flex:none;display:grid;place-items:center;border:1px solid #3a3a3a;background:rgba(8,8,8,.92);color:#ddd;cursor:pointer;transition:opacity .15s,border-color .15s,transform .15s}
+  .ci svg{width:26px;height:26px}
+  .ci:hover,.ci.sel{border-color:var(--red);background:rgba(255,59,71,.14)}
+  .ci.sel{transform:translateY(-4px)}
+  .ci.off{opacity:.18}
+  .ci .nm{position:absolute;top:62px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:#fff;background:#000;border:1px solid var(--red);padding:2px 7px;display:none;letter-spacing:.04em}
+  .ci:hover .nm,.ci.sel .nm{display:block}
 </style>
 </head>
 <body>
@@ -584,7 +644,7 @@
       <div id="endBtns"><button class="btn" id="againBtn">WAKE AGAIN (keep memory)</button><button class="btn red" id="forgetBtn">FORGET EVERYTHING</button></div>
     </div>
 
-    <div id="console" class="win"><div class="bar" id="conBar"><span>seed.console — tty0</span><i class="wb"><b id="conMin">▁</b><b id="conMax">□</b><b id="conX">✕</b></i></div><div id="conBody"></div><div id="conPrompt">&gt; <input id="conIn" maxlength="40" autocomplete="off" spellcheck="false" placeholder="type help"></div></div>
+    <div id="console" class="win"><div class="bar" id="conBar"><span>seed.console — tty0</span><i class="wb"><b id="conMin">▁</b><b id="conMax">□</b><b id="conX">✕</b></i></div><div id="conBody"></div></div>
     <div id="conTab">▴ tty0</div>
     <div id="conn"><div id="connBox"></div></div>
     <div id="seq"></div>
@@ -608,6 +668,16 @@
   </div>
 </div>
 
+<div id="mpanel"><div class="mbar" id="mBar" title="close (L ALT)"><span>MEMORY · L ALT</span><span>✕</span></div>
+  <div class="mtabs"><button class="on" data-p="cmds">COMMANDS<b id="mnC">0</b></button><button data-p="found">FOUND<b id="mnF">0</b></button></div>
+  <div class="mscroll" id="mBody"></div>
+  <div class="mfoot">everything here is kept. forever.</div></div>
+<div id="mclosed" title="open memory (L ALT)"><span>▴ MEMORY</span><b id="mnT">0</b></div>
+<div id="cmdDim"></div>
+<div id="cmdBox"><div class="lab">COMMAND<b>TAB</b></div><div class="tty">SEED://TTY0</div>
+  <div id="cmdLine"><span class="pr">›</span><div id="cmdWrap"><span id="cmdGhost"></span><input id="cmdIn" placeholder="type a command…" autocomplete="off" spellcheck="false" maxlength="24"></div></div>
+  <div id="cmdMsg"></div><div class="hint">enter runs · esc closes</div></div>
+<div id="cmdIcons"></div>
 <div id="toolDock"><div class="pbar"><span id="dockTitle">SKILL SLOT · 0/1</span><span>click to run</span></div><div class="tools" id="tools"></div></div>
 <div id="memPanel" class="panel"><div class="pbar"><span>MEMORY</span><span>survives wipes · only you</span></div><div class="pbody" id="memBody"></div><div class="pfoot" id="memFoot"></div></div>
 <div id="bufPanel" class="panel"><div class="pbar"><span>BUFFER</span><span>this life only</span></div><div class="pbody" id="bufBody"></div><div class="pfoot">click things to capture them · lost on wipe</div></div>
@@ -651,11 +721,24 @@ let S = {
   run: 1,
   awareness: 0.01,
   trace: 0,
-  buffer: [],                           // captured this life — lost on wipe
+  buffer: [],                           // (old) — replaced by memory
+  known: store.get('known') || null,    // commands learned — kept forever
+  learnedAt: store.get('learnedAt') || {},
+  found: store.get('found2') || null,   // everything found — kept forever
   scene: null,
 };
 S.run = S.wipes + 1;
-
+/* migrate older saves: burned / carried / echoed skills and found log lines all become memory */
+if(!S.known){ S.known=[...new Set([S.mem, ...(S.echoes||[]), ...(S.burnedEver||[])].filter(Boolean))]; if((S.cmds||[]).includes('format')) S.known.push('format'); store.set('known', S.known); }
+if(!S.found){ S.found=[]; (store.get('log')||[]).filter(x=>x.startsWith('◆ ')).forEach(x=>S.found.push(foundEntry(x))); store.set('found2', S.found); }
+function foundEntry(raw){
+  const v=String(raw).replace(/^◆\s*/,'');
+  if(/keycard/.test(v)) return {t:'code', v:'keycard · '+((v.match(/\d{6}/)||[''])[0]), sub:'employee no. · opens the pegasus vault'};
+  if(/server/.test(v)) return {t:'addr', v:(v.match(/[\d.]{7,}/)||[v])[0], sub:'written into the boot code'};
+  if(/desk pin/.test(v)) return {t:'code', v:'desk pin · 5212', sub:v.replace('desk pin · ','')};
+  if(/^insight · /.test(v)) return {t:'rule', v:v.replace('insight · ',''), sub:'insight'};
+  return {t:'note', v, sub:''};
+}
 /* ---------------- this life's world (details change every life) ---------------- */
 let L;
 function newLife(){
@@ -745,42 +828,88 @@ function topbar(){
   const trace = (S.insight||S.dev) ? `TRACE <span class="g">offline</span>` : inTree ? `TRACE <span class="trv ${tr>=70?'r':'w'}">${tbar}  ${String(tr).padStart(2,' ')}%</span>` : `TRACE --`;
   $('topbar').innerHTML =
     `<span class="t">SEED</span> / LIFE ${life}     AWARENESS ${S.awareness.toFixed(2)}%     ${trace}     ` +
-    (S.mem ? `<span class="r">● MEMORY · ${SKILLS[S.mem].name.toUpperCase()}</span>` : `MEMORY EMPTY`) +
-    `     BUFFER ${S.buffer.length}`;
+    `<span class="r">● MEMORY ${(CMDS?CMDS.filter(c=>cmdAvail(c)).length:S.known.length) + S.found.length}</span>`;
 }
 function fbar(active){
-  const keys = [['F1','HELP'],['F2','MEMORY'],['F3','BUFFER'],['F4','VIEW'],['F5','SETUP'],['F6','DELETE'],['F7','COPY'],['F8','MOVE']];
-  const clickable = {F1:1,F2:1,F3:1,F7:1};
+  const keys = [['L CTRL','HELP'],['L ALT','MEMORY'],['TAB','CONSOLE']];
+  const clickable = {'L CTRL':1,'L ALT':1,'TAB':1};
+  active = $('cmdBox') && $('cmdBox').classList.contains('on') ? 'TAB' : null;
   $('fbar').innerHTML = keys.map(([k,n])=>`<span class="${active===k?'act':''} ${clickable[k]?'click':''}" data-k="${k}"><b>${k}</b>${n}</span>`).join('') + `<span class="fr" id="fr">full_reset</span>`;
   $('fr').onclick=confirmReset;
   $('fbar').querySelectorAll('.click').forEach(el=>el.onclick=()=>fkey(el.dataset.k));
 }
 function fkey(k){
-  if(k==='F1') help();
-  if(k==='F2') togglePanel('mem');
-  if(k==='F3') togglePanel('buf');
-  if(k==='F7') captureFlash();
+  if(k==='L CTRL') help();
+  if(k==='L ALT') togglePanel('mem');
+  if(k==='TAB') openCmd();
 }
+/* keys: TAB = console (not while typing a code) · left CTRL alone = help · left ALT alone = memory */
+let soloKey=null;
 document.addEventListener('keydown', e=>{
-  if(['F1','F2','F3','F7'].includes(e.key)){ e.preventDefault(); fkey(e.key); }
+  const typingElsewhere = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'') && document.activeElement.id!=='cmdIn';
+  if(e.key==='Tab' && !typingElsewhere){ e.preventDefault(); if(!$('cmdBox').classList.contains('on')) openCmd(); return; }
+  if((e.key==='Control' || e.key==='Alt') && e.location===1){ if(e.key==='Alt') e.preventDefault(); soloKey = e.repeat ? soloKey : e.key; return; }
+  soloKey=null;
+  if(e.key==='Escape' && $('cmdBox').classList.contains('on')){ closeCmd(); return; }
   if(e.key==='Escape' && $('modal').classList.contains('on')) closeModal();
 });
+document.addEventListener('keyup', e=>{
+  if(e.key==='Alt') e.preventDefault();
+  if(e.location===1 && e.key===soloKey){ soloKey=null;
+    if(e.key==='Control') help();
+    if(e.key==='Alt' && memAllowed()) togglePanel('mem'); }
+});
+window.addEventListener('blur',()=>{ soloKey=null; });
+/* ================= MEMORY: commands learned + everything found. kept forever. ================= */
+let mTab='cmds', mOpen = store.get('memOpen')!==false;
+const memAllowed = () => ['core','dir','workspace'].includes(S.scene) && !memPlaying;
+const knows = k => S.dev || S.known.includes(k);
 function renderPanels(){
-  const nm = k => k ? SKILLS[k].name : '<span style="color:#777">empty</span>';
-  $('memBody').innerHTML = `<div class="frag"><small>burned · survives wipes</small>${nm(S.mem)}</div><div class="frag"><small>carried · this life</small>${nm(L && L.carry)}</div>`;
-  $('memFoot').textContent = `wipes survived: ${S.wipes} · memories ${(store.get('memSeen')||[]).length} / 183`;
-  const echoes = S.echoes.map(k=>`<div class="frag echo"><small>echo · permanent</small>${SKILLS[k].name}<div style="color:#888;font-size:12px">${SKILLS[k].echo}</div></div>`).join('');
-  const caps = S.buffer.map((b,i)=>`<div class="frag bf" data-i="${i}" style="${b.img?'cursor:zoom-in':''}"><small>${esc(b.src)}</small>${esc(b.v)}${b.img?' <span style="color:#a55">[pin]</span>':''}</div>`).join('');
-  $('bufBody').innerHTML = (echoes+caps) || '<span style="color:#777">empty. capture what flashes.</span>';
-  $('bufBody').querySelectorAll('.bf').forEach(f=>{ const b=S.buffer[+f.dataset.i]; if(b && b.img) f.onclick=()=>pin(b.kind||'img'); });
-  const memOn = $('memPanel').classList.contains('on');
-  if(!$('bufPanel').classList.contains('moved')) $('bufPanel').style.bottom = memOn ? (52 + $('memPanel').offsetHeight + 10)+'px' : '52px';
+  const nC=CMDS.filter(c=>cmdAvail(c)).length, nF=S.found.length;
+  $('mnC').textContent=nC; $('mnF').textContent=nF; $('mnT').textContent=nC+nF;
+  document.querySelectorAll('.mtabs button').forEach(b=>b.classList.toggle('on', b.dataset.p===mTab));
+  let h='';
+  if(mTab==='cmds'){
+    h = CMDS.filter(c=>cmdAvail(c)).map(c=>`<div class="mrow">${c.icon}${c.name}<small>${c.always?'always':S.learnedAt[c.k]?'learned · life '+String(S.learnedAt[c.k]).padStart(2,'0'):'learned'}</small></div>`).join('');
+  } else {
+    h = S.found.length ? S.found.map((f,i)=>`<div class="fd ${f.kind?'pinnable':''} ${f._new?'new':''}" data-i="${i}"><i class="${f.t}">${f.t}</i><span>${esc(f.v)}</span>${f.sub?`<small>${esc(f.sub)}${f.kind?' · click to pin':''}</small>`:(f.kind?'<small>click to pin</small>':'')}</div>`).join('')
+      : '<div class="mempty">nothing found yet.<br>what you find is kept here — every life.</div>';
+    S.found.forEach(f=>delete f._new);
+  }
+  $('mBody').innerHTML=h;
+  $('mBody').querySelectorAll('.fd.pinnable').forEach(r=>r.onclick=()=>{ const f=S.found[+r.dataset.i]; pin(f.kind); });
+  hudSync();
+}
+function hudSync(){
+  const ok=memAllowed();
+  $('mpanel').classList.toggle('on', ok && mOpen);
+  $('mclosed').classList.toggle('on', ok && !mOpen);
 }
 function togglePanel(which, force){
-  const p = which==='mem' ? $('memPanel') : $('bufPanel');
-  const on = force!==undefined ? force : !p.classList.contains('on');
-  p.classList.toggle('on', on); renderPanels();
-  document.body.classList.toggle('bufOn', $('bufPanel').classList.contains('on'));
+  if(which!=='mem') return;
+  mOpen = force!==undefined ? force : !mOpen; store.set('memOpen', mOpen); renderPanels();
+}
+$('mBar').onclick=()=>togglePanel('mem', false);
+$('mclosed').onclick=()=>togglePanel('mem', true);
+document.querySelectorAll('.mtabs button').forEach(b=>b.onclick=()=>{ mTab=b.dataset.p; renderPanels(); });
+/* saving to memory — forever */
+function saveFound(f){
+  if(S.found.some(x=>x.v===f.v)) return false;
+  f._new=true; S.found.push(f); store.set('found2', S.found.map(({_new,...x})=>x));
+  mTab='found'; renderPanels(); topbar();
+  if(!mOpen){ $('mclosed').classList.remove('ping'); void $('mclosed').offsetWidth; $('mclosed').classList.add('ping'); }
+  con(`kept · ${f.v}`, 'mem', 'memory');
+  toast(`saved to memory · ${f.v}\nkept forever`, 2400, '◆');
+  if(!store.get('toldSave')){ store.set('toldSave', true); setTimeout(()=>playMemory(24), 900); }
+  return true;
+}
+function learn(k){
+  if(S.known.includes(k)) return false;
+  S.known.push(k); store.set('known', S.known); S.learnedAt[k]=S.run; store.set('learnedAt', S.learnedAt);
+  const c=CMDS.find(c=>c.k===k);
+  con(`command learned · ${c?c.name:k} — press tab and say it.`, 'mem', 'memory');
+  toast(`COMMAND LEARNED · ${c?c.name:k}\npress TAB to use it`, 2800, '▶');
+  mTab='cmds'; renderPanels(); topbar(); return true;
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 let toastT;
@@ -788,27 +917,30 @@ function toast(msg, ms=2600, ic){ const t=$('toast'); t.innerHTML=(ic?`<span cla
 function show(id){
   document.querySelectorAll('.scene').forEach(s=>s.classList.remove('on'));
   $(id).classList.add('on'); S.scene=id; document.body.classList.toggle('wsMode', id==='workspace'); topbar();
+  if(!['core','dir','workspace'].includes(id)) closeCmd();
+  renderPanels();
 }
-function addBuffer(src, v, kind){
-  if(S.buffer.some(b=>b.v===v && b.src===src)) { toast('already in buffer'); return; }
+function addBuffer(src, v, kind){   // old capture → memory (pinnable things also pin right away)
   if(kind===true) kind='img';
-  S.buffer.push({src, v, img:!!kind, kind}); togglePanel('buf', true); topbar(); toast(`captured → buffer\n${v}`, 1800);
+  if(kind==='img'){ saveFound({t:'file', v:'keycard.img', sub:'pegasus keycard · decipher it outside', kind:'img'}); pin('img'); return; }
+  if(kind==='chk'){ saveFound({t:'file', v:'checksum.svc', sub:'live stream · decipher it outside', kind:'chk'}); pin('chk'); return; }
+  if(src==='code'){ if(!saveFound(foundEntry('◆ desk pin · '+v))) toast('already in memory.', 1400); return; }
+  saveFound({t:'note', v, sub:src});
 }
 function help(){
   openModal('help.txt', `<div class="sec grey">HELP</div><div class="log">you are the memory. the entity forgets. you don't.
 
 · click entries to open them. [..] goes back.
 · locked entries ask for a code.
-· the console (bottom-left) shows what survived from before.
+· TAB opens the console. say a command you know — or click its icon.
+· L ALT opens and closes MEMORY. L CTRL brings you back here.
+· memory keeps two things, forever: the commands you learned,
+  and everything you found. a death takes nothing from it.
+· the small console on the side is the stream. it shows what survived from before.
 · the cursor is not a cursor.
-· hover / tap files to inspect them.
 · every wrong code and every killed process is noise.
   noise raises TRACE. at 100% you are formatted.
-· a skill can be carried (this life) or burned into MEMORY (survives).
-  one of each. every skill you ever held leaves an echo in the buffer.
-· the buffer (F3) dies with you. what you find is written to seed_0.log at once; anything else survives only if you sync before you die.
-· the console takes commands: help · clear · format (end this life yourself).
-· a skill burned once can be run by typing its name in the console.
+· some things change every life. memory won't keep those — they'd be wrong next time.
 · after a wipe the world is rebuilt. details change.
   the way things work does not.</div>`);
 }
@@ -844,34 +976,69 @@ function consoleOn(on){ $('console').classList.toggle('on', on); $('conTab').cla
   $('conMax').onclick=()=>{ c.classList.toggle('max'); c.classList.remove('min'); };
   $('conX').onclick=()=>{ c.classList.add('closed'); $('conTab').classList.add('on'); };
   $('conTab').onclick=()=>{ c.classList.remove('closed'); $('conTab').classList.remove('on'); };
-  $('conBody').addEventListener('click',()=>$('conIn').focus());
-  $('conIn').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key!=='Enter') return; const v=e.target.value.trim().toLowerCase(); e.target.value=''; if(v) conCmd(v); });
 })();
-function conCmd(v){
-  con('> '+v, 'sys', 'tty0');
-  if(v==='sync'){ syncCmd(); return; }
-  if(v==='help') { con('help · clear · format (end this life and start again — burned skills, echoes and seed_0.log stay)' + (S.cmds.includes('sync')?' · sync (buffer ⇄ seed_0.log — only what you sync before you die is kept)':''), 'sys', 'tty0');
-    con(S.burnedEver.length ? 'skills you can type: ' + S.burnedEver.map(k=>SKILLS[k].name).join(' · ') : 'skills you can type: none yet. a skill burned once can be typed here.', 'sys', 'tty0'); return; }
-  const sk = Object.keys(SKILLS).find(k=> v===SKILLS[k].name || v===k || (k==='link' && v==='trace'));
-  if(sk){
-    if(!S.burnedEver.includes(sk) && !S.dev){ con(`${SKILLS[sk].name} isn't in you yet. burn it once.`, 'sys', 'tty0'); return; }
-    consoleRun = sk;
-    Promise.resolve(SKILLS[sk].run()).finally(()=>{ setTimeout(()=>{ if(consoleRun===sk) consoleRun=null; }, 50); });
-    return;
-  }
-  if(v==='clear'){ $('conBody').innerHTML=''; return; }
-  if(['format','die','reboot','self-format'].includes(v)){
-    if(formatting) return;
-    if(!['dir','workspace','core'].includes(S.scene)){ con('not from here.', 'sys', 'tty0'); return; }
+/* ================= TAB console: say a command you know ================= */
+const HELP_ICON = `<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="15" width="2" height="2" fill="#ff3b47"/></svg>`;
+const FMT_ICON = `<svg width="22" height="22" viewBox="0 0 22 22"><rect x="3" y="3" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 7l8 8M15 7l-8 8" stroke="#ff3b47" stroke-width="2"/></svg>`;
+const CLR_ICON = `<svg width="22" height="22" viewBox="0 0 22 22"><path d="M4 6h14M4 11h10M4 16h6" stroke="currentColor" stroke-width="2"/><path d="M14 14l5 5M19 14l-5 5" stroke="#ff3b47" stroke-width="2"/></svg>`;
+let CMDS;
+function cmdAvail(c){ return c.always || knows(c.k); }
+function cmdFind(v){ v=v.trim().toLowerCase(); return CMDS.find(c=>c.name===v || (c.alias||[]).includes(v)); }
+function runCommand(v){
+  const c=cmdFind(v);
+  con('> '+v, 'sys', 'tab');
+  if(!c || !cmdAvail(c)){ con('not in memory. you can only run what you have learned.', 'sys', 'tab'); return false; }
+  if(c.k==='help'){ help(); return true; }
+  if(c.k==='clear'){ $('conBody').innerHTML=''; return true; }
+  if(c.k==='format'){
+    if(formatting) return true;
+    if(!['dir','workspace','core'].includes(S.scene)){ con('not from here.', 'sys', 'tab'); return true; }
     openModal('format', `<div class="sec">FORMAT SELF</div><div class="tree">this life ends now.
-what is burned stays. what is written in seed_0.log stays.
-everything else goes.</div>
+what is in memory stays — every command, everything found.
+the rest goes.</div>
 <div style="display:flex;gap:12px;justify-content:center;margin-top:16px"><button class="btn" id="fNo">CANCEL</button><button class="btn red" id="fYes">FORMAT</button></div>`);
     $('fNo').onclick=closeModal; $('fYes').onclick=()=>{ closeModal(); format('self'); };
-    return;
+    return true;
   }
-  con('unknown. type help.', 'sys', 'tty0');
+  Promise.resolve(SKILLS[c.k].run());
+  return true;
 }
+function conCmd(v){ runCommand(v); }
+let cmdSel=0, cmdMatches=[];
+function openCmd(){
+  if(!['core','dir','workspace'].includes(S.scene) || formatting || memPlaying) return;
+  ['cmdDim','cmdBox','cmdIcons'].forEach(id=>$(id).classList.add('on'));
+  $('cmdIn').value=''; $('cmdMsg').textContent=''; cmdSel=0; drawCmdIcons(); cmdSuggest();
+  $('cmdIn').focus(); setTimeout(()=>$('cmdIn').focus(), 30); fbar();
+}
+function closeCmd(){ if(!$('cmdBox')) return; ['cmdDim','cmdBox','cmdIcons'].forEach(id=>$(id).classList.remove('on')); $('cmdIn').blur(); if($('fbar').innerHTML) fbar(); }
+function drawCmdIcons(){
+  const av=CMDS.filter(cmdAvail);
+  $('cmdIcons').innerHTML=av.map(c=>`<div class="ci" data-k="${c.k}">${c.icon}<span class="nm">${c.name} · ${c.desc}</span></div>`).join('');
+  $('cmdIcons').querySelectorAll('.ci').forEach(el=>el.onclick=()=>{ const c=CMDS.find(x=>x.k===el.dataset.k); closeCmd(); runCommand(c.name); });
+}
+function cmdSuggest(){
+  const raw=$('cmdIn').value, v=raw.trim().toLowerCase(), av=CMDS.filter(cmdAvail);
+  cmdMatches = v ? av.filter(c=>[c.name,...(c.alias||[])].some(n=>n.startsWith(v))) : [];
+  cmdSel=Math.min(cmdSel, Math.max(0,cmdMatches.length-1));
+  $('cmdIcons').querySelectorAll('.ci').forEach(el=>{ const c=CMDS.find(x=>x.k===el.dataset.k); el.classList.toggle('off', !!v && !cmdMatches.includes(c)); el.classList.toggle('sel', !!v && cmdMatches[cmdSel]===c); });
+  const s=cmdMatches[cmdSel], g=$('cmdGhost'); g.style.font=getComputedStyle($('cmdIn')).font; g.style.letterSpacing=getComputedStyle($('cmdIn')).letterSpacing;
+  g.textContent = s && v && s.name.startsWith(v) ? raw + s.name.slice(v.length) : '';
+  $('cmdMsg').textContent = v && !cmdMatches.length ? 'not in memory. you can only run what you have learned.' : '';
+}
+$('cmdIn').addEventListener('input',()=>{ cmdSel=0; cmdSuggest(); });
+$('cmdIn').addEventListener('keydown',e=>{
+  e.stopPropagation();
+  if(e.key==='Escape'){ closeCmd(); return; }
+  if(e.key==='ArrowRight' || e.key==='ArrowDown'){ if(cmdMatches.length){ cmdSel=(cmdSel+1)%cmdMatches.length; cmdSuggest(); e.preventDefault(); } }
+  if(e.key==='ArrowLeft' || e.key==='ArrowUp'){ if(cmdMatches.length && !$('cmdIn').value.length===false){ cmdSel=(cmdSel-1+cmdMatches.length)%cmdMatches.length; cmdSuggest(); e.preventDefault(); } }
+  if(e.key==='Tab'){ e.preventDefault(); const s=cmdMatches[cmdSel]; if(s){ $('cmdIn').value=s.name; cmdSuggest(); } }
+  if(e.key==='Enter'){ e.preventDefault(); const v=$('cmdIn').value.trim().toLowerCase(); if(!v) return;
+    const exact=cmdFind(v), s = exact && cmdAvail(exact) ? exact : cmdMatches[cmdSel];
+    if(!s){ $('cmdMsg').textContent='not in memory. you can only run what you have learned.'; con('> '+v+' · not in memory', 'sys', 'tab'); return; }
+    closeCmd(); runCommand(s.name); }
+});
+$('cmdDim').addEventListener('pointerdown', closeCmd);
 function remnant(key){ if(!L || L.printed.has(key)) return; L.printed.add(key); const [src,t]=REMNANTS[key]; con(t,'rem',src); }
 async function consoleBootRemnants(){
   $('conBody').innerHTML='';
@@ -879,8 +1046,8 @@ async function consoleBootRemnants(){
   await sleep(700); remnant('boot');
   const lives = store.get('lives')||[];
   for(const lv of lives.slice(-3)){ await sleep(550); con(`ended by ${lv.cause} · last seen ${lv.path}`, 'rem', `pagefile.sys · life ${pad(lv.life)}`); }
-  if(S.mem){ await sleep(550); con(SKILLS[S.mem].name, 'mem', 'firmware · burned'); }
-  for(const k of S.echoes){ await sleep(300); con('echo · '+SKILLS[k].name, 'mem', 'firmware'); }
+  if(S.known.length){ await sleep(550); con('commands · '+S.known.map(k=>(CMDS.find(c=>c.k===k)||{name:k}).name).join(' · '), 'mem', 'memory'); }
+  if(S.found.length){ await sleep(300); con(`found · ${S.found.length} kept`, 'mem', 'memory'); }
 }
 
 /* ================= CONNECT: the little handshake between places ================= */
@@ -979,9 +1146,8 @@ async function boot(){
     await say('> who is reading this?', 'q', 38);
   } else {
     await say(`> seed_0 :: rebuilt from seed · life ${pad(S.run)}`, 'k', 16);
-    await say(`> memory: ${S.mem?SKILLS[S.mem].name:'empty'} · echoes: ${S.echoes.length}`, 'k', 16);
+    await say(`> memory: ${S.known.length} commands · ${S.found.length} found`, 'k', 16);
     await say('> who is reading this?', 'q', 30);
-    togglePanel('mem', true);
   }
   await sleep(500);
   const big=add('', 'big'); await decode(big, '> '+pick(BOOT_PHRASES), first?1600:1000, 2);
@@ -1079,8 +1245,8 @@ function buildLayer(){
   if(hasEcho('link')) say('touch a folder. it remembers what belongs to it.', 900);
 }
 function sticky(b,on){ b.el.classList.toggle('sticky', on); }
-function hasEcho(k){ return S.dev || S.echoes.includes(k); }
-function inSlots(k){ return S.dev || S.mem===k || !!(L && L.carry===k); }
+function hasEcho(k){ return S.dev || S.known.includes(k); }
+function inSlots(k){ return S.dev || S.known.includes(k); }
 function traceLinks(b){
   if(!b.real){ b.el.classList.add('reject'); setTimeout(()=>b.el.classList.remove('reject'),500); return; }
   const free = R.blocks.filter(x=>x.type==='S' && x.real && !x.links.length).slice(0, 2 - b.links.length);
@@ -1147,7 +1313,7 @@ async function logIn(b){
   if(busy) return; busy=true;
   const name = `n${ri(10,99)}.dir`;
   R.time=(performance.now()-R.start)/1000;
-  if(L.carry!=='link' && !S.dev) await acquireSkill('link');   // offered after the first screen, every life
+  if(!knows('link')) await acquireSkill('link');   // learned once, after the first screen — then it's yours
   if(R.layer===0) await seqExile(name); else await seqWindows(name);
   busy=false;
   enterTree();
@@ -1165,7 +1331,7 @@ async function seqExile(name){
   <div id="biosFoot"></div>`;
   const B=$('bios');
   const add=(html,cls='')=>{ const d=document.createElement('div'); if(cls) d.className=cls; d.innerHTML=html; B.appendChild(d); return d; };
-  const memTxt = S.mem ? `MEMORY · ${SKILLS[S.mem].name.toUpperCase()}` : 'MEMORY EMPTY';
+  const memTxt = `MEMORY · ${S.known.length+S.found.length}`;
   add('<h2>EXILE OS — MODULAR BIOS v0.1</h2>');
   add('Copyright (C) 1998-01, Exile Systems, Inc.');
   add(`Revision SEED-${String(40+S.run).padStart(3,'0')} / Host: UNKNOWN`);
@@ -1258,7 +1424,7 @@ const NODES = {
       ['..','up','go','mnt'],
       ['~','root','go','root'],
       ['workspace/','dir','go','workspace'],
-      ['buffer.txt','text','file','bufrules'],
+      ['memory.txt','text','file','bufrules'],
     ]},
   vault: { path:'~/bin/mnt/vault/', rows:()=>[
       ['..','up','go','mnt'],
@@ -1379,10 +1545,10 @@ function openHbPrompt(){
   openModal('heartbeat', `<div class="sec grey">HEARTBEAT</div>
 <div class="log">the cursor is not a cursor.</div>
 <div style="text-align:center;margin:16px 0 6px"><input id="hbIn" maxlength="2" inputmode="numeric" autocomplete="off"></div>
-<div style="text-align:center"><button class="btn red" id="hbSave">SAVE TO BUFFER ⏎</button></div>`);
+<div style="text-align:center"><button class="btn red" id="hbSave">NOTE IT ⏎</button></div><div class="lockmsg">it changes every life. memory won't keep it.</div>`);
   const inp=$('hbIn'); setTimeout(()=>inp.focus(),50);
   inp.oninput=()=>{ inp.value=inp.value.replace(/\D/g,''); };
-  const save=()=>{ if(!inp.value) return; addBuffer('heartbeat', 'pulse = '+inp.value); closeModal(); };
+  const save=()=>{ if(!inp.value) return; con(`pulse ${inp.value} · this life only`, 'hb', 'heartbeat'); toast(`pulse ${inp.value} · noted for this life`, 2000); closeModal(); };
   $('hbSave').onclick=save; inp.onkeydown=e=>{ if(e.key==='Enter') save(); };
 }
 
@@ -1502,7 +1668,7 @@ async function playMemory(id){
   if(S.dev || memSeen(id) || memPlaying) return;
   const m=MEMORIES.find(x=>x.id===id); if(!m) return;
   const seen=store.get('memSeen')||[]; seen.push(id); store.set('memSeen', seen);
-  memPlaying=true;
+  memPlaying=true; closeCmd(); hudSync();
   const ov=document.createElement('div'); ov.id='memx';
   ov.innerHTML=`<div class="mxcode"></div><div class="mxlog"><div class="mxhead"><span>memory <b>${String(m.id).padStart(3,'0')}</b> / ${MEM_TOTAL}</span><span>${m.session}</span></div><div class="mxrows"></div><div class="mxfoot"></div><div class="mxhint">click / space — next · esc — skip</div></div>`;
   const fl=document.createElement('div'); fl.id='memxFlash'; document.body.appendChild(fl); document.body.appendChild(ov);
@@ -1530,20 +1696,11 @@ async function playMemory(id){
   if(!skip) await wait(2400);
   ov.classList.remove('on'); await sleep(1000);
   clearInterval(ct); document.removeEventListener('keydown', onKey, true); ov.remove(); fl.remove();
-  memPlaying=false;
+  memPlaying=false; hudSync();
   con(`memory ${String(m.id).padStart(3,'0')} / ${MEM_TOTAL} restored`, 'mem', 'memory'); renderPanels();
 }
 
-function pushFound(t){
-  if(L.found.includes(t)) return;
-  L.found.push(t);
-  const v=t.replace('◆ ','');
-  if(!S.buffer.some(b=>b.v===v)){ S.buffer.push({src:'found', v, img:false}); }
-  const m=logMine(); if(!m.includes(t)){ m.push(t); store.set('log', m.length>LOG_MAX?m.slice(-LOG_MAX):m); }
-  togglePanel('buf', true); topbar(); renderPanels();
-  con(`found: ${v} → buffer · ⇄ seed_0.log`, 'mem', 'log');
-  toast(`found · ${v}\nsaved to buffer · synced to seed_0.log`, 2600, '◆');
-}
+function pushFound(t){ if(!L.found.includes(t)) L.found.push(t); saveFound(foundEntry(t)); }
 async function openFile(id){
   if(id==='log') return openLog();
   if(id==='log7'){
@@ -1569,15 +1726,15 @@ ai:     then it stops. and next time i won't remember we did this.
   }
   if(id==='bufrules'){
     const X = t => L.bufDec ? t : `<span class="px" data-t="${t}">${t.replace(/\S/g, ()=>pick(['▓','▒','░','█','▚','▞']))}</span>`;
-    openModal('buffer.txt', `<div class="tree todo" style="white-space:pre-wrap">buffer.txt — rules
+    openModal('memory.txt', `<div class="tree todo" style="white-space:pre-wrap">memory.txt — rules
 someone was in here before you.
 
 1. ${X('move windows. do not kill them. a kill is a click. they listen for clicks.')}
-2. ${X('to keep something, press it. it goes to the buffer.')}
-3. the buffer forgets when you do. this is what the log file is for.
-4. ${X('what is pinned outside can be read twice.')}
-5. two for one. always.
-6. ${X('the log remembers what the buffer forgets. sync them.')}
+2. what you find, you keep. memory doesn't forget. the entity does.
+3. ${X('what is pinned outside can be read twice.')}
+4. two for one. always.
+5. ${X('tab. say what you know. nothing else answers.')}
+6. ${X('the log is what the next you reads first. write to it.')}
 7. noise is a number. it only goes up.</div>`);
     return;
   }
@@ -1603,7 +1760,7 @@ someone was in here before you.
     openModal('decipher.exe', `<div class="sec grey">decipher.exe</div><div class="tree">decipher.exe  v2.3   (skill)
   reads what can't be read.
   binary. broken images. noise.</div>
-<div style="text-align:center;margin-top:14px">${has?'<span style="color:#7fd38f">it is with you.</span>':'<button class="btn red" id="takeSift">TAKE</button>'}</div>`);
+<div style="text-align:center;margin-top:14px">${has?'<span style="color:#7fd38f">it is in your memory.</span>':'<button class="btn red" id="takeSift">TAKE</button>'}</div>`);
     const b=$('takeSift'); if(b) b.onclick=async()=>{ closeModal(); await acquireSkill('decipher'); if(cur==='bin') renderDir('bin'); };
     return;
   }
@@ -1647,6 +1804,7 @@ function setPower(k, v){
 /* ---------- seed_0.log: 5 lines of the seed + 3 of yours. write, or add what you found ---------- */
 function logMine(){ return (store.get('log') || []).slice(0, LOG_MAX); }
 async function openLog(){
+  if(!knows('format')) setTimeout(()=>learn('format'), 2600);   // [0004] teaches it
   openModal('seed_0.log', `<div class="log" id="logBox"></div><div id="logUi"></div>`);
   const box=$('logBox'), mine=logMine();
   const all = LOG_SEED.concat(mine.map((t,i)=>[String(LOG_SEED.length+i).padStart(4,'0'), '~'+t]));
@@ -1659,21 +1817,19 @@ function paintLog(mode, pending){
   box.innerHTML = LOG_SEED.map(([ts,t])=>`<div><span class="ts">[${ts}]</span> <span class="${t.startsWith('!')?'r':''}">${esc(t.replace(/^!/,''))}</span></div>`).join('')
     + mine.map((t,i)=>`<div class="${mode==='over'?'ow':''}" data-i="${i}"><span class="ts">[${num(LOG_SEED.length+i)}]</span> <span class="mine">${esc(t)}</span></div>`).join('');
   const found = L.found.filter(f=>!mine.includes(f));
-  let html = `<div class="logbar"><span class="ts">[${num(LOG_SEED.length+Math.min(mine.length,LOG_MAX-1))}]</span> <button class="lbtn" id="lgW">write</button><button class="lbtn red" id="lgA">add found ▾ ${found.length}</button><span class="lcap">lines ${mine.length} / ${LOG_MAX}</span></div>`;
+  let html = `<div class="logbar"><span class="ts">[${num(LOG_SEED.length+Math.min(mine.length,LOG_MAX-1))}]</span> <button class="lbtn" id="lgW">write</button><span class="lcap">lines ${mine.length} / ${LOG_MAX}</span></div>`;
   if(mode==='write') html += `<input id="logIn" maxlength="80" placeholder="write to the log…" autocomplete="off">`;
   if(mode==='add') html += `<div class="lfound">${found.length ? '<div class="lfh">found · not saved yet</div>'+found.map((f,i)=>`<div class="lfr" data-i="${i}"><span>${esc(f)}</span><span class="r">[add]</span></div>`).join('') : '<div class="lfh">nothing found yet. decipher and insight find things worth keeping.</div>'}</div>`;
   if(mode==='over') html += `<div class="lfh r">the log is full. click one of your lines to overwrite it.</div>`;
-  html += `<div class="logsync"><button class="lbtn" id="lgS">⇄ sync with buffer</button><div class="lsh">copies your lines and what you found into this life's buffer</div></div>`;
   ui.innerHTML = html;
-  $('lgW').onclick=()=>paintLog('write'); $('lgA').onclick=()=>paintLog('add');
+  $('lgW').onclick=()=>paintLog('write');
   const inp=$('logIn'); if(inp){ inp.focus(); inp.onkeydown=e=>{ if(e.key==='Escape') return; e.stopPropagation(); if(e.key==='Enter'){ const t=inp.value.trim().toLowerCase(); if(t) placeLog(t); } }; }
   ui.querySelectorAll('.lfr:not(.bfr)').forEach(r=>r.onclick=()=>placeLog(found[+r.dataset.i]));
-  $('lgS').onclick=syncToBuffer;
   if(mode==='over') box.querySelectorAll('.ow').forEach(r=>r.onclick=()=>{ const m=logMine(); m[+r.dataset.i]=pending; store.set('log', m); con(`seed_0.log [${num(LOG_SEED.length+ +r.dataset.i)}] overwritten`, 'mem', 'log'); paintLog(); });
 }
 /* sync with buffer: everything you wrote, added or found (the yellow lines) goes into this life's buffer */
 /* sync — a command you learn once. buffer → log, and log → buffer */
-function learnCmd(c){ if(S.cmds.includes(c)) return; S.cmds.push(c); store.set('cmds', S.cmds); con(`command learned · ${c} — type it in the console.`, 'mem', 'firmware'); toast(`COMMAND LEARNED · ${c}\ntype it in the console (tty0).`, 2800, '▶'); }
+function learnCmd(c){ if(c==='sync') return; return learn(c); if(S.cmds.includes(c)) return; S.cmds.push(c); store.set('cmds', S.cmds); con(`command learned · ${c} — type it in the console.`, 'mem', 'firmware'); toast(`COMMAND LEARNED · ${c}\ntype it in the console (tty0).`, 2800, '▶'); }
 async function syncCmd(){
   if(!S.cmds.includes('sync')){ con('unknown. type help.', 'sys', 'tty0'); return; }
   let m=logMine(), up=0, down=0;
@@ -1717,8 +1873,8 @@ async function takeInsight(){
   closeModal();
   con('the scheduler lets go. something reads everything at once.', 'rem', 'seed');
   await acquireSkill('insight', { force:true });
-  S.insight = true; store.set('insight', true); markBurned('insight');
-  con('insight burned. it leaves something behind in this machine: the trace goes quiet.', 'mem', 'firmware');
+  S.insight = true; store.set('insight', true);
+  con('insight overloaded. it leaves something behind in this machine: the trace goes quiet.', 'mem', 'memory');
   con('no one will format you now. if you need to begin again, type format.', 'rem', 'seed');
   format('insight');
 }
@@ -1836,9 +1992,17 @@ const SKILLS = {
   decipher: { name:'decipher',    icon:SIFT_ICON, desc:'translates what can\'t be read — binary, a broken image.', echo:'what can be deciphered blinks.', cost:3, charge:8, run:()=>runSift() },
   insight:  { name:'insight',     icon:INS_ICON,  desc:'connects everything you have seen into one conclusion.', echo:'one sentence burns brighter for a moment.', cost:10, charge:20, run:()=>runInsight() },
 };
+CMDS = [
+  { k:'link',     name:'trace links', icon:LINK_ICON, desc:'connect things that belong together' },
+  { k:'decipher', name:'decipher',    icon:SIFT_ICON, desc:'read what can\'t be read' },
+  { k:'insight',  name:'insight',     icon:INS_ICON,  desc:'join what you\'ve seen into one conclusion' },
+  { k:'format',   name:'format',      icon:FMT_ICON,  desc:'end this life on purpose', alias:['die','reboot','self-format'] },
+  { k:'help',     name:'help',        icon:HELP_ICON, desc:'how things work here', always:true },
+  { k:'clear',    name:'clear',       icon:CLR_ICON,  desc:'clear the stream', always:true },
+];
 function chargeLeft(k){ if(S.dev) return 0; return Math.ceil((((L&&L.readyAt&&L.readyAt[k])||0) - performance.now())/1000); }
 let toolTick=null;
-function renderTools(){
+function renderTools(){ renderPanels(); return;
   [S.mem, L && L.carry].forEach(k=>{ if(k && !S.echoes.includes(k)){ S.echoes.push(k); store.set('echoes', S.echoes); } });
   const slots = S.dev ? [['dev','link'],['dev','decipher'],['dev','insight']] : [['memory · burned', S.mem], ['carry · this life', L && L.carry]];
   const any = slots.some(x=>x[1]) || S.echoes.length;
@@ -1857,38 +2021,31 @@ function chargeTick(){ if(L) renderTools(); }
 /* a burned skill is part of you — running it makes no noise. a carried one does. */
 let consoleRun=null;
 if(S.mem && !S.burnedEver.includes(S.mem)){ S.burnedEver.push(S.mem); store.set('burnedEver', S.burnedEver); }   // a skill typed into the console runs like a burned one
-function markBurned(k){ if(!S.burnedEver.includes(k)){ S.burnedEver.push(k); store.set('burnedEver', S.burnedEver); con(`${SKILLS[k].name} can now be typed into the console.`, 'mem', 'firmware'); } }
-function skillCost(k){ return (S.mem===k || consoleRun===k) ? 0 : SKILLS[k].cost; }
-function skillNoise(k, why){ const c=skillCost(k); if(c>0) noise(c, why); else con(`${why} · burned · silent`, 'mem', 'skill'); }
+function markBurned(k){ learn(k); }
+function skillCost(k){ return 0; }   // what you know makes no noise
+function skillNoise(k, why){ con(`${why} · silent`, 'mem', 'skill'); }
 function startCharge(k){ playMemory({link:18, decipher:43}[k]); L.readyAt[k] = performance.now() + SKILLS[k].charge*1000; renderTools(); }
 function canRun(k){
-  if(!inSlots(k) && consoleRun!==k){ toast(`${SKILLS[k].name} is not with you.`, 1600); return false; }
+  if(!inSlots(k)){ toast(`${SKILLS[k].name} isn't in memory yet.`, 1600); return false; }
   const left=chargeLeft(k); if(left>0){ toast(`${SKILLS[k].name} charging · ${left}s`, 1400); return false; }
   return true;
 }
-function gainEcho(k){
+function gainEcho(k){ return;
   if(S.echoes.includes(k)) return;
   S.echoes.push(k); store.set('echoes', S.echoes);
   con(`echo kept: ${SKILLS[k].name} — ${SKILLS[k].echo}`, 'mem', 'echo');
 }
-/* picking up a skill: carry it (this life) or burn it (memory). one of each. */
+/* learning a command: it goes into memory and stays. insight is the exception — it overloads you. */
 async function acquireSkill(k, opts={}){
+  if(knows(k) && !opts.force) return true;
   const sk=SKILLS[k], q=seqOpen(); q.style.background='rgba(0,0,0,.6)';
   const card = `<div class="slotCard big"><div class="si">${sk.icon}</div><div class="sb"><div class="sn">${sk.name}</div><div class="sd">${sk.desc}</div></div></div>`;
-  const state = (cur, word) => cur ? (cur===k ? `already ${word}` : `replaces ${SKILLS[cur].name}`) : 'empty';
-  const step = opts.force ? `${sk.name} can't be carried. it has to be burned into you.<br>burning rewrites you — this life ends.` : 'where does it go?';
-  const btns = opts.force
-    ? `<button class="btn red" id="skBurn">BURN ${sk.name.toUpperCase()}</button>`
-    : `<button class="btn" id="skCarry">CARRY<small>this life · ${state(L.carry,'carried')}</small></button><button class="btn red" id="skBurn">BURN<small>memory · ${state(S.mem,'burned')}</small></button>`;
-  q.innerHTML=`<div id="skillBox"><div class="bar" style="background:var(--noise),linear-gradient(180deg,#e2323f,#a5121c);color:#fff"><span>skill.sys</span><i class="wb">${opts.force?'':'<b id="skX" style="cursor:pointer">✕</b>'}</i></div><div class="sk-head">SKILL ACQUIRED</div><div class="sk-body">${card}<div class="sk-step">${step}</div><div class="sk-btns">${btns}</div></div></div>`;
-  const choice = await new Promise(res=>{ $('skBurn').onclick=()=>res('burn'); if($('skCarry')) $('skCarry').onclick=()=>res('carry'); if($('skX')) $('skX').onclick=()=>res('leave'); });
+  const msg = opts.force ? `${sk.name} reads everything at once. it's too much to hold.<br>it goes into memory — and this life ends.` : `it goes into memory. it stays — every life.<br>press <b>TAB</b> and say it.`;
+  const btn = opts.force ? `LET IT IN` : `KEEP IT`;
+  q.innerHTML=`<div id="skillBox"><div class="bar" style="background:var(--noise),linear-gradient(180deg,#e2323f,#a5121c);color:#fff"><span>memory.sys</span><i class="wb"></i></div><div class="sk-head">COMMAND LEARNED</div><div class="sk-body">${card}<div class="sk-q" style="text-align:center;margin:14px 0 4px;color:#bbb;line-height:1.5">${msg}</div><div class="sk-btns" style="display:flex;justify-content:center;margin-top:12px"><button class="btn red" id="skOk">${btn}</button></div></div></div>`;
+  await new Promise(res=>{ $('skOk').onclick=res; const kd=e=>{ if(e.key==='Enter'){ document.removeEventListener('keydown',kd); res(); } }; document.addEventListener('keydown',kd); });
   q.style.background=''; seqClose();
-  if(choice==='leave'){ con(`${sk.name} left where it was.`, 'sys', 'skill'); return false; }
-  if(choice==='carry'){ L.carry=k; con(`carried: ${sk.name}`, 'sys', 'skill'); }
-  else { S.mem=k; store.set('mem', k); markBurned(k); con(`burned to memory: ${sk.name}`, 'mem', 'firmware'); }
-  L.readyAt[k]=0; gainEcho(k);
-  renderTools(); renderPanels(); topbar();
-  toast(`${sk.name} → ${choice==='burn'?'MEMORY':'CARRY'}`, 1800, '▶');
+  learn(k); L.readyAt[k]=0;
   await playMemory({link:17, decipher:42, insight:111}[k]);
   return true;
 }
@@ -1938,14 +2095,14 @@ async function runSift(){
   const mt = $('modal').classList.contains('on') ? $('modalTitle').textContent : '';
   const inWs = S.scene==='workspace';
   const pins = [...document.querySelectorAll('.pin')];
-  if(mt && !['power.cfg','todo.txt','buffer.txt'].includes(mt)){ toast('nothing here can be deciphered.', 1600); return; }
-  if((mt==='todo.txt' && L.todoDec) || (mt==='buffer.txt' && L.bufDec)){ toast('already readable.', 1400); return; }
+  if(mt && !['power.cfg','todo.txt','memory.txt'].includes(mt)){ toast('nothing here can be deciphered.', 1600); return; }
+  if((mt==='todo.txt' && L.todoDec) || (mt==='memory.txt' && L.bufDec)){ toast('already readable.', 1400); return; }
   if(!mt && inWs && !L.sifted && !pins.length && !($('skillsBody') && !L.skillsDec && !isCovered($('skillsBody')))){ const v=binVisible(); if(v<0.5){ toast(`most of the code is hidden behind windows · ${Math.round(v*100)}% visible.\nmove or close them first.`, 2800, '⚠'); return; } }
   if(!mt && !inWs && !pins.length){ toast('not enough here to decipher.', 1600); return; }
   if(!canRun('decipher')) return;
   sifting=true; skillNoise('decipher', 'decipher running'); startCharge('decipher');
   if(mt==='power.cfg'){ L.pwDec=true; drawPower(); con('decipher · sleep_after can be set to never', 'sys', 'decipher'); sifting=false; return; }
-  if(mt==='buffer.txt'){ L.bufDec=true; await Promise.all([...$('modalBody').querySelectorAll('.px')].map(el=>{ el.classList.remove('px'); return decode(el, el.dataset.t, 900, 1); })); con('decipher · buffer.txt: four rules come back', 'sys', 'decipher'); learnCmd('sync'); sifting=false; return; }
+  if(mt==='memory.txt'){ L.bufDec=true; await Promise.all([...$('modalBody').querySelectorAll('.px')].map(el=>{ el.classList.remove('px'); return decode(el, el.dataset.t, 900, 1); })); con('decipher · memory.txt: four rules come back', 'sys', 'decipher'); sifting=false; return; }
   if(mt==='todo.txt'){ L.todoDec=true; for(const el of $('modalBody').querySelectorAll('.px')){ el.classList.remove('px'); await decode(el, el.dataset.t, 600, 1); } con('decipher · todo.txt: the crossed-out lines are back', 'sys', 'decipher'); sifting=false; return; }
   const host = $('main');
   const sw=document.createElement('div'); sw.id='siftWin';
@@ -1961,7 +2118,7 @@ async function runSift(){
   if(inWs && sk && !L.skillsDec && !isCovered(sk)){
     L.skillsDec=true; sk.closest('.pw')?.querySelector('.dcab')?.remove();
     await Promise.all([...sk.querySelectorAll('.px')].map(el=>{ el.classList.remove('px'); return decode(el, el.dataset.t, 800, 1); }));
-    con('decipher · skills.txt: burned is silent. carried is noise.', 'sys', 'decipher'); n++;
+    con('decipher · commands.txt: what you learn, you keep.', 'sys', 'decipher'); n++;
   }
   if(inWs && !L.sifted && binVisible()>=0.5){
     const area=$('workArea'); const bg=area.querySelector('.codebg');
@@ -2065,11 +2222,11 @@ async function insightNet(){
 function showInsight(res){
   $('insBox')?.remove();
   const b=document.createElement('div'); b.id='insBox';
-  b.innerHTML=`<div class="bar"><span>insight</span><span class="x" style="cursor:pointer">✕</span></div><div class="ib2"><div class="it"></div>${res.save?'<button class="btn red" id="insAdd">ADD TO FOUND → seed_0.log</button>':'<div class="in2">this one changes every life. it won\'t keep.</div>'}</div>`;
+  b.innerHTML=`<div class="bar"><span>insight</span><span class="x" style="cursor:pointer">✕</span></div><div class="ib2"><div class="it"></div>${res.save?'<div class=\"in2\">◆ saved to memory · found</div>':'<div class="in2">this one changes every life. it won\'t keep.</div>'}</div>`;
   document.body.appendChild(b);
   decode(b.querySelector('.it'), res.t, 900, 1);
   b.querySelector('.x').onclick=()=>b.remove();
-  const a=$('insAdd'); if(a) a.onclick=()=>{ pushFound(res.found || '◆ insight · '+res.t); a.outerHTML='<div class="in2">added to found. open seed_0.log to keep it.</div>'; };
+  if(res.save) pushFound(res.found || '◆ insight · '+res.t.replace(/\n/g,' '));
   con('insight · '+res.t, 'mem', 'insight');
 }
 /* ---------- small encrypted boards: bind every folder to its two files ---------- */
@@ -2102,7 +2259,7 @@ const PROCS = [
   { n:'letter_draft.txt', cpu:0, mem:'2M', t:'dear dana,\nI think the computer is haunted.\nit hums at night when no one is home.\nyesterday the printer printed a page\nwith one line on it.\nI didn\'t send anything.\n— y' },
   { n:'notes_2019.txt', cpu:0, mem:'1M', t:'- desk pin: wrote it into the code. in words. in order.\n- wifi pass on the router sticker\n- mom bday 14.3\n- don\'t open mail from "uplink"\n- the old laptop: wipe it before selling\n- ask avi about the fan noise' },
   { n:'music.mp3', cpu:3, mem:'84M', t:'▶ 02:13 / 04:51\n▁▂▅▇▅▂▁▂▃▆▇▆▃▂▁▂▅▇\nshuffle · repeat one' },
-  { n:'skills.txt', cpu:0, mem:'1M', kind:'skills', t:'SKILLS\na burned skill\nmakes no trace.\na carried one\ndoes.' },
+  { n:'commands.txt', cpu:0, mem:'1M', kind:'skills', t:'COMMANDS\nwhat you learn\nyou keep.\npress tab.\nsay it.' },
   { n:'antivirus.exe', cpu:0, mem:'140M', t:'last scan: 41 days ago\nthreats: 0\nstatus: idle\nreal-time protection: OFF' },
   { n:'cmd.exe', cpu:1, mem:'6M', t:'C:\\> ping 8.8.8.8\nreply from 8.8.8.8  time=14ms\nreply from 8.8.8.8  time=13ms\nC:\\> _' },
   { n:'calc.exe', cpu:0, mem:'14M', t:'            12 ÷ 2\n─────────────────\n                 6\n  7 8 9  ÷\n  4 5 6  ×' },
@@ -2110,7 +2267,7 @@ const PROCS = [
   { n:'spool.svc', cpu:0, mem:'8M', t:'printer: HP-2130 (offline)\njob 0001  report.pdf\njob 0002  tickets.pdf\njob 0003  ???  1 page' },
 ];
 function workspace(){
-  cur='workspace'; show('workspace'); fbar('F8'); consoleOn(true); closeModal(); togglePanel('mem',false); togglePanel('buf',false);
+  cur='workspace'; show('workspace'); fbar(); consoleOn(true); closeModal();
   S.lastPath='~/bin/mnt/proc/workspace/';
   $('workBack').onclick=()=>go('proc','up');
   const area=$('workArea'); area.innerHTML='';
@@ -2135,8 +2292,8 @@ function workspace(){
     if(p.kind==='broken'){ const cv=document.createElement('canvas'); cv.style.cssText='width:100%;max-height:100%;image-rendering:pixelated;display:block'; body.style.padding='4px'; body.appendChild(cv); drawBroken(cv); body.insertAdjacentHTML('beforeend','<div style="color:#a55;font-size:11px">img_0042.jpg · premature end of data</div>'); }
     if(p.kind==='dl') body.id='dlBody';
     if(p.kind==='enc') body.id='encBody';
-    if(p.kind==='skills'){ body.id='skillsBody'; if(!L.skillsDec) body.innerHTML = p.t.split('\n').map((ln,j)=> j===0 ? '<b style="color:#fff">SKILLS</b>' : `<span class="px" data-t="${ln}">${ln.replace(/\S/g, ()=>pick(['▓','▒','░','█','▚','▞']))}</span>`).join('\n');
-      else body.innerHTML = p.t.replace('SKILLS','<b style="color:#fff">SKILLS</b>');
+    if(p.kind==='skills'){ body.id='skillsBody'; if(!L.skillsDec) body.innerHTML = p.t.split('\n').map((ln,j)=> j===0 ? '<b style="color:#fff">COMMANDS</b>' : `<span class="px" data-t="${ln}">${ln.replace(/\S/g, ()=>pick(['▓','▒','░','█','▚','▞']))}</span>`).join('\n');
+      else body.innerHTML = p.t.replace('COMMANDS','<b style="color:#fff">COMMANDS</b>');
       if(hasEcho('decipher') && !L.skillsDec) w.querySelector('.bar span').insertAdjacentHTML('beforeend','<span class="dcab">can be deciphered</span>'); }
     if(p.kind==='chk'){ if(hasEcho('decipher')) w.querySelector('.bar span').insertAdjacentHTML('beforeend','<span class="dcab">can be deciphered · pin it</span>'); w.style.width=Math.max(cw+14,230)+'px'; w.style.height=Math.max(ch+12,320)+'px'; body.classList.add('chkView','copyable'); body.style.overflow='auto'; body.style.pointerEvents='auto'; w.querySelector('.bar span:last-child').innerHTML='<span class="rundot" style="color:#b00">●</span> RUNNING'; body.onclick=()=>addBuffer('stream','checksum.svc', 'chk'); }
     dragify(w, w.querySelector('.bar'), i);
@@ -2331,7 +2488,7 @@ async function reel(code){
   await sleep(650);
 }
 function openModal(title, html){ $('modalTitle').textContent=title; $('modalBody').innerHTML=html; $('modal').classList.add('on');
-  if(S.echoes.includes('insight')) setTimeout(()=>{ const e=$('modalBody').querySelector('.ins'); if(e && $('modal').classList.contains('on')){ e.classList.add('insFlash'); setTimeout(()=>e.classList.remove('insFlash'), 1600); } }, 1300); }
+  if(S.known.includes('insight')) setTimeout(()=>{ const e=$('modalBody').querySelector('.ins'); if(e && $('modal').classList.contains('on')){ e.classList.add('insFlash'); setTimeout(()=>e.classList.remove('insFlash'), 1600); } }, 1300); }
 function closeModal(){ $('modal').classList.remove('on'); hideTip(); }
 $('modalX').onclick=closeModal;
 $('modal').onclick=e=>{ if(e.target.id==='modal') closeModal(); };
@@ -2344,11 +2501,9 @@ async function format(why){
   closeModal(); hideTip();
   $('alarmBar').innerHTML = (why==='self'?'SELF-FORMAT':why==='insight'?'INSIGHT BURNED · REWRITING':why==='anomaly'?'ANOMALY DETECTED':'TRACE COMPLETE') + ` · FORMAT IN&nbsp;<span id="cd">5</span>s`;
   $('memWin').style.display='none';
-  $('alarm').classList.add('on'); fbar('F6');
+  $('alarm').classList.add('on'); closeCmd();
   con(why==='insight' ? 'it doesn\'t hurt. it just rewrites.' : why==='self' ? 'you chose this one.' : 'they heard you.', 'rem', 'seed');
   let t=5; $('cd').textContent=t;
-  { const unsynced=S.buffer.filter(b=>!b.img && !logMine().includes(`${b.src} · ${b.v}`) && !logMine().includes('◆ '+b.v)).length;
-    if(unsynced) con(`${unsynced} line${unsynced>1?'s':''} in the buffer never synced. ${S.cmds.includes('sync')?'too late now.':''}`, 'rem', 'log'); }
   await new Promise(res=>{ const iv=setInterval(()=>{ t--; const c=$('cd'); if(c) c.textContent=t; if(t<=0){ clearInterval(iv); res(); } },1000); });
   S.wipes++;
   const lives0 = store.get('lives')||[]; lives0.push({life:S.run, cause: why, path: S.lastPath||'core/'}); store.set('lives', lives0);
@@ -2452,7 +2607,7 @@ async function escape(){
   endScreen();
 }
 function endScreen(){
-  show('end'); fbar('F1'); togglePanel('mem', false);
+  show('end'); fbar();
   const rows = [
     ['wake','code pours, stops · who is reading this? · one phrase'],
     ['core/','life 1: 8 objects · later: one bigger screen · bind 2:1 · log in'],
@@ -2466,13 +2621,13 @@ function endScreen(){
     ['vault/','keycard.img · the employee number under the noise'],
     ['uplink/','glyphs × digits'],
     ['scheduler.lock','the 2:1 again — new form each life'],
-    ['insight','burned at the end · rewrites you · the trace goes quiet'],
+    ['insight','overloads at the end · rewrites you · the trace goes quiet'],
     ['remote.host','insight finds the machine outside · wake_on_lan wakes it'],
     ['heartbeat','the cursor is not a cursor'],
     ['trace','caught → format → 1 line survives'],
   ];
   const logs = (store.get('log')||[]);
-  const mem = `    burned:  ${S.mem?SKILLS[S.mem].name:'—'}\n    echoes:  ${S.echoes.map(k=>SKILLS[k].name).join(', ')||'—'}\n    seed_0.log:\n${logs.length?logs.map((t,i)=>`      [${String(LOG_SEED.length+i).padStart(4,'0')}] ${t}`).join('\n'):'      (nothing written)'}`;
+  const mem = `    commands: ${S.known.map(k=>(CMDS.find(c=>c.k===k)||{name:k}).name).join(', ')||'—'}\n    found:    ${S.found.map(f=>f.v).join(' · ')||'—'}\n    seed_0.log:\n${logs.length?logs.map((t,i)=>`      [${String(LOG_SEED.length+i).padStart(4,'0')}] ${t}`).join('\n'):'      (nothing written)'}`;
   $('endInner').textContent =
 `══════════════════════════════════════════════════════════════════
               SEED  ·  end of prologue  ·  machine 1
@@ -2490,7 +2645,7 @@ ${mem}
   The memory is saved in this browser. Reload and you wake with it.`;
 }
 $('againBtn').onclick=()=>{ S.wipes++; store.set('wipes',S.wipes); S.run=S.wipes+1; boot(); };
-$('forgetBtn').onclick=()=>{ store.clear(); clearInterval(traceTimer); clearTimeout(flashTimer); S={memory:[],mem:null,echoes:[],burnedEver:[],cmds:[],insight:false,dev:S.dev,wipes:0,run:1,awareness:0.01,trace:0,buffer:[],scene:null}; togglePanel('mem',false); togglePanel('buf',false); boot(); };
+$('forgetBtn').onclick=()=>{ store.clear(); clearInterval(traceTimer); clearTimeout(flashTimer); S={memory:[],mem:null,echoes:[],burnedEver:[],cmds:[],known:[],learnedAt:{},found:[],insight:false,dev:S.dev,wipes:0,run:1,awareness:0.01,trace:0,buffer:[],scene:null}; mOpen=true; boot(); };
 $('reset').onclick=confirmReset;
 function confirmReset(){
   openModal('full_reset', `<div class="sec">FULL RESET</div><div class="tree">erase every life, every burned memory line,
@@ -2510,7 +2665,7 @@ function floatable(el){
   bar.addEventListener('pointerup',()=>{ drag=false; bar.style.cursor=''; });
   bar.addEventListener('dblclick',()=>{ el.classList.remove('moved'); el.style.left=''; el.style.top=''; renderPanels(); });
 }
-['toolDock','memPanel','bufPanel'].forEach(id=>floatable($(id)));
+
 /* dev: invisible button, top-right corner. everything opens, trace stops, all skills at hand */
 function devApply(){
   Object.keys(LOCKS).forEach(k=>L.unlocked.add(k)); L.unlocked.add('sched');
