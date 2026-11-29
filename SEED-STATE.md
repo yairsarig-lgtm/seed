@@ -244,3 +244,10 @@ Mechanics proposed (to be designed): FRONT/BACK view of the same machine (what t
 - Skills panel removed for now: identity card, words, assessment all open from the start. Each window has ✕; the WINDOWS chips in the deck reopen them.
 - New assessment lines + conclusion: "they caught him. he came back anyway, so i could revive." Face window has a status row (at desk / someone behind him / gone · chair empty / returned · injured).
 - v6 kept as camera-file-v6.html.
+
+## cam_0.rec v8 (29 Nov)
+- All toggles moved to a side menu (☰ VIEW tab, bottom-left): windows (face/id/audio/assessment/words), sound, background 0/1, blur 0–100, pixels 0–100 (steps of 10), stutter on/off, effects on/off, clear captures.
+- Playback is a plain line along the bottom of the page (no box): timecode, part, line/frame/play keys, scrubber.
+- Words window is draggable by its bar; on drop it shows "placed · x % · y %", and the menu's readout box lists all settings + words position (click to copy). Settings are remembered in the browser.
+- Face frame + capture marks sit on an overlay canvas so blur doesn't soften them.
+- v7 kept as camera-file-v7.html.
