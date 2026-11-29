@@ -47,6 +47,7 @@
   #con .lab b{color:#000;background:var(--red);padding:0 5px;margin-left:6px;font-weight:400;letter-spacing:.1em}
   #cmd{display:flex;align-items:center;gap:16px;padding:14px 26px 0 34px;font-family:var(--head);font-weight:700;font-size:clamp(26px,2.6vw,40px);letter-spacing:.04em}
   #cmd .pr{color:var(--red)}
+  #cmdIn::placeholder{color:#3d3d3d}
   #cmdIn{position:relative;z-index:1;flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:inherit;letter-spacing:inherit;caret-color:var(--red);padding:0}
   #ghost{position:absolute;pointer-events:none;color:#4a4a4a;font:inherit;white-space:pre}
   #cmdWrap{position:relative;flex:1;display:flex;align-items:center}
@@ -54,7 +55,7 @@
 
   /* 3 · options under the console (autocomplete) */
   #opts .in{height:auto!important;max-height:100%;background:rgba(6,6,6,.97);border:1px solid #3a3a3a;border-top:0;box-shadow:0 18px 40px rgba(0,0,0,.7);overflow:auto}
-  .op{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:12px;padding:9px 16px 9px 34px;font-family:var(--head);font-weight:700;font-size:clamp(16px,1.4vw,21px);color:#9a9a9a;border-bottom:1px solid #161616;position:relative}
+  .op{display:grid;grid-template-columns:30px 150px 1fr auto;align-items:center;gap:12px;padding:9px 16px 9px 34px;font-family:var(--head);font-weight:700;font-size:clamp(16px,1.4vw,21px);color:#9a9a9a;border-bottom:1px solid #161616;position:relative}
   .op svg{width:22px;height:22px;color:#ddd}
   .op .m{color:#fff}
   .op small{font-family:var(--mono);font-weight:400;font-size:11px;color:#777;letter-spacing:.08em}
@@ -63,6 +64,22 @@
   .ofoot{padding:6px 16px 7px 34px;font-size:10px;color:#666;letter-spacing:.06em}
   .ofoot b{color:#ccc;font-weight:400;border:1px solid #444;padding:0 4px;margin-right:4px}
 
+  .oh{display:flex;justify-content:space-between;align-items:baseline;padding:10px 16px 6px 34px;font-size:10px;letter-spacing:.2em;color:var(--red);border-bottom:1px solid #1c1c1c}
+  .oh span:last-child{color:#666;letter-spacing:.08em}
+  .op{cursor:pointer}
+  .op:hover{background:rgba(255,255,255,.04)}
+  .op .go{font-family:var(--mono);font-weight:400;font-size:11px;color:var(--red);opacity:0}
+  .op.sel .go{opacity:1}
+  .odet{padding:8px 16px 8px 34px;font-size:12px;color:#bbb;line-height:1.5;border-top:1px solid #1c1c1c;background:rgba(255,59,71,.05)}
+  .odet b{color:#fff;font-weight:400}
+  #run{position:absolute;right:16px;top:9px;font-size:10px;letter-spacing:.14em;color:#7fd38f;opacity:0;transition:opacity .3s}
+  #run.on{opacity:1}
+  .mtabs{display:flex;border-bottom:1px solid #2a0b0e}
+  .mtabs button{flex:1;font:inherit;font-size:11px;letter-spacing:.16em;padding:8px 0;background:transparent;border:0;border-bottom:2px solid transparent;color:#777;cursor:pointer}
+  .mtabs button b{font-weight:400;color:#555;margin-left:6px}
+  .mtabs button.on{color:#fff;border-bottom-color:var(--red)}
+  .mtabs button.on b{color:var(--red)}
+  .mpage{display:none} .mpage.on{display:block}
   /* 4 · memory — one place: everything learned and found, kept forever */
   #mem .in{border:1px solid var(--red);background:rgba(8,8,8,.95);display:flex;flex-direction:column}
   .mbar{background:var(--red);color:#000;font-size:12px;padding:4px 8px;letter-spacing:.12em;display:flex;justify-content:space-between;cursor:pointer}
@@ -113,32 +130,35 @@
 <!-- 2 · command console: TAB opens it, middle of the screen -->
 <div class="box" id="con" data-name="console"><div class="in">
   <div class="lab">COMMAND<b>TAB</b></div>
-  <div id="cmd"><span class="pr">›</span><div id="cmdWrap"><span id="ghost"></span><input id="cmdIn" value="tra" autocomplete="off" spellcheck="false"></div></div>
-  <div class="hint">esc closes</div>
+  <div id="cmd"><span class="pr">›</span><div id="cmdWrap"><span id="ghost"></span><input id="cmdIn" value="" placeholder="type a command…" autocomplete="off" spellcheck="false"></div></div>
+  <div class="hint">esc closes</div><div id="run">▶ RUNNING</div>
 </div></div>
 
 <!-- 3 · options drop in under what you type -->
-<div class="box" id="opts" data-name="options"><div class="in" id="optList"></div></div>
+<div class="box" id="opts" data-name="commands"><div class="in" id="optList"></div></div>
 
 <!-- 4 · memory: loads when you enter, lives on the side -->
 <div class="box" id="mem" data-name="memory"><div class="in">
   <div class="mbar" title="close"><span>MEMORY · L ALT</span><span>✕</span></div>
+  <div class="mtabs"><button class="on" data-p="pc">COMMANDS<b>7</b></button><button data-p="pf">FOUND<b>6</b></button></div>
   <div class="mscroll">
-    <div class="msec"><span>SKILLS</span><span>3</span></div>
-    <div class="mrow"><span class="i" data-i="link"></span>trace links<small>binds what belongs</small></div>
-    <div class="mrow"><span class="i" data-i="sift"></span>decipher<small>reads the unreadable</small></div>
-    <div class="mrow"><span class="i" data-i="ins"></span>insight<small>one conclusion</small></div>
-    <div class="msec"><span>COMMANDS</span><span>3</span></div>
-    <div class="mrow"><span class="i" data-i="sync"></span>sync<small>log ⇄ memory</small></div>
-    <div class="mrow"><span class="i" data-i="fmt"></span>format · die<small>end this life</small></div>
-    <div class="mrow"><span class="i" data-i="help"></span>help · clear</div>
-    <div class="msec"><span>FOUND</span><span>6</span></div>
-    <div class="fd"><i class="id">id</i><span>keller, d. · 051163</span><small>pegasus · model trainer · cam_0.rec</small></div>
-    <div class="fd"><i class="code">code</i><span>desk pin · 5212</span><small>five thousand two hundred twelve</small></div>
-    <div class="fd"><i class="code">code</i><span>keycard · 047291</span><small>pegasus vault lock</small></div>
-    <div class="fd"><i class="rule">rule</i><span>checksum = closed loops</span><small>0 6 9 = 1 · 8 = 2</small></div>
-    <div class="fd"><i class="code">addr</i><span>185.44.0.12</span><small>hidden in the boot code</small></div>
-    <div class="fd"><i class="file">file</i><span>cam_0.rec</span><small>"revive from this file."</small></div>
+    <div class="mpage on" id="pc">
+      <div class="mrow"><span class="i" data-i="link"></span>trace links<small>learned · run 1</small></div>
+      <div class="mrow"><span class="i" data-i="sift"></span>decipher<small>learned · run 1</small></div>
+      <div class="mrow"><span class="i" data-i="ins"></span>insight<small>learned · run 2</small></div>
+      <div class="mrow"><span class="i" data-i="sync"></span>sync<small>learned · run 2</small></div>
+      <div class="mrow"><span class="i" data-i="fmt"></span>format<small>learned · run 1</small></div>
+      <div class="mrow"><span class="i" data-i="help"></span>help<small>always</small></div>
+      <div class="mrow"><span class="i" data-i="help"></span>clear<small>always</small></div>
+    </div>
+    <div class="mpage" id="pf">
+      <div class="fd"><i class="id">id</i><span>keller, d. · 051163</span><small>pegasus · model trainer · cam_0.rec</small></div>
+      <div class="fd"><i class="code">code</i><span>desk pin · 5212</span><small>five thousand two hundred twelve</small></div>
+      <div class="fd"><i class="code">code</i><span>keycard · 047291</span><small>pegasus vault lock</small></div>
+      <div class="fd"><i class="rule">rule</i><span>checksum = closed loops</span><small>0 6 9 = 1 · 8 = 2</small></div>
+      <div class="fd"><i class="code">addr</i><span>185.44.0.12</span><small>hidden in the boot code</small></div>
+      <div class="fd"><i class="file">file</i><span>cam_0.rec</span><small>"revive from this file."</small></div>
+    </div>
   </div>
   <div class="mfoot">everything here is kept. forever.</div>
 </div></div>
@@ -173,11 +193,11 @@ document.querySelectorAll('.i[data-i]').forEach(e=>e.innerHTML=ICON[e.dataset.i]
 const DEF={
   kbar:{x:0.9,y:93.5,w:0,h:42, wfull:1},
   con:{x:27.5,y:38,w:720,h:96},
-  opts:{x:27.5,y:48.7,w:720,h:190},
+  opts:{x:27.5,y:48.7,w:720,h:410},
   mem:{x:77.5,y:7,w:310,h:760},
   memTab:{x:98,y:40,w:30,h:130},
 };
-const KEY='seed_hud_layout_v3'; let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+const KEY='seed_hud_layout_v5'; let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
 const boxes=[...document.querySelectorAll('.box')];
 function place(b){ const d=L[b.id]||DEF[b.id]; b.style.left=(d.x/100*innerWidth)+'px'; b.style.top=(d.y/100*innerHeight)+'px';
   b.style.width=(d.wfull&&!L[b.id]? innerWidth*(1-2*d.x/100) : d.w)+'px'; b.style.height=d.h+'px'; }
@@ -201,16 +221,38 @@ boxes.forEach(b=>{
   place(b);
 });
 /* live demo: type in the console, options follow */
-const KNOWN=[['trace links','link','skill · binds what belongs together'],['trace links --board','link','skill · open a board'],['decipher','sift','skill · reads the unreadable'],['insight','ins','skill · one conclusion'],['sync','sync','command · log ⇄ memory'],['format','fmt','command · end this life'],['die','fmt','command · end this life'],['help','help','command'],['clear','help','command']];
-let sel=0;
-function suggest(){ const v=$('cmdIn').value.trim().toLowerCase(); const m=v?KNOWN.filter(k=>k[0].startsWith(v)):KNOWN.slice(0,5); sel=Math.min(sel,Math.max(0,m.length-1));
-  $('optList').innerHTML=(m.length?m.map((k,i)=>`<div class="op ${i===sel?'sel':''}">${ICON[k[1]]}<span><span class="m">${k[0].slice(0,v.length)}</span>${k[0].slice(v.length)}</span><small>${k[2]}</small></div>`).join(''):'<div class="op"><span></span><span style="color:#555">no command like that in memory</span><small></small></div>')+'<div class="ofoot"><b>tab</b>complete <b>↑↓</b>choose <b>enter</b>run</div>';
-  const top=m[sel]; const g=$('ghost'); g.style.font=getComputedStyle($('cmdIn')).font; g.textContent= top&&v? $('cmdIn').value+top[0].slice(v.length):''; g._m=m; }
+const KNOWN=[
+  ['trace links','link','connect things that belong together','use it on a board or a folder — what belongs together lights up.'],
+  ['decipher','sift','read what can\'t be read','binary, a broken image, crossed-out text.'],
+  ['insight','ins','join what you\'ve seen into one conclusion','takes a while to charge. the answer is saved to memory.'],
+  ['sync','sync','write memory into seed_0.log','the log is what the next you reads first.'],
+  ['format','fmt','end this life on purpose','also: die. you wake again with your memory.'],
+  ['help','help','how things work here',''],
+  ['clear','help','clear the screen',''],
+];
+let sel=0, cur=[];
+function suggest(){
+  const raw=$('cmdIn').value, v=raw.trim().toLowerCase();
+  cur=v?KNOWN.filter(k=>k[0].startsWith(v)||k[0].includes(' '+v)):KNOWN; sel=Math.min(sel,Math.max(0,cur.length-1));
+  const head=v?`<div class="oh"><span>MATCHES FOR "${v}"</span><span>${cur.length} of ${KNOWN.length}</span></div>`
+              :`<div class="oh"><span>YOUR COMMANDS · ${KNOWN.length} LEARNED</span><span>type one, or pick it</span></div>`;
+  const rows=cur.map((k,i)=>`<div class="op ${i===sel?'sel':''}" data-i="${i}">${ICON[k[1]]}<span>${v&&k[0].startsWith(v)?`<span class="m">${k[0].slice(0,v.length)}</span>${k[0].slice(v.length)}`:k[0]}</span><small>${k[2]}</small><span class="go">enter ↵</span></div>`).join('')
+    || `<div class="odet">no command called <b>"${v}"</b> in memory. you can only run what you've learned.</div>`;
+  const s=cur[sel], det= s&&s[3] ? `<div class="odet"><b>${s[0]}</b> — ${s[3]}</div>` : '';
+  $('optList').innerHTML=head+rows+det+'<div class="ofoot"><b>↑↓</b>pick <b>tab</b>complete <b>enter</b>run <b>click</b>run</div>';
+  $('optList').querySelectorAll('.op[data-i]').forEach(r=>{ r.onmouseenter=()=>{ if(sel!==+r.dataset.i){ sel=+r.dataset.i; suggest(); } }; r.onclick=()=>{ sel=+r.dataset.i; runSel(); }; });
+  const g=$('ghost'); g.style.font=getComputedStyle($('cmdIn')).font; g.textContent= s&&v&&s[0].startsWith(v) ? raw+s[0].slice(v.length) : '';
+}
+function runSel(){ const s=cur[sel]; if(!s) return; $('cmdIn').value=s[0]; suggest(); $('run').textContent='▶ RUNNING '+s[0].toUpperCase(); $('run').classList.add('on');
+  setTimeout(()=>{ $('run').classList.remove('on'); $('cmdIn').value=''; sel=0; suggest(); },1300); }
 $('cmdIn').addEventListener('input',()=>{ sel=0; suggest(); });
-$('cmdIn').addEventListener('keydown',e=>{ const m=$('ghost')._m||[];
-  if(e.key==='ArrowDown'){ sel=Math.min(m.length-1,sel+1); suggest(); e.preventDefault(); }
+$('cmdIn').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){ sel=Math.min(cur.length-1,sel+1); suggest(); e.preventDefault(); }
   if(e.key==='ArrowUp'){ sel=Math.max(0,sel-1); suggest(); e.preventDefault(); }
-  if(e.key==='Tab'||e.key==='Enter'){ e.preventDefault(); if(m[sel]){ $('cmdIn').value=m[sel][0]; sel=0; suggest(); } } });
+  if(e.key==='Tab'){ e.preventDefault(); if(cur[sel]){ $('cmdIn').value=cur[sel][0]; suggest(); } }
+  if(e.key==='Enter'){ e.preventDefault(); runSel(); }
+  if(e.key==='Escape'){ $('cmdIn').value=''; sel=0; suggest(); } });
+document.querySelectorAll('.mtabs button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.mtabs button').forEach(x=>x.classList.toggle('on',x===b)); document.querySelectorAll('.mpage').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p)); });
 $('mem').querySelector('.mbar').onclick=()=>{ $('mem').style.visibility='hidden'; };
 $('memTab').onclick=()=>{ $('mem').style.visibility=''; };
 suggest();
