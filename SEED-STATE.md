@@ -251,3 +251,6 @@ Mechanics proposed (to be designed): FRONT/BACK view of the same machine (what t
 - Words window is draggable by its bar; on drop it shows "placed · x % · y %", and the menu's readout box lists all settings + words position (click to copy). Settings are remembered in the browser.
 - Face frame + capture marks sit on an overlay canvas so blur doesn't soften them.
 - v7 kept as camera-file-v7.html.
+
+## cam_0.rec v9 (29 Nov)
+- Blur slider removed. New "0/1 size" slider (0–100, steps of 10): 20 = original size, 0 = half, 100 = 3x bigger digits. Shown in the menu readout.

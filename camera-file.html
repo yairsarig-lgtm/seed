@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SEED — cam_0.rec (file view, v8)</title>
+<title>SEED — cam_0.rec (file view, v9)</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'IBM Plex Mono',ui-monospace,monospace;color:#bbb}
@@ -90,7 +90,7 @@
   .chip.on::after{border-color:#e2323f;background:radial-gradient(circle at 16px 50%,#e2323f 3px,transparent 3.5px)}
   .chip:hover{background:#1a0608}
   .chip.btn::after{display:none}
-  .sl{display:grid;grid-template-columns:52px 1fr 26px;align-items:center;gap:6px;padding:3px 10px;font-size:11px;color:#ccc}
+  .sl{display:grid;grid-template-columns:56px 1fr 26px;align-items:center;gap:6px;padding:3px 10px;font-size:11px;color:#ccc}
   .sl input{width:100%;accent-color:#e2323f;margin:0}
   .sl output{color:#fff;text-align:right}
   #readout{margin:6px 10px 9px;padding:5px 6px;border:1px dotted #444;color:#ffd28a;font-size:10px;line-height:1.5;cursor:pointer}
@@ -144,7 +144,7 @@
   <div class="sec">PLAYBACK</div>
   <button class="chip" id="cSnd">sound</button><button class="chip on" id="cBg">background 0/1</button>
   <div class="sec">PICTURE</div>
-  <div class="sl">blur<input type="range" id="rBlur" min="0" max="100" step="10" value="0"><output id="oBlur">0</output></div>
+  <div class="sl">0/1 size<input type="range" id="rSize" min="0" max="100" step="10" value="20"><output id="oSize">20</output></div>
   <div class="sl">pixels<input type="range" id="rPix" min="0" max="100" step="10" value="70"><output id="oPix">70</output></div>
   <button class="chip on" id="cStut">stutter</button><button class="chip on" id="cFx">effects</button>
   <button class="chip btn" id="cClear">✕ clear captures</button>
@@ -199,11 +199,12 @@ const CONCL='◆ conclusion: they caught him. he came back anyway, so i could re
 /* ---------- picture → 0/1 ---------- */
 const src=document.createElement('canvas'); src.width=CW; src.height=CH; const g=src.getContext('2d',{willReadFrequently:true});
 let PW=54, PH=30; const pxc=document.createElement('canvas'); pxc.width=PW; pxc.height=PH; const px=pxc.getContext('2d');
-const VIEW={blur:0,pix:70,stutter:1,fx:1,words:null};
+const VIEW={size:20,pix:70,stutter:1,fx:1,words:null};
 function setPix(v){ PW=Math.max(8,Math.round(160-152*v/100)); PH=Math.max(5,Math.round(PW*9/16)); pxc.width=PW; pxc.height=PH; }
 const cv=$('c'), ctx=cv.getContext('2d'), ovc=$('ov'), octx=ovc.getContext('2d');   // ov = overlays that never blur
 let cols, rows, cell, chars, flip, bgMode=1;
-function resize(){ cv.width=ovc.width=innerWidth*devicePixelRatio; cv.height=ovc.height=innerHeight*devicePixelRatio; cell=Math.max(9,Math.round(Math.min(cv.width/CW,cv.height/CH))); cols=Math.ceil(cv.width/cell); rows=Math.ceil(cv.height/cell); chars=new Uint8Array(cols*rows).map(()=>Math.random()<.5?48:49); flip=new Float32Array(cols*rows).map(()=>Math.random()); }
+function resize(){ cv.width=ovc.width=innerWidth*devicePixelRatio; cv.height=ovc.height=innerHeight*devicePixelRatio; const mult=.5+((typeof VIEW!=='undefined'?VIEW.size:20)/100)*2.5;   // size 20 = original, 0 = half, 100 = 3x
+  cell=Math.max(5,Math.round(Math.max(9,Math.round(Math.min(cv.width/CW,cv.height/CH)))*mult)); cols=Math.ceil(cv.width/cell); rows=Math.ceil(cv.height/cell); chars=new Uint8Array(cols*rows).map(()=>Math.random()<.5?48:49); flip=new Float32Array(cols*rows).map(()=>Math.random()); }
 addEventListener('resize',resize); resize();
 const lerp=(a,b,k)=>a+(b-a)*k;
 const nearCut=t=>[P2,P3].some(c=>t>=c-.12&&t<c+.3);
@@ -425,15 +426,15 @@ $('cBg').onclick=()=>{ bgMode=1-bgMode; $('cBg').classList.toggle('on',!!bgMode)
 $('menuTab').onclick=()=>$('menu').classList.add('on'); $('menuX').onclick=()=>$('menu').classList.remove('on');
 const save=()=>{ try{ localStorage.setItem('cam0_view',JSON.stringify(VIEW)); }catch(e){} readout(); };
 function applyView(){
-  cv.style.filter=VIEW.blur?`blur(${(VIEW.blur/100*7).toFixed(2)}px)`:''; setPix(VIEW.pix);
-  $('rBlur').value=VIEW.blur; $('oBlur').textContent=VIEW.blur; $('rPix').value=VIEW.pix; $('oPix').textContent=VIEW.pix;
+  resize(); setPix(VIEW.pix);
+  $('rSize').value=VIEW.size; $('oSize').textContent=VIEW.size; $('rPix').value=VIEW.pix; $('oPix').textContent=VIEW.pix;
   $('cStut').classList.toggle('on',!!VIEW.stutter); $('cFx').classList.toggle('on',!!VIEW.fx); $('scan').style.display=VIEW.fx?'':'none';
   $('rec').querySelector('i').style.animation=VIEW.fx?'':'none';
   if(VIEW.words) placeSpeech(VIEW.words[0],VIEW.words[1]);
 }
 function readout(){ const w=VIEW.words?`${VIEW.words[0]}% · ${VIEW.words[1]}%`:'default';
-  $('readout').innerHTML=`blur ${VIEW.blur} · pixels ${VIEW.pix}<br>stutter ${VIEW.stutter?'on':'off'} · effects ${VIEW.fx?'on':'off'}<br>words at ${w}`; }
-$('rBlur').oninput=e=>{ VIEW.blur=+e.target.value; applyView(); save(); };
+  $('readout').innerHTML=`0/1 size ${VIEW.size} · pixels ${VIEW.pix}<br>stutter ${VIEW.stutter?'on':'off'} · effects ${VIEW.fx?'on':'off'}<br>words at ${w}`; }
+$('rSize').oninput=e=>{ VIEW.size=+e.target.value; applyView(); save(); };
 $('rPix').oninput=e=>{ VIEW.pix=+e.target.value; applyView(); save(); };
 $('cStut').onclick=()=>{ VIEW.stutter=1-VIEW.stutter; applyView(); save(); };
 $('cFx').onclick=()=>{ VIEW.fx=1-VIEW.fx; applyView(); save(); };
@@ -454,7 +455,7 @@ sp.querySelector('.wbar').addEventListener('pointerdown',e=>{
   addEventListener('pointermove',mv); addEventListener('pointerup',up);
 });
 addEventListener('resize',()=>{ if(VIEW.words) placeSpeech(VIEW.words[0],VIEW.words[1]); });
-try{ Object.assign(VIEW, JSON.parse(localStorage.getItem('cam0_view')||'{}')); }catch(e){}
+try{ const s=JSON.parse(localStorage.getItem('cam0_view')||'{}'); delete s.blur; Object.assign(VIEW, s); }catch(e){}
 applyView(); readout();
 $('cClear').onclick=()=>{ caps.forEach(c=>c.el.remove()); caps.length=0; drawCapTicks(); };
 addEventListener('keydown',e=>{ const k=e.key.toLowerCase();

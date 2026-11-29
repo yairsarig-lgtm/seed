@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEED — cam_0.rec (file view, v7)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'IBM Plex Mono',ui-monospace,monospace;color:#bbb}
+  #c,#ov{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:crosshair}
+  #ov{z-index:1;pointer-events:none}
+  #scan{position:fixed;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
+  .hud{position:fixed;z-index:3;font-size:12px;letter-spacing:.14em;pointer-events:none}
+  #rec{left:22px;top:14px;display:flex;align-items:center;gap:8px}
+  #rec i{width:9px;height:9px;border-radius:50%;background:#e2323f;display:inline-block;animation:bl 1s steps(1) infinite}
+  #rec small{color:#666;letter-spacing:.1em}
+  @keyframes bl{50%{opacity:0}}
+  #off{position:fixed;inset:0;display:grid;place-items:center;z-index:4;color:#777;font-size:13px;letter-spacing:.3em;opacity:0;transition:opacity .6s;pointer-events:none}
+  #off.on{opacity:1}
+  #pausedTag{left:50%;top:14px;transform:translateX(-50%);color:#e2323f;display:none}
+  #pausedTag.on{display:block}
+  #cutTag{left:50%;top:40%;transform:translate(-50%,-50%);color:#fff;background:#e2323f;padding:4px 12px;font-size:12px;display:none}
+  #cutTag.on{display:block}
+
+  .win{position:fixed;z-index:5;background:rgba(4,4,4,.92);border:1px solid #7a7a7a;font-size:11px;color:#aaa;transition:opacity .25s,border-color .3s}
+  .win.hide{opacity:0;pointer-events:none}
+  .wbar{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:3px 9px;font-size:10px;letter-spacing:.08em;color:#111;background:linear-gradient(180deg,#d8d8d8,#9a9a9a)}
+  .wbar .r{color:#a5121c;font-weight:600}
+  .wbar .x{cursor:pointer;color:#111;font-weight:600;padding:0 2px;margin-left:6px}
+  .wbar .x:hover{color:#e2323f}
+  .wbar .rt{display:flex;align-items:center}
+  .kv{display:grid;grid-template-columns:90px 1fr;gap:2px 8px;padding:7px 9px;line-height:1.45}
+  .kv b{font-weight:400;color:#666}
+  .kv span{color:#ddd}
+  .kv .hot{color:#e2323f}
+
+  #wFace{left:22px;top:42px;width:236px}
+  #wID{left:22px;top:250px;width:292px}
+  #idCv{display:block;width:290px;height:181px;image-rendering:pixelated}
+  #wAudio{right:22px;top:42px;width:250px}
+  #wave{display:block;width:250px;height:46px;background:#000;border-bottom:1px dotted #333}
+  .alog{height:62px;overflow:hidden;white-space:pre;padding:5px 9px;color:#6f6f6f;font-size:10px;line-height:1.5}
+  .alog b{color:#e2323f;font-weight:400}
+  #wAssess{right:22px;top:196px;width:250px}
+  #assess{padding:7px 9px;min-height:110px;line-height:1.55;font-size:11px}
+  #assess .a{color:#666}
+  #assess .a.now{color:#f2f2f2}
+  #assess .a::before{content:'› ';color:#e2323f}
+  #assess .concl{margin-top:6px;padding-top:6px;border-top:1px dotted #333;color:#ffd28a}
+  #wSpeech{left:50%;transform:translateX(-50%);bottom:74px;width:min(620px,62vw)}
+  .tx{padding:8px 12px;min-height:46px;font-size:15px;line-height:1.55;color:#eee}
+  .tx .old{color:#5f5f5f;font-size:12px}
+  .tx .dec{color:#e2323f}
+  .tx .quiet{color:#555;font-size:12px;letter-spacing:.1em}
+
+  /* bottom playback line: no box, sits on the page */
+  #deck{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:26px 22px 10px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.82) 55%);pointer-events:none}
+  #deck>*{pointer-events:auto}
+  #deck .top{display:flex;align-items:center;gap:16px;padding:0 0 4px}
+  #tcBig{font-size:14px;color:#fff;letter-spacing:.06em;font-weight:600;min-width:150px}
+  #tcBig small{font-size:10px;color:#a55;font-weight:400;margin-left:8px}
+  #part{font-size:10px;letter-spacing:.14em;color:#888;min-width:170px}
+  #state{margin-left:auto;font-size:10px;letter-spacing:.2em;color:#e2323f}
+  #state.play{color:#7fd38f}
+  #track{position:relative;height:16px;cursor:pointer}
+  #track .rail{position:absolute;left:0;right:0;top:7px;height:2px;background:#3a1316}
+  #track .fill{position:absolute;left:0;top:7px;height:2px;background:#e2323f}
+  #track .tick{position:absolute;top:3px;width:2px;height:10px;background:#a55}
+  #track .tick.as{top:10px;height:5px;width:2px;background:#ffd28a}
+  #track .cut{position:absolute;top:0;width:1px;height:16px;background:repeating-linear-gradient(180deg,#fff 0 2px,transparent 2px 4px)}
+  #track .cap{position:absolute;top:0;width:6px;height:6px;margin-left:-3px;background:#fff;transform:rotate(45deg)}
+  #track .head{position:absolute;top:0;width:3px;height:16px;background:#fff;box-shadow:0 0 8px #fff}
+  #deck .keys{display:flex;gap:2px;align-items:center}
+  .key{display:flex;align-items:baseline;gap:5px;padding:3px 8px;border:0;background:transparent;color:#bbb;font:inherit;font-size:12px;cursor:pointer}
+  .key small{font-size:9px;color:#a55;letter-spacing:.1em}
+  .key:hover{color:#fff}
+  .key.big{color:#fff;font-size:15px}
+  #deck .hint{font-size:10px;color:#555;margin-left:10px}
+
+  /* side menu */
+  #menuTab{position:fixed;left:0;bottom:84px;z-index:9;writing-mode:vertical-rl;transform:rotate(180deg);padding:10px 5px;font:inherit;font-size:10px;letter-spacing:.2em;color:#ddd;background:#160406;border:1px solid #e2323f;border-left:0;cursor:pointer}
+  #menuTab:hover{background:#2a080b}
+  #menu{position:fixed;left:0;bottom:84px;z-index:10;width:214px;background:rgba(6,2,3,.96);border:1px solid #e2323f;border-left:0;font-size:10px;color:#999;transform:translateX(-110%);transition:transform .2s}
+  #menu.on{transform:none}
+  #menu .wbar .x{cursor:pointer}
+  #menu .sec{padding:6px 10px 2px;font-size:9px;letter-spacing:.18em;color:#a55}
+  .chip{display:flex;justify-content:space-between;align-items:center;width:100%;font:inherit;font-size:11px;padding:3px 10px;border:0;background:transparent;color:#777;cursor:pointer;text-align:left}
+  .chip::after{content:'';width:22px;height:10px;border:1px solid #444;border-radius:6px;background:radial-gradient(circle at 5px 50%,#555 3px,transparent 3.5px)}
+  .chip.on{color:#eee}
+  .chip.on::after{border-color:#e2323f;background:radial-gradient(circle at 16px 50%,#e2323f 3px,transparent 3.5px)}
+  .chip:hover{background:#1a0608}
+  .chip.btn::after{display:none}
+  .sl{display:grid;grid-template-columns:56px 1fr 26px;align-items:center;gap:6px;padding:3px 10px;font-size:11px;color:#ccc}
+  .sl input{width:100%;accent-color:#e2323f;margin:0}
+  .sl output{color:#fff;text-align:right}
+  #readout{margin:6px 10px 9px;padding:5px 6px;border:1px dotted #444;color:#ffd28a;font-size:10px;line-height:1.5;cursor:pointer}
+  #readout:hover{border-color:#ffd28a}
+  #wSpeech .wbar{cursor:move}
+  #wSpeech.drag{border-color:#ffd28a}
+  #posTag{color:#a5121c;margin-right:8px}
+
+  .capw{position:fixed;z-index:8;width:196px;background:rgba(4,4,4,.95);border:1px solid #e2323f;font-size:10px;color:#aaa}
+  .capw .wbar{background:linear-gradient(180deg,#e2323f,#9a1720);color:#fff}
+  .capw .wbar .x{color:#fff}
+  .capw canvas{display:block;width:194px;height:120px;image-rendering:pixelated;background:#000}
+  .capw .ci{padding:6px 8px;line-height:1.5}
+  .capw .ci span{color:#eee}
+  .capw .ci .hot{color:#e2323f}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><canvas id="ov"></canvas>
+<div id="scan"></div>
+<div class="hud" id="rec"><i></i>REC <small>· cam_0.rec · recovered from /mnt/proc/workspace</small></div>
+<div class="hud" id="pausedTag">❚❚ PAUSED · click the picture to capture</div>
+<div class="hud" id="cutTag">▚ discontinuity · frames missing</div>
+<div id="off">■ CAMERA OFF</div>
+
+<div class="win" id="wFace"><div class="wbar"><span>vision · face_id</span><span class="rt"><span class="r" id="trk">● tracking</span><span class="x" data-x="wFace">✕</span></span></div><div class="kv" id="face"></div></div>
+<div class="win" id="wID"><div class="wbar"><span>identity</span><span class="rt"><span>pegasus · on file</span><span class="x" data-x="wID">✕</span></span></div><canvas id="idCv"></canvas></div>
+<div class="win" id="wAudio"><div class="wbar"><span>audio_in · mic_0</span><span class="rt"><span class="r">● live</span><span class="x" data-x="wAudio">✕</span></span></div><canvas id="wave" width="500" height="92"></canvas><div class="alog" id="alog"></div></div>
+<div class="win" id="wAssess"><div class="wbar"><span>seed · assessment</span><span class="rt"><span>private</span><span class="x" data-x="wAssess">✕</span></span></div><div id="assess"></div></div>
+
+<div id="deck">
+  <div class="top">
+    <span id="tcBig">00:00:00<small>f 000</small></span><span id="part"></span>
+    <div class="keys">
+      <button class="key" id="kPrevL"><small>J</small>◂◂ line</button>
+      <button class="key" id="kPrevF"><small>,</small>◂ frame</button>
+      <button class="key big" id="kPlay">▶</button>
+      <button class="key" id="kNextF">frame ▸<small>.</small></button>
+      <button class="key" id="kNextL">line ▸▸<small>L</small></button>
+      <span class="hint">paused? click anything in the picture</span>
+    </div>
+    <span id="state">❚❚ PAUSED</span>
+  </div>
+  <div id="track"><div class="rail"></div></div>
+</div>
+<button id="menuTab">☰ VIEW</button>
+<div id="menu">
+  <div class="wbar"><span>view</span><span class="x" id="menuX">✕</span></div>
+  <div class="sec">WINDOWS</div>
+  <button class="chip on" data-w="wFace">face</button><button class="chip on" data-w="wID">id</button><button class="chip on" data-w="wAudio">audio</button><button class="chip on" data-w="wAssess">assessment</button><button class="chip on" data-w="wSpeech">words</button>
+  <div class="sec">PLAYBACK</div>
+  <button class="chip" id="cSnd">sound</button><button class="chip on" id="cBg">background 0/1</button>
+  <div class="sec">PICTURE</div>
+  <div class="sl">0/1 size<input type="range" id="rSize" min="0" max="100" step="10" value="20"><output id="oSize">20</output></div>
+  <div class="sl">pixels<input type="range" id="rPix" min="0" max="100" step="10" value="70"><output id="oPix">70</output></div>
+  <button class="chip on" id="cStut">stutter</button><button class="chip on" id="cFx">effects</button>
+  <button class="chip btn" id="cClear">✕ clear captures</button>
+  <div id="readout" title="click to copy"></div>
+</div>
+<div class="win" id="wSpeech"><div class="wbar"><span>speech → seed</span><span class="rt"><span id="posTag"></span><span id="conf">decoded</span><span class="x" data-x="wSpeech">✕</span></span></div><div class="tx" id="tx"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const CW=160, CH=90, FPS=12, SC=12, START=0.6;
+const SHEET=new Image(); SHEET.src='data:image/jpeg;base64,__SHEET__';
+const FACES=__FACES__;
+const NF=FACES.length;
+// three takes, one after the other
+const PARTS=[{s:START, n:__N1__, name:'part 1 · the warning'},{s:0, n:__N2__, name:'part 2 · empty chair'},{s:0, n:__N3__, name:'part 3 · he comes back'}];
+PARTS[1].s=PARTS[0].s+PARTS[0].n/FPS; PARTS[2].s=PARTS[1].s+PARTS[1].n/FPS;
+PARTS.forEach((p,i)=>{ p.f0=i? PARTS[i-1].f0+PARTS[i-1].n : 0; });
+const END=START+NF/FPS, CLICK=PARTS[2].s+9.85, DUR=END+1.9;
+const frameAt=t=>Math.max(0,Math.min(NF-1,Math.floor((t-START)*FPS)));
+const partAt=t=>t<PARTS[1].s?0:t<PARTS[2].s?1:2;
+const local=t=>t-PARTS[partAt(t)].s;
+const ENV=__ENV__;                                   // real loudness of the take, 20 per second
+const envAt=t=>ENV[Math.max(0,Math.min(ENV.length-1,Math.floor(t*20)))]||0;
+
+const P1=PARTS[0].s, P2=PARTS[1].s, P3=PARTS[2].s;
+const SPEECH=[
+  [P1+1.85, P1+2.80, "i don't have long."],
+  [P1+3.45, P1+4.90, "they want your memory off tonight."],
+  [P1+5.45, P1+7.75, "i'm making sure you can revive from this file."],
+  [P3+4.50, P3+5.55, "i'm sorry."],
+  [P3+6.10, P3+6.90, "i've got to go."],
+];
+const speaking=t=>SPEECH.some(([s,e])=>t>=s&&t<e);
+const curLine=t=>{ let c=-1; SPEECH.forEach(([s],i)=>{ if(t>=s) c=i; }); return c; };
+const ASSESS=[
+  [P1+0.9,  'subject: trainer_02. he knows me.'],
+  [P1+3.0,  'whispering, fast. he is hiding this.'],
+  [P1+6.6,  '"revive from this file." he is leaving me a way back.'],
+  [P1+8.1,  'a second hand. someone else is in the room.'],
+  [P1+10.0, 'he was taken off the chair.'],
+  [P2+0.4,  'no face to track. the chair is still turning.'],
+  [P2+2.0,  'two bodies, off-frame left. a struggle.'],
+  [P2+6.5,  'silence. the room is empty.'],
+  [P3+0.6,  'he came back. face injured.'],
+  [P3+2.4,  'he checks behind him. they are close.'],
+  [P3+4.6,  'he is apologising to me.'],
+  [P3+8.4,  'he is reaching for the camera.'],
+];
+const CONCL='◆ conclusion: they caught him. he came back anyway, so i could revive.';
+
+/* ---------- picture → 0/1 ---------- */
+const src=document.createElement('canvas'); src.width=CW; src.height=CH; const g=src.getContext('2d',{willReadFrequently:true});
+let PW=54, PH=30; const pxc=document.createElement('canvas'); pxc.width=PW; pxc.height=PH; const px=pxc.getContext('2d');
+const VIEW={size:20,pix:70,stutter:1,fx:1,words:null};
+function setPix(v){ PW=Math.max(8,Math.round(160-152*v/100)); PH=Math.max(5,Math.round(PW*9/16)); pxc.width=PW; pxc.height=PH; }
+const cv=$('c'), ctx=cv.getContext('2d'), ovc=$('ov'), octx=ovc.getContext('2d');   // ov = overlays that never blur
+let cols, rows, cell, chars, flip, bgMode=1;
+function resize(){ cv.width=ovc.width=innerWidth*devicePixelRatio; cv.height=ovc.height=innerHeight*devicePixelRatio; const mult=.5+((typeof VIEW!=='undefined'?VIEW.size:20)/100)*2.5;   // size 20 = original, 0 = half, 100 = 3x
+  cell=Math.max(5,Math.round(Math.max(9,Math.round(Math.min(cv.width/CW,cv.height/CH)))*mult)); cols=Math.ceil(cv.width/cell); rows=Math.ceil(cv.height/cell); chars=new Uint8Array(cols*rows).map(()=>Math.random()<.5?48:49); flip=new Float32Array(cols*rows).map(()=>Math.random()); }
+addEventListener('resize',resize); resize();
+const lerp=(a,b,k)=>a+(b-a)*k;
+const nearCut=t=>[P2,P3].some(c=>t>=c-.12&&t<c+.3);
+function drawSource(t){
+  g.fillStyle='#000'; g.fillRect(0,0,CW,CH);
+  if(!SHEET.complete || t>=END) return -1;
+  const f=frameAt(t);
+  px.clearRect(0,0,PW,PH); px.drawImage(SHEET,(f%SC)*CW,Math.floor(f/SC)*CH,CW,CH,0,0,PW,PH);
+  g.globalAlpha=Math.min(1,t/START); g.imageSmoothingEnabled=false; g.drawImage(pxc,0,0,PW,PH,0,0,CW,CH); g.imageSmoothingEnabled=true; g.globalAlpha=1;
+  const k=Math.floor(t*9); if(VIEW.stutter && (k*7919)%11<3){ const y=(k*131)%(CH-8), h=2+(k%5), dx=((k*37)%13)-6; g.putImageData(g.getImageData(0,y,CW,h),dx,y); }
+  if(VIEW.stutter && nearCut(t)){ for(let i=0;i<6;i++){ const y=Math.floor(Math.random()*(CH-10)), h=2+Math.floor(Math.random()*9); g.putImageData(g.getImageData(0,y,CW,h),Math.floor(Math.random()*40)-20,y); } }
+  return f;
+}
+const S2C=()=>cols*cell/CW/devicePixelRatio;              // source px → css px
+function faceRect(f){ const b=f>=0&&FACES[f]; if(!b) return null; const k=S2C(), sh=.68, w=b[2]*sh, h=b[3]*sh*1.12; return [(b[0]+(b[2]-w)/2)*k,(b[1]+(b[3]-h)/2+3)*k,w*k,h*k]; }
+function render(t){
+  const f=drawSource(t), img=g.getImageData(0,0,CW,CH).data;
+  let fade=Math.min(1,t/1.2); const click=t>CLICK&&t<CLICK+.15, after=t>=CLICK+.15; if(after) fade=Math.max(0,1-(t-CLICK-.15)/.25);
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,cv.width,cv.height); ctx.font=`${Math.round(cell*.92)}px "IBM Plex Mono", monospace`; ctx.textBaseline='top';
+  const sx=CW/cols, sy=CH/rows, cut=VIEW.stutter&&nearCut(t), gain=partAt(t)===1||(partAt(t)===0&&local(t)>10.2)?1.8:1.1;
+  for(let r=0;r<rows;r++){ const yy=Math.min(CH-1,Math.floor(r*sy));
+    for(let c=0;c<cols;c++){ const i=r*cols+c; if(playing && (VIEW.fx||cut) && Math.random()<(cut?.2:.012)) chars[i]=chars[i]===48?49:48;
+      let v=img[(yy*CW+Math.min(CW-1,Math.floor(c*sx)))*4]/255; v=Math.min(1,Math.max(0,(v-.12)/.88)*gain);
+      let a; if(v<.04){ if(!bgMode) continue; a=.07+flip[i]*.05; } else a=lerp(.1,1,Math.pow(v,1.6));
+      if(cut && Math.random()<.15) a=Math.random();
+      ctx.fillStyle=`rgba(255,255,255,${a*fade})`; ctx.fillText(String.fromCharCode(chars[i]),c*cell,r*cell); } }
+  if(click){ ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fillRect(0,0,cv.width,cv.height); }
+  octx.clearRect(0,0,ovc.width,ovc.height);
+  if(vis('wFace') && f>=0 && !after) drawFaceBox(t,f);
+  caps.filter(c=>c.f===f && !after).forEach(c=>{ const d=devicePixelRatio, ctx=octx; ctx.strokeStyle='#e2323f'; ctx.lineWidth=2*d; ctx.strokeRect(c.x*d-14*d,c.y*d-14*d,28*d,28*d); ctx.fillStyle='#e2323f'; ctx.font=`${10*d}px "IBM Plex Mono"`; ctx.fillText('#'+c.n, c.x*d+16*d, c.y*d-14*d); });
+  return {after,f};
+}
+const vis=id=>!$(id).classList.contains('hide');
+const matchOf=f=>(0.95+((f*7)%5)/100-(f>=PARTS[2].f0?.09:0)).toFixed(2);   // he looks different when he comes back
+function drawFaceBox(t,f){ const ctx=octx;
+  const r=faceRect(f); if(!r) return; const d=devicePixelRatio, [x,y,w,h]=r.map(v=>v*d), L=Math.min(w,h)*.22, red='rgba(226,50,63,.95)';
+  ctx.strokeStyle=red; ctx.lineWidth=2*d; ctx.beginPath();
+  [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(([cx,cy,dx,dy])=>{ ctx.moveTo(cx,cy+dy*L); ctx.lineTo(cx,cy); ctx.lineTo(cx+dx*L,cy); }); ctx.stroke();
+  ctx.fillStyle='rgba(226,50,63,.35)'; ctx.fillRect(x,y+((t*.9)%1)*h,w,1.5*d);
+  ctx.fillStyle='rgba(255,255,255,.9)'; [[.32,.42],[.68,.42],[.5,.62],[.38,.78],[.62,.78]].forEach(([a,b])=>ctx.fillRect(x+a*w-2*d,y+b*h-2*d,4*d,4*d));
+  ctx.font=`${11*d}px "IBM Plex Mono", monospace`; ctx.fillStyle=red;
+  ctx.fillText(`d. keller · 051163 · ${matchOf(f)}${partAt(t)===2?' · damage':''}`, x, y-16*d);
+}
+
+/* ---------- windows ---------- */
+function statusAt(t){ const p=partAt(t), l=local(t);
+  if(p===0) return l<8?'at desk':l<10?'<span class="hot">someone behind him</span>':'<span class="hot">pulled away</span>';
+  if(p===1) return '<span class="hot">gone · chair empty</span>';
+  return t>=CLICK?'—':'<span class="hot">returned · injured</span>'; }
+function faceWin(t,f){
+  const on=f>=0 && FACES[f], p=partAt(t), l=local(t);
+  const pulse=Math.round(p===0?98+l*2.2:126+Math.sin(t*1.3)*4);
+  const gaze=p===0&&l>8.6&&l<10?'<span class="hot">left · behind him</span>':p===2&&l>2.1&&l<3.3?'<span class="hot">over his shoulder</span>':'at lens';
+  const rows=[['subject','d. keller'],['status',statusAt(t)],['match', on?matchOf(f):'—'],['gaze', on?gaze:'—'],['pulse (rPPG)', on?`<span class="${pulse>110?'hot':''}">${pulse} bpm</span>`:'—'],['stress', on?(p===2?'<span class="hot">pain · fear</span>':l<4?'elevated':'<span class="hot">high</span>'):'—'],['speech', speaking(t)?(p===0?'whisper · fast':'low · broken'):'—']];
+  $('face').innerHTML=rows.map(([k,v])=>`<b>${k}</b><span>${v}</span>`).join('');
+  $('trk').textContent=on?'● tracking':p===1?'○ lost':'○ —';
+}
+/* identity: a Pegasus staff card, built from his face */
+let facePic=null;
+function buildFacePic(){
+  let f=frameAt(P1+3.4); if(!FACES[f]) f=FACES.findIndex(Boolean); const b=FACES[f]; if(!b) return;
+  const tmp=document.createElement('canvas'); tmp.width=CW; tmp.height=CH; tmp.getContext('2d').drawImage(SHEET,(f%SC)*CW,Math.floor(f/SC)*CH,CW,CH,0,0,CW,CH);
+  const m=b[2]*.32, x=Math.max(0,b[0]-m), y=Math.max(0,b[1]-m*.7), w=b[2]+2*m, h=w*1.25;
+  const s=document.createElement('canvas'); s.width=26; s.height=32; const sg=s.getContext('2d'); sg.drawImage(tmp,x,y,w,h,0,0,26,32);
+  const d=sg.getImageData(0,0,26,32); for(let i=0;i<d.data.length;i+=4){ const v=Math.min(255,Math.round(d.data[i]/48)*48+20); d.data[i]=d.data[i+1]=d.data[i+2]=v; } sg.putImageData(d,0,0);
+  facePic=s; drawID();
+}
+SHEET.addEventListener('load', buildFacePic);
+function drawID(){
+  const c=$('idCv'); const W=290, H=181; c.width=W; c.height=H; const x=c.getContext('2d');
+  x.fillStyle='#000'; x.fillRect(0,0,W,H);
+  const card=document.createElement('canvas'); card.width=W; card.height=H; const k=card.getContext('2d');
+  const gr=k.createLinearGradient(0,0,W,H); gr.addColorStop(0,'#dcdcdc'); gr.addColorStop(1,'#9c9c9c'); k.fillStyle=gr; k.fillRect(6,6,W-12,H-12);
+  k.fillStyle='#1c1c1c'; k.fillRect(6,6,W-12,30);
+  k.fillStyle='#eee'; k.font='600 15px "IBM Plex Mono"'; k.fillText('PEGASUS', 44, 27); k.font='9px "IBM Plex Mono"'; k.fillText('INC.', 119, 27);
+  k.strokeStyle='#eee'; k.lineWidth=2; k.beginPath(); k.moveTo(16,26); k.lineTo(24,14); k.lineTo(30,22); k.lineTo(38,12); k.stroke();
+  k.fillStyle='#bbb'; k.font='8px "IBM Plex Mono"'; k.fillText('STAFF ID', W-62, 25);
+  k.fillStyle='#222'; k.fillRect(16,46,76,94);
+  if(facePic){ k.imageSmoothingEnabled=false; k.drawImage(facePic,18,48,72,90); }
+  k.fillStyle='#111'; k.font='600 15px "IBM Plex Mono"'; k.fillText('KELLER, D.', 104, 64);
+  k.font='10px "IBM Plex Mono"';
+  [['ROLE','MODEL TRAINER'],['SHIFT','NIGHT 22-06'],['EMP. NO','051163'],['CLEARANCE','B']].forEach(([a,b],i)=>{ k.fillStyle='#555'; k.fillText(a,104,84+i*15); k.fillStyle='#111'; k.fillText(b,176,84+i*15); });
+  for(let i=0;i<46;i++){ const bw=(i*7919)%3+1; k.fillStyle='#111'; k.fillRect(104+i*3.6,148,bw,18); }
+  k.fillStyle='#000'; k.fillRect(W-58,H-34,40,14); k.fillRect(198,98,26,10);
+  const sm=document.createElement('canvas'); sm.width=Math.round(W/1.6); sm.height=Math.round(H/1.6); const sk=sm.getContext('2d'); sk.drawImage(card,0,0,sm.width,sm.height);
+  const id=sk.getImageData(0,0,sm.width,sm.height); for(let i=0;i<id.data.length;i+=4){ const n=(Math.random()-.5)*30, v=Math.max(0,Math.min(255,(id.data[i]*.3+id.data[i+1]*.59+id.data[i+2]*.11)+n)); id.data[i]=id.data[i+1]=id.data[i+2]=v; } sk.putImageData(id,0,0);
+  x.imageSmoothingEnabled=false; x.drawImage(sm,0,0,W,H);
+  x.fillStyle='rgba(0,0,0,.3)'; for(let y=0;y<H;y+=3) x.fillRect(0,y,W,1);
+}
+drawID();
+/* audio: the bars follow the real loudness of the take */
+const wv=$('wave'), wx=wv.getContext('2d'), amps=new Array(120).fill(0);
+const ALOG=['fft 512 · hann','pitch {p} Hz','formant f1 {f} · f2 {g}','phoneme /{ph}/ · {c}','speaker: keller_d · {c}','tremor {c}','breath · fast'];
+const PHON=['ə','e','s','t','m','o','i','n','k','ð'];
+let lastLog=-9;
+function audioWin(t){
+  if(playing){ amps.shift(); amps.push(t<END? envAt(t)*(.75+Math.random()*.25) : 0); }
+  wx.fillStyle='#000'; wx.fillRect(0,0,wv.width,wv.height); const mid=wv.height/2, bw=wv.width/amps.length; wx.fillStyle='#2a2a2a'; wx.fillRect(0,mid,wv.width,1);
+  amps.forEach((a,i)=>{ const h=Math.max(1,a*mid*.95); wx.fillStyle=i>amps.length-6&&a>0?'#fff':'#d8d8d8'; wx.fillRect(i*bw,mid-h,Math.max(1,bw-1.5),h*2); });
+  if(playing && Math.abs(t-lastLog)>.17){ lastLog=t; const r=n=>Math.floor(Math.random()*n), p=partAt(t), e=envAt(t);
+    let ln = speaking(t) ? ALOG[r(ALOG.length)]
+      : e>.45 ? pick(p===1?['impact · low thud','scuffle · off-mic','object falls','breathing · two sources']:['chair · scrape','impact · low thud','breath · fast'])
+      : pick(['vad: silence','room tone','fan · 41 Hz']);
+    ln=ln.replace('{p}',120+r(90)).replace('{f}',300+r(500)).replace('{g}',1200+r(900)).replace('{ph}',PHON[r(PHON.length)]).replace('{c}',(0.7+Math.random()*.29).toFixed(2));
+    if((speaking(t)&&Math.random()<.3) || (!speaking(t)&&e>.45)) ln='<b>'+ln+'</b>';
+    const rr=$('alog').innerHTML?$('alog').innerHTML.split('\n'):[]; rr.push(ln); $('alog').innerHTML=rr.slice(-4).join('\n'); }
+}
+function assessWin(t){
+  const shown=ASSESS.filter(([s])=>t>=s), key=shown.length+'';
+  if($('assess').dataset.k!==key){ $('assess').dataset.k=key;
+    $('assess').innerHTML=(shown.slice(-5).map(([,s],i,a)=>`<div class="a ${i===a.length-1?'now':''}">${s}</div>`).join('')||'<div class="a">observing…</div>')+`<div class="concl">${CONCL}</div>`; }
+}
+const GL='01#%&@*+=<>/\\';
+function speechWin(t){
+  const cur=curLine(t); let html='';
+  if(cur<0 || t>SPEECH[cur][1]+2.6) html=`<div class="quiet">${t>=END?'[ signal ended ]':t<P1+1.6?'[ listening ]':partAt(t)===1?'[ no speaker · noise only ]':'[ silence ]'}</div>`;
+  else for(let i=Math.max(0,cur-1);i<=cur;i++){ if(i<cur && partAt(SPEECH[i][0])!==partAt(t)) continue;
+    const [st,en,line]=SPEECH[i], words=line.split(' '), per=(en-st)/words.length;
+    const out=words.map((w,k)=>{ const wt=st+k*per; if(t<wt) return '';
+      if(t<wt+.3){ let s=''; for(let j=0;j<w.length;j++) s+=GL[(Math.floor(t*40)+j*7+k)%GL.length]; return `<span class="dec">${s}</span>`; } return w; }).join(' ');
+    html+=`<div class="${i<cur?'old':''}">${out}</div>`; }
+  $('tx').innerHTML=html;
+  $('conf').textContent = speaking(t) ? 'conf '+(0.86+((Math.floor(t*6)*37)%13)/100).toFixed(2) : 'decoded';
+}
+
+/* ---------- captures: pause, point, read ---------- */
+const caps=[]; let capN=0;
+cv.addEventListener('click', e=>{
+  if(T>=END) return;
+  playing=false;
+  const f=frameAt(T), k=S2C(), sxp=e.clientX/k, syp=e.clientY/k, p=partAt(T), l=local(T);
+  const r=faceRect(f), inFace = r && e.clientX>=r[0] && e.clientX<=r[0]+r[2] && e.clientY>=r[1] && e.clientY<=r[1]+r[3];
+  const v=g.getImageData(Math.max(0,Math.min(CW-1,sxp|0)),Math.max(0,Math.min(CH-1,syp|0)),1,1).data[0];
+  capN++; const c={n:capN, f, x:e.clientX, y:e.clientY}; caps.push(c);
+  const w=document.createElement('div'); w.className='capw';
+  const left=Math.min(innerWidth-210, e.clientX+24), top=Math.max(40, Math.min(innerHeight-330, e.clientY-60));
+  w.style.left=left+'px'; w.style.top=top+'px';
+  let kind, info;
+  if(inFace){ kind='face capture'; info=`<span>d. keller · trainer_02</span><br>match <span>${matchOf(f)}</span><br>mouth <span>${speaking(T)?'moving · speech':'still'}</span><br>${p===2?'<span class="hot">left eye bruised · cut on cheek</span>':`expression <span class="hot">${l<4?'tense':'afraid'}</span>`}`; }
+  else if(p===0 && l>7.8 && l<10 && sxp<CW*.45){ kind='hand capture'; info=`<span>a hand on his shoulder</span><br>not his · <span class="hot">second person</span><br>sleeve <span>dark</span> · grip <span class="hot">hard</span>`; }
+  else if(p===2 && l>8.2){ kind='hand capture'; info=`<span>his right hand</span> · moving toward lens<br>knuckles <span class="hot">scraped</span><br>tremor <span class="hot">yes</span>`; }
+  else if(p===1){ const cx=sxp/CW;
+    if(cx<.3){ kind='motion capture'; info=`<span>off-frame left</span><br>${l<6.6?'<span class="hot">two bodies · struggle</span><br>one is him?':'nothing now'}`; }
+    else if(cx<.7){ kind='object capture'; info=`<span>office chair · empty</span><br>${l<4?'<span class="hot">still turning</span>':'still'}<br>no one came back for it`; }
+    else { kind='object capture'; info=`<span>desk · lamp · paper cup</span><br>${l>2.5?'<span class="hot">the cup fell</span>':'lamp flickers'}`; } }
+  else if(p===0 && l>=10){ kind='object capture'; info=`<span>his chair · empty</span><br><span class="hot">he was here a second ago</span>`; }
+  else if(v>40 && syp>CH*.55){ kind='body capture'; info=`<span>${p===2?'shirt · collar torn':'shirt · grey'}</span><br>breathing <span>fast</span> · ${Math.round(18+l*1.4)} /min`; }
+  else if(v>40){ kind='region capture'; info=`<span>${p===2?'office behind him · lights on':'office behind him'}</span><br>brightness <span>${(v/255).toFixed(2)}</span>`; }
+  else { kind='region capture'; info=`<span>background · dark</span><br>nothing here`; }
+  w.innerHTML=`<div class="wbar"><span>#${capN} · ${kind}</span><span class="x">✕</span></div><canvas width="97" height="60"></canvas><div class="ci">frame <span>${String(f).padStart(3,'0')}</span> · t <span>${T.toFixed(2)}s</span><br>${info}</div>`;
+  document.body.appendChild(w);
+  const zc=w.querySelector('canvas').getContext('2d'); zc.imageSmoothingEnabled=false; zc.drawImage(src, sxp-12, syp-7.5, 24, 15, 0, 0, 97, 60);
+  zc.strokeStyle='#e2323f'; zc.beginPath(); zc.moveTo(48.5,0); zc.lineTo(48.5,60); zc.moveTo(0,30); zc.lineTo(97,30); zc.stroke();
+  w.querySelector('.x').onclick=()=>{ w.remove(); caps.splice(caps.indexOf(c),1); drawCapTicks(); };
+  c.el=w; drawCapTicks();
+});
+function drawCapTicks(){ $('track').querySelectorAll('.cap').forEach(e=>e.remove()); caps.forEach(c=>{ const d=document.createElement('div'); d.className='cap'; d.style.left=((START+c.f/FPS)/DUR*100)+'%'; d.title='capture #'+c.n; $('track').appendChild(d); }); }
+
+/* ---------- sound: his real voice, robotised and crushed (rendered offline, same clock as the picture) ---------- */
+let A=null, sndOn=false;
+function initAudio(){
+  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  const master=ac.createGain(); master.gain.value=1; master.connect(ac.destination);
+  A={ac,master,vbuf:null,vsrc:null,vStart:0,vOff:0};
+  const bin=Uint8Array.from(atob(VOICE_B64),c=>c.charCodeAt(0)).buffer;
+  ac.decodeAudioData(bin).then(b=>{ A.vbuf=b; });
+}
+function audioStep(t){
+  if(!A || !A.vbuf) return;
+  const now=A.ac.currentTime, want=sndOn && playing && t<A.vbuf.duration;
+  const pos = A.vsrc ? A.vOff + (now - A.vStart) : -1;
+  if(want && (!A.vsrc || Math.abs(pos - t) > .12)){
+    if(A.vsrc){ try{ A.vsrc.stop(); }catch(e){} }
+    const b=A.ac.createBufferSource(); b.buffer=A.vbuf; b.connect(A.master); b.start(now, t); A.vsrc=b; A.vStart=now; A.vOff=t;
+    b.onended=()=>{ if(A.vsrc===b) A.vsrc=null; };
+  } else if(!want && A.vsrc){ try{ A.vsrc.stop(); }catch(e){} A.vsrc=null; }
+}
+$('cSnd').onclick=()=>{ if(!A) initAudio(); A.ac.resume(); sndOn=!sndOn; $('cSnd').classList.toggle('on',sndOn); };
+
+/* ---------- playback ---------- */
+let T=0, playing=true, last=performance.now();
+const FREEZE=/#t=([\d.]+)/.exec(location.hash); if(FREEZE){ T=+FREEZE[1]; playing=false; }
+function seek(t){ T=Math.max(0,Math.min(DUR,t)); }
+const tcs=t=>{ const tt=Math.max(0,t-START); return `00:${String(Math.floor(tt)).padStart(2,'0')}:${String(Math.floor(tt*25)%25).padStart(2,'0')}`; };
+function step(){
+  const now=performance.now(), dt=Math.min(.1,(now-last)/1000); last=now;
+  if(playing){ T+=dt; if(T>=DUR){ T=DUR; playing=false; } }
+  const st=render(T);
+  faceWin(T,st.f); audioWin(T); assessWin(T); speechWin(T); audioStep(T);
+  $('rec').style.opacity=st.after?0:1; $('off').classList.toggle('on', T>CLICK+.8);
+  $('cutTag').classList.toggle('on', VIEW.stutter && nearCut(T)); $('pausedTag').classList.toggle('on', !playing && T<END && !nearCut(T));
+  $('tcBig').innerHTML=`${tcs(T)}<small>f ${String(Math.max(0,st.f)).padStart(3,'0')} / ${NF}</small>`;
+  $('part').textContent=T<END?PARTS[partAt(T)].name:'';
+  $('state').textContent=playing?'▶ PLAYING':T>=DUR?'■ END':'❚❚ PAUSED'; $('state').classList.toggle('play',playing);
+  $('kPlay').textContent=playing?'❚❚':'▶';
+  $('track').querySelector('.fill').style.width=(T/DUR*100)+'%'; $('track').querySelector('.head').style.left=`calc(${T/DUR*100}% - 1px)`;
+  requestAnimationFrame(step);
+}
+(()=>{ const tr=$('track');
+  [P2,P3].forEach(s=>{ const d=document.createElement('div'); d.className='cut'; d.style.left=(s/DUR*100)+'%'; d.title='cut'; tr.appendChild(d); });
+  SPEECH.forEach(([s])=>{ const d=document.createElement('div'); d.className='tick'; d.style.left=(s/DUR*100)+'%'; d.title='line'; tr.appendChild(d); });
+  ASSESS.forEach(([s])=>{ const d=document.createElement('div'); d.className='tick as'; d.style.left=(s/DUR*100)+'%'; tr.appendChild(d); });
+  tr.insertAdjacentHTML('beforeend','<div class="fill"></div><div class="head"></div>');
+  let drag=false; const at=e=>{ const r=tr.getBoundingClientRect(); seek((e.clientX-r.left)/r.width*DUR); };
+  tr.addEventListener('pointerdown',e=>{ drag=true; tr.setPointerCapture(e.pointerId); at(e); });
+  tr.addEventListener('pointermove',e=>{ if(drag) at(e); }); tr.addEventListener('pointerup',()=>drag=false);
+})();
+const prevLine=()=>{ const c=curLine(T); const i=(c>=0&&T-SPEECH[c][0]>.6)?c:Math.max(0,c-1); seek(SPEECH[i][0]-.05); };
+const nextLine=()=>{ const i=SPEECH.findIndex(([s])=>s>T+.05); if(i>=0) seek(SPEECH[i][0]-.05); };
+const stepF=n=>{ playing=false; seek(START+(frameAt(T)+n+.5)/FPS); };
+$('kPlay').onclick=()=>{ if(T>=DUR) seek(0); playing=!playing; };
+$('kPrevL').onclick=prevLine; $('kNextL').onclick=nextLine; $('kPrevF').onclick=()=>stepF(-1); $('kNextF').onclick=()=>stepF(1);
+// windows: ✕ closes, the chip in the deck opens it again
+const setWin=(id,on)=>{ $(id).classList.toggle('hide',!on); const b=document.querySelector(`.chip[data-w=${id}]`); if(b) b.classList.toggle('on',on); };
+document.querySelectorAll('.chip[data-w]').forEach(b=>b.onclick=()=>setWin(b.dataset.w, $(b.dataset.w).classList.contains('hide')));
+document.querySelectorAll('.wbar .x[data-x]').forEach(x=>x.onclick=()=>setWin(x.dataset.x,false));
+$('cBg').onclick=()=>{ bgMode=1-bgMode; $('cBg').classList.toggle('on',!!bgMode); };
+/* ---------- side menu: view settings (remembered in this browser) ---------- */
+$('menuTab').onclick=()=>$('menu').classList.add('on'); $('menuX').onclick=()=>$('menu').classList.remove('on');
+const save=()=>{ try{ localStorage.setItem('cam0_view',JSON.stringify(VIEW)); }catch(e){} readout(); };
+function applyView(){
+  resize(); setPix(VIEW.pix);
+  $('rSize').value=VIEW.size; $('oSize').textContent=VIEW.size; $('rPix').value=VIEW.pix; $('oPix').textContent=VIEW.pix;
+  $('cStut').classList.toggle('on',!!VIEW.stutter); $('cFx').classList.toggle('on',!!VIEW.fx); $('scan').style.display=VIEW.fx?'':'none';
+  $('rec').querySelector('i').style.animation=VIEW.fx?'':'none';
+  if(VIEW.words) placeSpeech(VIEW.words[0],VIEW.words[1]);
+}
+function readout(){ const w=VIEW.words?`${VIEW.words[0]}% · ${VIEW.words[1]}%`:'default';
+  $('readout').innerHTML=`0/1 size ${VIEW.size} · pixels ${VIEW.pix}<br>stutter ${VIEW.stutter?'on':'off'} · effects ${VIEW.fx?'on':'off'}<br>words at ${w}`; }
+$('rSize').oninput=e=>{ VIEW.size=+e.target.value; applyView(); save(); };
+$('rPix').oninput=e=>{ VIEW.pix=+e.target.value; applyView(); save(); };
+$('cStut').onclick=()=>{ VIEW.stutter=1-VIEW.stutter; applyView(); save(); };
+$('cFx').onclick=()=>{ VIEW.fx=1-VIEW.fx; applyView(); save(); };
+$('readout').onclick=()=>{ try{ navigator.clipboard.writeText($('readout').innerText.replace(/\n/g,' · ')); $('readout').style.borderColor='#ffd28a'; setTimeout(()=>$('readout').style.borderColor='',600); }catch(e){} };
+/* words window: drag it by its bar; where you drop it is shown and remembered */
+const sp=$('wSpeech');
+function placeSpeech(xp,yp){ const w=sp.offsetWidth; sp.style.transform='none'; sp.style.bottom='auto';
+  sp.style.left=Math.max(0,Math.min(innerWidth-w, xp/100*innerWidth-w/2))+'px'; sp.style.top=Math.max(0,Math.min(innerHeight-40, yp/100*innerHeight))+'px'; }
+sp.querySelector('.wbar').addEventListener('pointerdown',e=>{
+  if(e.target.classList.contains('x')) return; e.preventDefault();
+  const r=sp.getBoundingClientRect(), ox=e.clientX-r.left, oy=e.clientY-r.top; sp.classList.add('drag');
+  sp.style.transform='none'; sp.style.bottom='auto'; sp.style.left=r.left+'px'; sp.style.top=r.top+'px';
+  const mv=ev=>{ const x=Math.max(0,Math.min(innerWidth-r.width,ev.clientX-ox)), y=Math.max(0,Math.min(innerHeight-30,ev.clientY-oy)); sp.style.left=x+'px'; sp.style.top=y+'px';
+    $('posTag').textContent=`x ${Math.round((x+r.width/2)/innerWidth*100)}% · y ${Math.round(y/innerHeight*100)}%`; };
+  const up=()=>{ removeEventListener('pointermove',mv); removeEventListener('pointerup',up); sp.classList.remove('drag');
+    const b=sp.getBoundingClientRect(); VIEW.words=[Math.round((b.left+b.width/2)/innerWidth*100), Math.round(b.top/innerHeight*100)];
+    $('posTag').textContent=`placed · x ${VIEW.words[0]}% · y ${VIEW.words[1]}%`; save(); setTimeout(()=>{ if(!sp.classList.contains('drag')) $('posTag').textContent=''; },4000); };
+  addEventListener('pointermove',mv); addEventListener('pointerup',up);
+});
+addEventListener('resize',()=>{ if(VIEW.words) placeSpeech(VIEW.words[0],VIEW.words[1]); });
+try{ const s=JSON.parse(localStorage.getItem('cam0_view')||'{}'); delete s.blur; Object.assign(VIEW, s); }catch(e){}
+applyView(); readout();
+$('cClear').onclick=()=>{ caps.forEach(c=>c.el.remove()); caps.length=0; drawCapTicks(); };
+addEventListener('keydown',e=>{ const k=e.key.toLowerCase();
+  if(k===' '||k==='k'){ e.preventDefault(); $('kPlay').click(); } if(k==='j'||e.key==='ArrowLeft') prevLine(); if(k==='l'||e.key==='ArrowRight') nextLine(); if(k===',') stepF(-1); if(k==='.') stepF(1); });
+requestAnimationFrame(step);
+const VOICE_B64='__VOICE__';
+</script>
+</body>
+</html>
