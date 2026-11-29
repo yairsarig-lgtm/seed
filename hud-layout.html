@@ -217,14 +217,17 @@ document.querySelectorAll('.i[data-i]').forEach(e=>e.innerHTML=ICON[e.dataset.i]
 /* default spots — your moves are remembered in this browser */
 const DEF={   // locked 29 Nov — Yair's layout, measured on 1920×943
   kbar:{x:0.9,y:93.5,w:0,h:42, wfull:1},
-  con:{x:16.9,y:38.9,w:1200,h:180},
-  opts:{x:56.1,y:61.4,w:441,h:58},
+  con:{w:1200,h:180, center:1},              // dead centre of the screen, both ways
+  opts:{w:441,h:58, under:'con', dx:-6, dy:32}, // right end under the console, as placed
   mem:{x:82.4,y:6.9,w:310,h:560},
   memTab:{x:88,y:87.1,w:200,h:30},
 };
-const KEY='seed_hud_layout_locked1'; let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+const KEY='seed_hud_layout_locked2'; let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
 const boxes=[...document.querySelectorAll('.box')];
-function place(b){ const d=L[b.id]||DEF[b.id]; b.style.left=(d.x/100*innerWidth)+'px'; b.style.top=(d.y/100*innerHeight)+'px';
+function place(b){ const d=L[b.id]||DEF[b.id];
+  if(d.center){ b.style.left=((innerWidth-d.w)/2)+'px'; b.style.top=((innerHeight-d.h)/2)+'px'; b.style.width=d.w+'px'; b.style.height=d.h+'px'; return; }
+  if(d.under){ const a=DEF[d.under], ax=(innerWidth-a.w)/2, ay=(innerHeight-a.h)/2; b.style.left=(ax+a.w+d.dx-d.w)+'px'; b.style.top=(ay+a.h+d.dy)+'px'; b.style.width=d.w+'px'; b.style.height=d.h+'px'; return; }
+  b.style.left=(d.x/100*innerWidth)+'px'; b.style.top=(d.y/100*innerHeight)+'px';
   b.style.width=(d.wfull&&!L[b.id]? innerWidth*(1-2*d.x/100) : d.w)+'px'; b.style.height=d.h+'px'; }
 const info=b=>{ const r=b.getBoundingClientRect(); return {x:+(r.left/innerWidth*100).toFixed(1), y:+(r.top/innerHeight*100).toFixed(1), w:Math.round(r.width), h:Math.round(r.height)}; };
 function readout(){ $('readout').textContent=boxes.map(b=>{ const i=info(b); return `${b.dataset.name.padEnd(10)} x ${i.x}%  y ${i.y}%  ${i.w}×${i.h}`; }).join('\n')+`\nscreen ${innerWidth}×${innerHeight}`; }

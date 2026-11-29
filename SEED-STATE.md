@@ -281,3 +281,4 @@ Mechanics proposed (to be designed): FRONT/BACK view of the same machine (what t
 - LOCKED LAYOUT (29 Nov, Yair, measured on 1920×943) — use these when building into the game:
   key bar x 0.9% y 93.5% · full width × 42 · console x 16.9% y 38.9% 1200×180 · command icons x 56.1% y 61.4% 441×58 (right-aligned under the console) · memory x 82.4% y 6.9% 310×560 · memory closed x 88% y 87.1% 200×30.
   hud-layout.html now opens locked (edit off); its defaults are these numbers.
+  UPDATE: console is now always dead centre of the screen (both axes, any screen size), 1200×180. Command icons 441×58 sit under its right end: right edge = console right − 6px, top = console bottom + 32px.
