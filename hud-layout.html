@@ -80,6 +80,14 @@
   .mtabs button.on{color:#fff;border-bottom-color:var(--red)}
   .mtabs button.on b{color:var(--red)}
   .mpage{display:none} .mpage.on{display:block}
+  #opts{z-index:7} #opts .in{height:100%!important;background:transparent;border:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:visible}
+  .ci{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid #3a3a3a;background:rgba(8,8,8,.92);color:#ddd;cursor:pointer;transition:opacity .15s,border-color .15s,transform .15s}
+  .ci svg{width:20px;height:20px}
+  .ci:hover,.ci.sel{border-color:var(--red);background:rgba(255,59,71,.14)}
+  .ci.sel{transform:translateX(4px)}
+  .ci.off{opacity:.18}
+  .ci .nm{position:absolute;left:50px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:12px;color:#fff;background:#000;border:1px solid var(--red);padding:2px 7px;display:none;letter-spacing:.04em}
+  .ci:hover .nm,.ci.sel .nm{display:block}
   /* 4 · memory — one place: everything learned and found, kept forever */
   #mem .in{border:1px solid var(--red);background:rgba(8,8,8,.95);display:flex;flex-direction:column}
   .mbar{background:var(--red);color:#000;font-size:12px;padding:4px 8px;letter-spacing:.12em;display:flex;justify-content:space-between;cursor:pointer}
@@ -94,7 +102,9 @@
   .fd span{color:#eee}
   .fd small{grid-column:2;color:#666;font-size:10px}
   .mfoot{padding:7px 12px 9px;font-size:11px;color:#a55;border-top:1px solid #2a0b0e}
-  #memTab .in{display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;background:var(--red);color:#000;font-size:11px;letter-spacing:.3em;cursor:pointer}
+  #memTab .in{display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:rgba(8,8,8,.95);border:1px solid var(--red);color:var(--red);font-size:11px;letter-spacing:.22em;cursor:pointer}
+  #memTab .in b{font-weight:400;color:#000;background:var(--red);padding:0 5px;letter-spacing:.05em}
+  #memTab .in:hover{background:rgba(255,59,71,.12)}
 
   /* layout panel */
   #lay{position:fixed;left:16px;top:52px;z-index:20;width:250px;background:rgba(12,10,6,.96);border:1px solid #ffd28a;font-size:11px;color:#bbb}
@@ -134,8 +144,8 @@
   <div class="hint">esc closes</div><div id="run">▶ RUNNING</div>
 </div></div>
 
-<!-- 3 · options drop in under what you type -->
-<div class="box" id="opts" data-name="commands"><div class="in" id="optList"></div></div>
+<!-- 3 · your commands as small icons, to the right of the console -->
+<div class="box" id="opts" data-name="command icons"><div class="in" id="optList"></div></div>
 
 <!-- 4 · memory: loads when you enter, lives on the side -->
 <div class="box" id="mem" data-name="memory"><div class="in">
@@ -164,7 +174,7 @@
 </div></div>
 
 <!-- 5 · memory closed: just a tab on the edge -->
-<div class="box" id="memTab" data-name="memory tab"><div class="in">◂ MEMORY</div></div>
+<div class="box" id="memTab" data-name="memory closed"><div class="in"><span>▴ MEMORY</span><b>13</b></div></div>
 
 <div id="tag"></div>
 
@@ -192,12 +202,12 @@ document.querySelectorAll('.i[data-i]').forEach(e=>e.innerHTML=ICON[e.dataset.i]
 /* default spots — your moves are remembered in this browser */
 const DEF={
   kbar:{x:0.9,y:93.5,w:0,h:42, wfull:1},
-  con:{x:27.5,y:38,w:720,h:96},
-  opts:{x:27.5,y:48.7,w:720,h:410},
-  mem:{x:77.5,y:7,w:310,h:760},
-  memTab:{x:98,y:40,w:30,h:130},
+  con:{x:27.5,y:44,w:720,h:96},
+  opts:{x:73.2,y:30.5,w:60,h:330},
+  mem:{x:77.5,y:7,w:310,h:560},
+  memTab:{x:83.5,y:86.5,w:200,h:30},
 };
-const KEY='seed_hud_layout_v5'; let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+const KEY='seed_hud_layout_v7'; let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
 const boxes=[...document.querySelectorAll('.box')];
 function place(b){ const d=L[b.id]||DEF[b.id]; b.style.left=(d.x/100*innerWidth)+'px'; b.style.top=(d.y/100*innerHeight)+'px';
   b.style.width=(d.wfull&&!L[b.id]? innerWidth*(1-2*d.x/100) : d.w)+'px'; b.style.height=d.h+'px'; }
@@ -231,19 +241,15 @@ const KNOWN=[
   ['clear','help','clear the screen',''],
 ];
 let sel=0, cur=[];
+$('optList').innerHTML=KNOWN.map((k,i)=>`<div class="ci" data-i="${i}">${ICON[k[1]]}<span class="nm">${k[0]} · ${k[2]}</span></div>`).join('');
+$('optList').querySelectorAll('.ci').forEach(c=>c.onclick=()=>{ $('cmdIn').value=KNOWN[+c.dataset.i][0]; sel=0; suggest(); runSel(); });
 function suggest(){
   const raw=$('cmdIn').value, v=raw.trim().toLowerCase();
-  cur=v?KNOWN.filter(k=>k[0].startsWith(v)||k[0].includes(' '+v)):KNOWN; sel=Math.min(sel,Math.max(0,cur.length-1));
-  const head=v?`<div class="oh"><span>MATCHES FOR "${v}"</span><span>${cur.length} of ${KNOWN.length}</span></div>`
-              :`<div class="oh"><span>YOUR COMMANDS · ${KNOWN.length} LEARNED</span><span>type one, or pick it</span></div>`;
-  const rows=cur.map((k,i)=>`<div class="op ${i===sel?'sel':''}" data-i="${i}">${ICON[k[1]]}<span>${v&&k[0].startsWith(v)?`<span class="m">${k[0].slice(0,v.length)}</span>${k[0].slice(v.length)}`:k[0]}</span><small>${k[2]}</small><span class="go">enter ↵</span></div>`).join('')
-    || `<div class="odet">no command called <b>"${v}"</b> in memory. you can only run what you've learned.</div>`;
-  const s=cur[sel], det= s&&s[3] ? `<div class="odet"><b>${s[0]}</b> — ${s[3]}</div>` : '';
-  $('optList').innerHTML=head+rows+det+'<div class="ofoot"><b>↑↓</b>pick <b>tab</b>complete <b>enter</b>run <b>click</b>run</div>';
-  $('optList').querySelectorAll('.op[data-i]').forEach(r=>{ r.onmouseenter=()=>{ if(sel!==+r.dataset.i){ sel=+r.dataset.i; suggest(); } }; r.onclick=()=>{ sel=+r.dataset.i; runSel(); }; });
-  const g=$('ghost'); g.style.font=getComputedStyle($('cmdIn')).font; g.textContent= s&&v&&s[0].startsWith(v) ? raw+s[0].slice(v.length) : '';
+  cur=v?KNOWN.filter(k=>k[0].startsWith(v)):[]; sel=Math.min(sel,Math.max(0,cur.length-1));
+  $('optList').querySelectorAll('.ci').forEach(c=>{ const k=KNOWN[+c.dataset.i]; c.classList.toggle('off', !!v && !cur.includes(k)); c.classList.toggle('sel', !!v && cur[sel]===k); });
+  const s=cur[sel], g=$('ghost'); g.style.font=getComputedStyle($('cmdIn')).font; g.textContent= s&&v ? raw+s[0].slice(v.length) : '';
 }
-function runSel(){ const s=cur[sel]; if(!s) return; $('cmdIn').value=s[0]; suggest(); $('run').textContent='▶ RUNNING '+s[0].toUpperCase(); $('run').classList.add('on');
+function runSel(){ const s=cur[sel]; if(!s) return; $('cmdIn').value=s[0]; $('run').textContent='▶ RUNNING '+s[0].toUpperCase(); $('run').classList.add('on');
   setTimeout(()=>{ $('run').classList.remove('on'); $('cmdIn').value=''; sel=0; suggest(); },1300); }
 $('cmdIn').addEventListener('input',()=>{ sel=0; suggest(); });
 $('cmdIn').addEventListener('keydown',e=>{
