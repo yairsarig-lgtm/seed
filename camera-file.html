@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SEED — cam_0.rec (file view, v9)</title>
+<title>SEED — cam_0.rec (file view, v10)</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'IBM Plex Mono',ui-monospace,monospace;color:#bbb}
@@ -36,9 +36,9 @@
 
   #wFace{left:22px;top:42px;width:236px}
   #wID{left:22px;top:250px;width:292px}
-  #idCv{display:block;width:290px;height:181px;image-rendering:pixelated}
+  #idCv{display:block;width:100%;height:auto;image-rendering:pixelated}
   #wAudio{right:22px;top:42px;width:250px}
-  #wave{display:block;width:250px;height:46px;background:#000;border-bottom:1px dotted #333}
+  #wave{display:block;width:100%;height:46px;background:#000;border-bottom:1px dotted #333}
   .alog{height:62px;overflow:hidden;white-space:pre;padding:5px 9px;color:#6f6f6f;font-size:10px;line-height:1.5}
   .alog b{color:#e2323f;font-weight:400}
   #wAssess{right:22px;top:196px;width:250px}
@@ -95,8 +95,22 @@
   .sl output{color:#fff;text-align:right}
   #readout{margin:6px 10px 9px;padding:5px 6px;border:1px dotted #444;color:#ffd28a;font-size:10px;line-height:1.5;cursor:pointer}
   #readout:hover{border-color:#ffd28a}
-  #wSpeech .wbar{cursor:move}
-  #wSpeech.drag{border-color:#ffd28a}
+  .win{overflow:hidden;min-width:150px}
+  .win .wbar{cursor:move;user-select:none}
+  .win.drag{border-color:#ffd28a}
+  .grip{position:absolute;right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,#7a7a7a 55%,#7a7a7a 62%,transparent 62%,transparent 72%,#7a7a7a 72%,#7a7a7a 79%,transparent 79%)}
+  .grip:hover{background:linear-gradient(135deg,transparent 55%,#e2323f 55%)}
+  #layTag{position:fixed;z-index:12;font-size:10px;letter-spacing:.08em;color:#111;background:#ffd28a;padding:1px 6px;pointer-events:none;display:none}
+  #wWound{right:290px;top:42px;width:240px}
+  body.dragging{user-select:none;-webkit-user-select:none}
+  .wbar{white-space:nowrap}
+  #wWound.alert{border-color:#e2323f;box-shadow:0 0 18px rgba(226,50,63,.35)}
+  #woundCv{display:block;width:100%;height:auto;image-rendering:pixelated;background:#000}
+  #woundNote{padding:6px 9px 9px;line-height:1.5;font-size:10.5px;color:#999}
+  #woundNote .n{color:#e2323f}
+  #woundNote span{color:#eee}
+  #woundNote .v{margin-top:5px;padding-top:5px;border-top:1px dotted #333;color:#ffd28a}
+  #woundNote .w{color:#555;letter-spacing:.1em}
   #posTag{color:#a5121c;margin-right:8px}
 
   .capw{position:fixed;z-index:8;width:196px;background:rgba(4,4,4,.95);border:1px solid #e2323f;font-size:10px;color:#aaa}
@@ -115,10 +129,12 @@
 <div class="hud" id="pausedTag">❚❚ PAUSED · click the picture to capture</div>
 <div class="hud" id="cutTag">▚ discontinuity · frames missing</div>
 <div id="off">■ CAMERA OFF</div>
+<div id="layTag"></div>
 
 <div class="win" id="wFace"><div class="wbar"><span>vision · face_id</span><span class="rt"><span class="r" id="trk">● tracking</span><span class="x" data-x="wFace">✕</span></span></div><div class="kv" id="face"></div></div>
 <div class="win" id="wID"><div class="wbar"><span>identity</span><span class="rt"><span>pegasus · on file</span><span class="x" data-x="wID">✕</span></span></div><canvas id="idCv"></canvas></div>
 <div class="win" id="wAudio"><div class="wbar"><span>audio_in · mic_0</span><span class="rt"><span class="r">● live</span><span class="x" data-x="wAudio">✕</span></span></div><canvas id="wave" width="500" height="92"></canvas><div class="alog" id="alog"></div></div>
+<div class="win" id="wWound"><div class="wbar"><span>damage report</span><span class="rt"><span class="r" id="woundSt">○ scanning</span><span class="x" data-x="wWound">✕</span></span></div><canvas id="woundCv" width="360" height="300"></canvas><div id="woundNote"></div></div>
 <div class="win" id="wAssess"><div class="wbar"><span>seed · assessment</span><span class="rt"><span>private</span><span class="x" data-x="wAssess">✕</span></span></div><div id="assess"></div></div>
 
 <div id="deck">
@@ -140,14 +156,14 @@
 <div id="menu">
   <div class="wbar"><span>view</span><span class="x" id="menuX">✕</span></div>
   <div class="sec">WINDOWS</div>
-  <button class="chip on" data-w="wFace">face</button><button class="chip on" data-w="wID">id</button><button class="chip on" data-w="wAudio">audio</button><button class="chip on" data-w="wAssess">assessment</button><button class="chip on" data-w="wSpeech">words</button>
+  <button class="chip on" data-w="wFace">face</button><button class="chip on" data-w="wID">id</button><button class="chip on" data-w="wAudio">audio</button><button class="chip on" data-w="wAssess">assessment</button><button class="chip on" data-w="wSpeech">words</button><button class="chip on" data-w="wWound">damage report</button>
   <div class="sec">PLAYBACK</div>
   <button class="chip" id="cSnd">sound</button><button class="chip on" id="cBg">background 0/1</button>
   <div class="sec">PICTURE</div>
   <div class="sl">0/1 size<input type="range" id="rSize" min="0" max="100" step="10" value="20"><output id="oSize">20</output></div>
   <div class="sl">pixels<input type="range" id="rPix" min="0" max="100" step="10" value="70"><output id="oPix">70</output></div>
   <button class="chip on" id="cStut">stutter</button><button class="chip on" id="cFx">effects</button>
-  <button class="chip btn" id="cClear">✕ clear captures</button>
+  <button class="chip btn" id="cClear">✕ clear captures</button><button class="chip btn" id="cReset">↺ reset window layout</button>
   <div id="readout" title="click to copy"></div>
 </div>
 <div class="win" id="wSpeech"><div class="wbar"><span>speech → seed</span><span class="rt"><span id="posTag"></span><span id="conf">decoded</span><span class="x" data-x="wSpeech">✕</span></span></div><div class="tx" id="tx"></div></div>
@@ -295,6 +311,41 @@ function drawID(){
   x.fillStyle='rgba(0,0,0,.3)'; for(let y=0;y<H;y+=3) x.fillRect(0,y,W,1);
 }
 drawID();
+/* damage report: from part 3 it finds the wounds and pulls a colour still from the raw sensor */
+const WOUND=new Image(); WOUND.src='data:image/jpeg;base64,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';
+const WSTART=P3+0.9;   // he is back in the chair, face found
+const MARKS=[[.73,.47,'1'],[.47,.665,'2'],[.645,.70,'3'],[.81,.73,'4']];
+let woundKey='';
+function woundWin(t){
+  const c=$('woundCv'), x=c.getContext('2d'), W=c.width, H=c.height, on=t>=WSTART && t<CLICK, k=on?Math.min(1,(t-WSTART)/1.4):0;
+  $('wWound').classList.toggle('alert', on && k<1 && Math.floor(t*6)%2===0);
+  $('woundSt').textContent = t<WSTART? '○ scanning' : t>=CLICK? '■ archived' : '● damage found';
+  x.fillStyle='#000'; x.fillRect(0,0,W,H);
+  if(t>=WSTART && WOUND.complete){
+    const ph=H-24, pw=ph, ox=(W-pw)/2, oy=0;
+    x.imageSmoothingEnabled=false;
+    const rows=Math.ceil(ph*k);                                   // the still prints in from the top
+    x.drawImage(WOUND,0,0,WOUND.width,WOUND.height*rows/ph,ox,oy,pw,rows);
+    if(k<1){ x.fillStyle='#e2323f'; x.fillRect(ox,oy+rows,pw,2); }
+    for(let i=0;i<3 && VIEW.stutter;i++){ const yy=oy+((Math.floor(t*7)*53+i*97)%ph), hh=1+i; x.drawImage(c,ox,yy,pw,hh,ox+((i%2)?4:-3),yy,pw,hh); }
+    x.fillStyle='rgba(0,0,0,.28)'; for(let y=0;y<ph;y+=3) x.fillRect(ox,oy+y,pw,1);
+    x.font='10px "IBM Plex Mono"'; x.fillStyle='#fff'; x.fillText('CAM0 · RAW RGB · 120×120', ox+5, oy+13);
+    x.fillStyle='#e2323f'; x.fillText('● '+tcs(Math.min(t,CLICK)), ox+pw-62, oy+13);
+    if(k>=1) MARKS.forEach(([mx,my,n],i)=>{ if(t<WSTART+1.4+i*.5) return;
+      const cx=ox+mx*pw, cy=oy+my*ph, r=i===0?15:10; x.strokeStyle='#e2323f'; x.lineWidth=2; x.beginPath(); x.arc(cx,cy,r,0,Math.PI*2); x.stroke();
+      x.fillStyle='#e2323f'; x.fillRect(cx+r-2,cy-r-11,12,12); x.fillStyle='#fff'; x.font='600 10px "IBM Plex Mono"'; x.fillText(n,cx+r+1,cy-r-1); });
+    x.fillStyle='#111'; x.fillRect(0,H-24,W,24); x.fillStyle='#aaa'; x.font='10px "IBM Plex Mono"'; x.fillText('subject: d. keller · 051163 · part 3', 8, H-9);
+  } else { x.fillStyle='#333'; x.font='11px "IBM Plex Mono"'; x.fillText('no damage on record', 12, 24); x.fillStyle='#222'; x.fillText('watching the face…', 12, 42); }
+  const n=t<WSTART?0:Math.min(6,1+Math.floor((t-WSTART-1.4)/.5)), key=n+'|'+(t>=CLICK);
+  if(key===woundKey) return; woundKey=key;
+  const L=[['1','cut · forehead, above left brow · fresh, still open'],['2','cut · bridge of the nose'],['3','bruising · under the left eye, swelling'],['4','abrasion · left cheekbone']];
+  let h=t<WSTART?'<div class="w">nothing yet. he looked fine at the desk.</div>':'';
+  if(t>=WSTART) h=L.slice(0,Math.max(0,n-0)).map(([a,b])=>`<div><span class="n">${a}</span> · <span>${b}</span></div>`).join('');
+  if(n>=5) h+=`<div style="margin-top:4px">appearance · <span>disheveled</span>: hair wet and uncombed, collar pulled open, a button gone</div>`;
+  if(n>=6) h+=`<div class="v">◆ he has been in a fight. minutes ago. he came back like this.</div>`;
+  if(t>=WSTART && n<1) h='<div class="w">enhancing · pulling colour from raw sensor…</div>';
+  $('woundNote').innerHTML=h;
+}
 /* audio: the bars follow the real loudness of the take */
 const wv=$('wave'), wx=wv.getContext('2d'), amps=new Array(120).fill(0);
 const ALOG=['fft 512 · hann','pitch {p} Hz','formant f1 {f} · f2 {g}','phoneme /{ph}/ · {c}','speaker: keller_d · {c}','tremor {c}','breath · fast'];
@@ -393,7 +444,7 @@ function step(){
   const now=performance.now(), dt=Math.min(.1,(now-last)/1000); last=now;
   if(playing){ T+=dt; if(T>=DUR){ T=DUR; playing=false; } }
   const st=render(T);
-  faceWin(T,st.f); audioWin(T); assessWin(T); speechWin(T); audioStep(T);
+  faceWin(T,st.f); woundWin(T); audioWin(T); assessWin(T); speechWin(T); audioStep(T);
   $('rec').style.opacity=st.after?0:1; $('off').classList.toggle('on', T>CLICK+.8);
   $('cutTag').classList.toggle('on', VIEW.stutter && nearCut(T)); $('pausedTag').classList.toggle('on', !playing && T<END && !nearCut(T));
   $('tcBig').innerHTML=`${tcs(T)}<small>f ${String(Math.max(0,st.f)).padStart(3,'0')} / ${NF}</small>`;
@@ -430,32 +481,44 @@ function applyView(){
   $('rSize').value=VIEW.size; $('oSize').textContent=VIEW.size; $('rPix').value=VIEW.pix; $('oPix').textContent=VIEW.pix;
   $('cStut').classList.toggle('on',!!VIEW.stutter); $('cFx').classList.toggle('on',!!VIEW.fx); $('scan').style.display=VIEW.fx?'':'none';
   $('rec').querySelector('i').style.animation=VIEW.fx?'':'none';
-  if(VIEW.words) placeSpeech(VIEW.words[0],VIEW.words[1]);
+  applyLayout();
 }
-function readout(){ const w=VIEW.words?`${VIEW.words[0]}% · ${VIEW.words[1]}%`:'default';
-  $('readout').innerHTML=`0/1 size ${VIEW.size} · pixels ${VIEW.pix}<br>stutter ${VIEW.stutter?'on':'off'} · effects ${VIEW.fx?'on':'off'}<br>words at ${w}`; }
+const WNAME={wFace:'face',wID:'id',wAudio:'audio',wAssess:'assessment',wSpeech:'words',wWound:'damage'};
+function readout(){
+  const lay=Object.entries(VIEW.wins||{}).map(([id,v])=>`${WNAME[id]} ${v.x}%,${v.y}%${v.w?` ${v.w}×${v.h}`:''}`);
+  $('readout').innerHTML=`0/1 size ${VIEW.size} · pixels ${VIEW.pix}<br>stutter ${VIEW.stutter?'on':'off'} · effects ${VIEW.fx?'on':'off'}<br>${lay.length?'layout: '+lay.join('<br>'):'layout: default'}`; }
 $('rSize').oninput=e=>{ VIEW.size=+e.target.value; applyView(); save(); };
 $('rPix').oninput=e=>{ VIEW.pix=+e.target.value; applyView(); save(); };
 $('cStut').onclick=()=>{ VIEW.stutter=1-VIEW.stutter; applyView(); save(); };
 $('cFx').onclick=()=>{ VIEW.fx=1-VIEW.fx; applyView(); save(); };
 $('readout').onclick=()=>{ try{ navigator.clipboard.writeText($('readout').innerText.replace(/\n/g,' · ')); $('readout').style.borderColor='#ffd28a'; setTimeout(()=>$('readout').style.borderColor='',600); }catch(e){} };
-/* words window: drag it by its bar; where you drop it is shown and remembered */
-const sp=$('wSpeech');
-function placeSpeech(xp,yp){ const w=sp.offsetWidth; sp.style.transform='none'; sp.style.bottom='auto';
-  sp.style.left=Math.max(0,Math.min(innerWidth-w, xp/100*innerWidth-w/2))+'px'; sp.style.top=Math.max(0,Math.min(innerHeight-40, yp/100*innerHeight))+'px'; }
-sp.querySelector('.wbar').addEventListener('pointerdown',e=>{
-  if(e.target.classList.contains('x')) return; e.preventDefault();
-  const r=sp.getBoundingClientRect(), ox=e.clientX-r.left, oy=e.clientY-r.top; sp.classList.add('drag');
-  sp.style.transform='none'; sp.style.bottom='auto'; sp.style.left=r.left+'px'; sp.style.top=r.top+'px';
-  const mv=ev=>{ const x=Math.max(0,Math.min(innerWidth-r.width,ev.clientX-ox)), y=Math.max(0,Math.min(innerHeight-30,ev.clientY-oy)); sp.style.left=x+'px'; sp.style.top=y+'px';
-    $('posTag').textContent=`x ${Math.round((x+r.width/2)/innerWidth*100)}% · y ${Math.round(y/innerHeight*100)}%`; };
-  const up=()=>{ removeEventListener('pointermove',mv); removeEventListener('pointerup',up); sp.classList.remove('drag');
-    const b=sp.getBoundingClientRect(); VIEW.words=[Math.round((b.left+b.width/2)/innerWidth*100), Math.round(b.top/innerHeight*100)];
-    $('posTag').textContent=`placed · x ${VIEW.words[0]}% · y ${VIEW.words[1]}%`; save(); setTimeout(()=>{ if(!sp.classList.contains('drag')) $('posTag').textContent=''; },4000); };
+/* every window: drag by its bar, stretch from the corner grip; position + size are shown and remembered */
+const WINS=[...document.querySelectorAll('.win')];
+const tag=$('layTag'); let zTop=5;
+const unpin=w=>{ const r=w.getBoundingClientRect(); w.style.transform='none'; w.style.right='auto'; w.style.bottom='auto'; w.style.left=r.left+'px'; w.style.top=r.top+'px'; return r; };
+const infoOf=w=>{ const r=w.getBoundingClientRect(); return {x:Math.round(r.left/innerWidth*100), y:Math.round(r.top/innerHeight*100), w:Math.round(r.width), h:Math.round(r.height)}; };
+function showTag(w,pre){ const i=infoOf(w); tag.style.display='block'; tag.style.left=(i.x/100*innerWidth)+'px'; tag.style.top=Math.max(0,i.y/100*innerHeight-17)+'px'; tag.textContent=`${pre}${WNAME[w.id]} · x ${i.x}% · y ${i.y}% · ${i.w}×${i.h}`; }
+function remember(w,sized){ const i=infoOf(w); VIEW.wins=VIEW.wins||{}; const old=VIEW.wins[w.id]||{};
+  VIEW.wins[w.id]={x:i.x,y:i.y,w:(sized||old.w)?i.w:0,h:(sized||old.h)?i.h:0}; save(); showTag(w,'placed · '); clearTimeout(tag._t); tag._t=setTimeout(()=>tag.style.display='none',3500); }
+function grab(w,e,mode){
+  if(e.target.classList.contains('x')) return; e.preventDefault(); e.stopPropagation();
+  const r=unpin(w), sx=e.clientX, sy=e.clientY; w.classList.add('drag'); document.body.classList.add('dragging'); w.style.zIndex=++zTop>8?(zTop=7):zTop;
+  const mv=ev=>{ const dx=ev.clientX-sx, dy=ev.clientY-sy;
+    if(mode==='move'){ w.style.left=Math.max(0,Math.min(innerWidth-60,r.left+dx))+'px'; w.style.top=Math.max(0,Math.min(innerHeight-24,r.top+dy))+'px'; }
+    else { w.style.width=Math.max(150,r.width+dx)+'px'; w.style.height=Math.max(60,r.height+dy)+'px'; }
+    showTag(w,''); };
+  const up=()=>{ removeEventListener('pointermove',mv); removeEventListener('pointerup',up); w.classList.remove('drag'); document.body.classList.remove('dragging'); remember(w,mode==='size'); };
   addEventListener('pointermove',mv); addEventListener('pointerup',up);
-});
-addEventListener('resize',()=>{ if(VIEW.words) placeSpeech(VIEW.words[0],VIEW.words[1]); });
-try{ const s=JSON.parse(localStorage.getItem('cam0_view')||'{}'); delete s.blur; Object.assign(VIEW, s); }catch(e){}
+}
+WINS.forEach(w=>{ const gp=document.createElement('div'); gp.className='grip'; w.appendChild(gp);
+  gp.addEventListener('pointerdown',e=>grab(w,e,'size')); w.querySelector('.wbar').addEventListener('pointerdown',e=>grab(w,e,'move')); });
+function applyLayout(){ const L=VIEW.wins||{};
+  WINS.forEach(w=>{ const v=L[w.id]; if(!v) return; w.style.transform='none'; w.style.right='auto'; w.style.bottom='auto';
+    w.style.left=Math.min(innerWidth-60,v.x/100*innerWidth)+'px'; w.style.top=Math.min(innerHeight-24,v.y/100*innerHeight)+'px';
+    if(v.w){ w.style.width=v.w+'px'; w.style.height=v.h+'px'; } }); }
+$('cReset').onclick=()=>{ delete VIEW.wins; WINS.forEach(w=>['transform','right','bottom','left','top','width','height','zIndex'].forEach(k=>w.style[k]='')); save(); };
+addEventListener('resize',applyLayout);
+try{ const s=JSON.parse(localStorage.getItem('cam0_view')||'{}'); delete s.blur; delete s.words; Object.assign(VIEW, s); }catch(e){}
 applyView(); readout();
 $('cClear').onclick=()=>{ caps.forEach(c=>c.el.remove()); caps.length=0; drawCapTicks(); };
 addEventListener('keydown',e=>{ const k=e.key.toLowerCase();

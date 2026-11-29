@@ -254,3 +254,7 @@ Mechanics proposed (to be designed): FRONT/BACK view of the same machine (what t
 
 ## cam_0.rec v9 (29 Nov)
 - Blur slider removed. New "0/1 size" slider (0–100, steps of 10): 20 = original size, 0 = half, 100 = 3x bigger digits. Shown in the menu readout.
+
+## cam_0.rec v10 (29 Nov)
+- Every window can be dragged by its bar and stretched from the corner grip (ID card, audio wave and photo scale with it). While moving, a yellow tag shows name · x% · y% · w×h; on drop "placed · …". Layout is remembered and listed in the menu readout; "↺ reset window layout" in the menu.
+- New window "damage report" (menu: damage report): watches during parts 1–2 ("no damage on record"); from part 3 (+0.9s) it flashes red, prints a low-quality colour still of his face (assets-trainer-wound.jpg, from part 3 at 5.6s) and circles 4 wounds one by one: 1 cut on forehead above left brow, 2 cut on nose bridge, 3 bruising under left eye, 4 abrasion on left cheekbone; then "disheveled: hair wet and uncombed, collar pulled open, a button gone" and "◆ he has been in a fight. minutes ago."
