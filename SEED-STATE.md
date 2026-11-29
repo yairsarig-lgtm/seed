@@ -266,3 +266,9 @@ Mechanics proposed (to be designed): FRONT/BACK view of the same machine (what t
 - Assessment = borderless code stream on the left (telemetry per frame + highlighted inferences, typed). After camera off (+2.2s) it slides to the center, gains a frame and types the verdict: subject, what happened (5 lines), conclusion ("they caught him helping me… the file is real. find it. revive."), confidence 0.91 · decision: keep this memory. Timeline extended by 13s for the verdict.
 - Bottom line redesigned: round play button, line/frame nav, timecode, chapter-segmented scrubber (01 warning / 02 empty chair / 03 he comes back / 04 verdict) with speech dots, hover time tip, glowing playhead.
 - New window style (glass, thin border, red square + uppercase title). Menu: voice, assessment code, face tracking, sound, background, 0/1 size, pixels, stutter, effects, clear captures, reset layout. Layout saved under cam0_view_v11.
+
+## HUD redesign — layout mockup (29 Nov, NOT in the game yet)
+- Plan for the game's bottom bar: F4–F8 (view, setup, delete, copy, move) removed. F1 → L CTRL (help), F2 → L ALT (memory). Buffer is gone → CONSOLE takes its slot (key still "?" — to decide). full_reset stays right.
+- Console: you type the commands you've discovered/burned there. Memory now also lists the commands you own (burned skills · carried skill · learned commands like sync, format/die, help/clear).
+- While typing a known command: an options box (matches, burned·free / cost, tab/↑↓/enter) + a row of small shortcut icons (trace links, decipher, insight, sync, format) next to the command line.
+- hud-layout.html = static mockup with movable/resizable boxes (key bar, console, options, shortcuts, memory) + a layout readout to copy back. Once Yair sends the layout, lock it into the game.

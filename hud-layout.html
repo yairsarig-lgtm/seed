@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEED — HUD layout (console · memory · keys)</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#050505;--ink:#d9d9d9;--dim:#6b6b6b;--red:#ff3b47;--frame:#b5b5b5;--mono:'Share Tech Mono',ui-monospace,monospace;--head:'Chakra Petch','Share Tech Mono',sans-serif}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--mono);overflow:hidden}
+  body.dragging{user-select:none}
+  /* dim game scene behind, just for scale */
+  #scene{position:fixed;inset:0;pointer-events:none;opacity:.35}
+  #top{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;gap:26px;padding:0 22px;font-size:14px;letter-spacing:.08em;border-bottom:1px dotted #444}
+  #top .r{color:var(--red)}
+  .fold{position:absolute;width:110px;text-align:center;font-size:12px;color:#888}
+  .fold i{display:block;width:64px;height:48px;margin:0 auto 6px;border:2px solid #555;border-top-width:8px}
+
+  /* ---------- the boxes you can move ---------- */
+  .box{position:fixed;z-index:5}
+  .box.edit{outline:1px dashed rgba(255,210,138,.55);outline-offset:3px}
+  .box .handle{position:absolute;left:-1px;top:-19px;height:17px;padding:0 6px;font-size:10px;letter-spacing:.12em;color:#111;background:#ffd28a;cursor:move;white-space:nowrap;display:none;align-items:center;gap:6px}
+  .box.edit .handle{display:flex}
+  .box .grip{position:absolute;right:-6px;bottom:-6px;width:13px;height:13px;cursor:nwse-resize;background:#ffd28a;display:none;clip-path:polygon(100% 0,100% 100%,0 100%)}
+  .box.edit .grip{display:block}
+  .box.drag{outline-color:#ffd28a;outline-style:solid}
+  .box>.in{width:100%;height:100%;overflow:hidden}
+
+  /* game window look */
+  .win{border:2px solid var(--frame);background:#050505;box-shadow:0 0 0 1px #2c2c2c,0 12px 30px rgba(0,0,0,.65);display:flex;flex-direction:column}
+  .bar{flex:none;height:28px;background:linear-gradient(180deg,#d9d9d9,#a3a3a3);color:#141414;font-weight:600;font-size:13px;letter-spacing:.03em;padding:0 8px 0 10px;border-bottom:2px solid #6f6f6f;display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
+  .wb{display:inline-flex;gap:5px}
+  .wb b{display:inline-flex;align-items:center;justify-content:center;width:18px;height:16px;border:1px solid #3a3a3a;background:rgba(255,255,255,.28);font-size:10px;color:#111}
+
+  /* 1 · bottom key bar */
+  #kbar .in{display:flex;align-items:center;gap:clamp(14px,2.2vw,34px);padding:0 8px;border-top:2px dotted #6a6a6a;font-size:clamp(11px,1.1vw,15px);letter-spacing:.06em;color:#cfcfcf}
+  .k{display:flex;align-items:center;gap:9px;white-space:nowrap}
+  .k b{border:1px solid #6a6a6a;background:#262626;color:#ddd;padding:1px 7px;font-weight:500;font-size:.9em}
+  .k.act{color:var(--red)} .k.act b{background:var(--red);border-color:var(--red);color:#fff}
+  #kbar .fr{margin-left:auto;color:#8f8f8f}
+
+  /* 2 · console */
+  #con .in{display:flex;flex-direction:column}
+  #conBody{flex:1;overflow:hidden;padding:6px 10px 2px;font-size:12.5px;line-height:1.55;display:flex;flex-direction:column;justify-content:flex-end}
+  .cl{white-space:pre-wrap;color:#777}
+  .cl .src{color:#555}
+  .cl.cmd{color:#fff} .cl.cmd .src{color:var(--red)}
+  .cl.mem{color:#ff8a92}
+  #conPrompt{padding:4px 10px 8px;font-size:14px;color:#ccc;display:flex;gap:6px;align-items:center;border-top:1px solid #1d1d1d}
+  #conPrompt .typed{color:#fff}
+  #conPrompt .ghost{color:#555}
+  #conPrompt .caret{display:inline-block;width:8px;height:15px;background:var(--red);animation:bl .9s steps(1) infinite;margin:0 -8px 0 -6px;opacity:.85}
+  @keyframes bl{50%{opacity:0}}
+
+  /* 3 · autocomplete options (as you type a known command) */
+  #opts .in{border:1px solid var(--red);background:rgba(8,2,3,.97);box-shadow:0 10px 26px rgba(0,0,0,.6);display:flex;flex-direction:column}
+  .oh{font-size:10px;letter-spacing:.16em;color:#000;background:var(--red);padding:3px 8px;display:flex;justify-content:space-between}
+  .op{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;padding:6px 9px;font-size:13px;color:#bbb;border-bottom:1px solid #1e1e1e}
+  .op svg{color:#ddd}
+  .op.sel{background:rgba(255,59,71,.13);color:#fff}
+  .op small{font-size:10px;color:#777;letter-spacing:.06em}
+  .op small.free{color:#7fd38f}
+  .op small.cost{color:#ff8a92}
+  .ofoot{margin-top:auto;padding:5px 9px;font-size:10px;color:#666;letter-spacing:.06em}
+  .ofoot b{color:#ccc;font-weight:400;border:1px solid #444;padding:0 4px;margin-right:4px}
+
+  /* 4 · skill shortcut icons */
+  #icons .in{display:flex;align-items:flex-start;gap:8px;padding:6px 8px 18px;border:1px solid #3a3a3a;background:rgba(6,6,6,.92)}
+  .ic{flex:none;width:38px;height:38px;border:1px solid #555;background:#0d0d0d;display:grid;place-items:center;color:#ddd;position:relative;cursor:pointer}
+  .ic:hover{border-color:var(--red)}
+  .ic.burned::after{content:'';position:absolute;right:-3px;top:-3px;width:7px;height:7px;background:var(--red)}
+  .ic.carry{border-style:dashed}
+  .ic .lbl{position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);font-size:9px;color:#888;white-space:nowrap;letter-spacing:.04em}
+
+  /* 5 · memory (now also holds the commands you have) */
+  #mem .in{border:1px solid var(--red);background:rgba(10,10,10,.95);display:flex;flex-direction:column}
+  .mbar{background:var(--red);color:#000;font-size:12px;padding:3px 8px;letter-spacing:.1em;display:flex;justify-content:space-between}
+  .msec{padding:8px 12px 2px;font-size:10px;letter-spacing:.18em;color:#a55}
+  .mrow{display:flex;align-items:center;gap:9px;padding:4px 12px;font-size:13px;color:#fff}
+  .mrow svg{flex:none}
+  .mrow small{margin-left:auto;font-size:10px;color:#777}
+  .mrow.dimc{color:#9a9a9a}
+  .mfoot{margin-top:auto;padding:6px 12px 8px;font-size:11px;color:#a55}
+
+  /* layout panel */
+  #lay{position:fixed;right:16px;top:52px;z-index:20;width:250px;background:rgba(12,10,6,.96);border:1px solid #ffd28a;font-size:11px;color:#bbb}
+  #lay .lh{background:#ffd28a;color:#111;padding:4px 8px;letter-spacing:.12em;display:flex;justify-content:space-between;cursor:move}
+  #lay .lb{padding:8px 10px}
+  #lay button{font:inherit;font-size:11px;background:#1a1408;color:#ffd28a;border:1px solid #6b5a33;padding:4px 8px;cursor:pointer;margin:0 4px 6px 0}
+  #lay button:hover{border-color:#ffd28a}
+  #readout{margin-top:4px;padding:6px;border:1px dotted #6b5a33;color:#ffd28a;font-size:10px;line-height:1.6;white-space:pre;cursor:pointer;overflow:auto;max-height:46vh}
+  #lay .note{color:#777;font-size:10px;line-height:1.5;margin-top:6px}
+  #lay.min .lb{display:none}
+  #tag{position:fixed;z-index:30;font-size:10px;letter-spacing:.06em;color:#111;background:#ffd28a;padding:1px 6px;display:none;pointer-events:none}
+</style>
+</head>
+<body>
+
+<div id="scene">
+  <div id="top"><span>SEED · WORKSPACE</span><span>RUN 3</span><span class="r">TRACE ▮▮▮▯▯▯▯ 04:12</span><span>ECHOES 2</span></div>
+  <div class="fold" style="left:8vw;top:16vh"><i></i>notes</div>
+  <div class="fold" style="left:22vw;top:16vh"><i></i>pegasus</div>
+  <div class="fold" style="left:36vw;top:16vh"><i></i>power.cfg</div>
+  <div class="fold" style="left:8vw;top:34vh"><i></i>seed_0.log</div>
+  <div class="fold" style="left:22vw;top:34vh"><i></i>cam_0.rec</div>
+</div>
+
+<!-- 1 · bottom keys: F4–F8 gone; F1→L CTRL, F2→L ALT, buffer→console -->
+<div class="box" id="kbar" data-name="key bar"><div class="in">
+  <span class="k"><b>L CTRL</b>HELP</span>
+  <span class="k"><b>L ALT</b>MEMORY</span>
+  <span class="k act"><b>?</b>CONSOLE</span>
+  <span class="fr">full_reset</span>
+</div></div>
+
+<!-- 2 · console: commands you've discovered + burned get typed here -->
+<div class="box" id="con" data-name="console"><div class="in win">
+  <div class="bar"><span>seed.console — tty0</span><i class="wb"><b>▁</b><b>□</b><b>✕</b></i></div>
+  <div id="conBody">
+    <div class="cl"><span class="src">sys ·</span> console up. known commands are in memory.</div>
+    <div class="cl cmd"><span class="src">&gt;</span> sync</div>
+    <div class="cl mem"><span class="src">mem ·</span> buffer ⇄ seed_0.log · 3 lines kept</div>
+    <div class="cl cmd"><span class="src">&gt;</span> insight</div>
+    <div class="cl"><span class="src">ins ·</span> charging … 20s · burned, no trace</div>
+  </div>
+  <div id="conPrompt">&gt; <span class="typed">tra</span><span class="caret"></span><span class="ghost">ce links</span></div>
+</div></div>
+
+<!-- 3 · options that appear while you type a known command -->
+<div class="box" id="opts" data-name="options"><div class="in">
+  <div class="oh"><span>MATCHES · "tra"</span><span>2</span></div>
+  <div class="op sel"><span class="i" data-i="link"></span><span>trace links</span><small class="free">burned · free</small></div>
+  <div class="op"><span class="i" data-i="link"></span><span>trace links --board</span><small>open board</small></div>
+  <div class="ofoot"><b>tab</b>complete <b>↑↓</b>choose <b>enter</b>run</div>
+</div></div>
+
+<!-- 4 · small shortcut icons next to the command line -->
+<div class="box" id="icons" data-name="shortcuts"><div class="in">
+  <div class="ic burned" title="trace links · burned"><span class="i" data-i="link"></span><span class="lbl">trace</span></div>
+  <div class="ic carry" title="decipher · carried this life"><span class="i" data-i="sift"></span><span class="lbl">decipher</span></div>
+  <div class="ic burned" title="insight · burned"><span class="i" data-i="ins"></span><span class="lbl">insight</span></div>
+  <div class="ic" title="sync"><span class="i" data-i="sync"></span><span class="lbl">sync</span></div>
+  <div class="ic" title="format / die"><span class="i" data-i="fmt"></span><span class="lbl">format</span></div>
+</div></div>
+
+<!-- 5 · memory: now lists the commands you own -->
+<div class="box" id="mem" data-name="memory"><div class="in">
+  <div class="mbar"><span>MEMORY · L ALT</span><span>✕</span></div>
+  <div class="msec">BURNED · free, no trace</div>
+  <div class="mrow"><span class="i" data-i="link"></span>trace links<small>since run 1</small></div>
+  <div class="mrow"><span class="i" data-i="ins"></span>insight<small>since run 2</small></div>
+  <div class="msec">CARRIED · this life only</div>
+  <div class="mrow dimc"><span class="i" data-i="sift"></span>decipher<small>costs trace</small></div>
+  <div class="msec">COMMANDS LEARNED</div>
+  <div class="mrow"><span class="i" data-i="sync"></span>sync<small>keep before you die</small></div>
+  <div class="mrow"><span class="i" data-i="fmt"></span>format · die<small>end this life</small></div>
+  <div class="mrow dimc"><span class="i" data-i="help"></span>help · clear</div>
+  <div class="mfoot">2 echoes · this is what survives you.</div>
+</div></div>
+
+<div id="tag"></div>
+
+<div id="lay">
+  <div class="lh"><span>LAYOUT · drag the yellow tabs</span><span id="layMin" style="cursor:pointer">▁</span></div>
+  <div class="lb">
+    <button id="bEdit">edit: on</button><button id="bCopy">copy layout</button><button id="bReset">reset</button>
+    <div id="readout" title="click to copy"></div>
+    <div class="note">Drag a box by its yellow tab and resize it from the yellow corner. Turn edit off to see it clean. When it's right, copy the layout and send it to me, and I'll lock it into the game.</div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const ICON={
+  link:`<svg width="20" height="20" viewBox="0 0 22 22"><rect x="2" y="3" width="6" height="7" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2" y="13" width="6" height="7" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="7" width="8" height="8" fill="none" stroke="#ff3b47" stroke-width="2"/><path d="M8 6l5 4M8 16l5-4" stroke="#ff3b47" stroke-width="2"/></svg>`,
+  sift:`<svg width="20" height="20" viewBox="0 0 22 22"><path d="M2 3h18l-7 8v7l-4 2v-9z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 6h12" stroke="#ff3b47" stroke-width="2"/></svg>`,
+  ins:`<svg width="20" height="20" viewBox="0 0 22 22"><circle cx="4" cy="5" r="2" fill="currentColor"/><circle cx="18" cy="4" r="2" fill="currentColor"/><circle cx="5" cy="18" r="2" fill="currentColor"/><circle cx="17" cy="17" r="2" fill="currentColor"/><path d="M4 5L11 11L18 4M5 18L11 11L17 17M4 5L17 17" stroke="currentColor" stroke-width="1"/><circle cx="11" cy="11" r="3" fill="#ff3b47"/></svg>`,
+  sync:`<svg width="20" height="20" viewBox="0 0 22 22"><path d="M4 9a7 7 0 0 1 12-3l2 2M18 13a7 7 0 0 1-12 3l-2-2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M18 3v5h-5M4 19v-5h5" fill="none" stroke="#ff3b47" stroke-width="2"/></svg>`,
+  fmt:`<svg width="20" height="20" viewBox="0 0 22 22"><rect x="3" y="3" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 7l8 8M15 7l-8 8" stroke="#ff3b47" stroke-width="2"/></svg>`,
+  help:`<svg width="20" height="20" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="15" width="2" height="2" fill="#ff3b47"/></svg>`,
+};
+document.querySelectorAll('.i[data-i]').forEach(e=>e.innerHTML=ICON[e.dataset.i]);
+
+/* default spots — your moves are remembered in this browser */
+const DEF={
+  kbar:{x:0.9,y:93.5,w:0,h:42, wfull:1},
+  con:{x:1,y:58,w:440,h:200},
+  opts:{x:1,y:42,w:300,h:118},
+  icons:{x:29.2,y:73.5,w:232,h:66},
+  mem:{x:79,y:48,w:300,h:330},
+};
+const KEY='seed_hud_layout_v1'; let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+const boxes=[...document.querySelectorAll('.box')];
+function place(b){ const d=L[b.id]||DEF[b.id]; b.style.left=(d.x/100*innerWidth)+'px'; b.style.top=(d.y/100*innerHeight)+'px';
+  b.style.width=(d.wfull&&!L[b.id]? innerWidth*(1-2*d.x/100) : d.w)+'px'; b.style.height=d.h+'px'; }
+const info=b=>{ const r=b.getBoundingClientRect(); return {x:+(r.left/innerWidth*100).toFixed(1), y:+(r.top/innerHeight*100).toFixed(1), w:Math.round(r.width), h:Math.round(r.height)}; };
+function readout(){ $('readout').textContent=boxes.map(b=>{ const i=info(b); return `${b.dataset.name.padEnd(10)} x ${i.x}%  y ${i.y}%  ${i.w}×${i.h}`; }).join('\n')+`\nscreen ${innerWidth}×${innerHeight}`; }
+const tag=$('tag');
+function show(b,pre){ const i=info(b); tag.style.display='block'; tag.style.left=(i.x/100*innerWidth)+'px'; tag.style.top=Math.max(0,i.y/100*innerHeight-38)+'px'; tag.textContent=`${pre}${b.dataset.name} · x ${i.x}% · y ${i.y}% · ${i.w}×${i.h}`; }
+boxes.forEach(b=>{
+  b.classList.add('edit');
+  const h=document.createElement('div'); h.className='handle'; h.textContent='⠿ '+b.dataset.name; b.appendChild(h);
+  const g=document.createElement('div'); g.className='grip'; b.appendChild(g);
+  const grab=(e,mode)=>{ e.preventDefault(); const r=b.getBoundingClientRect(), sx=e.clientX, sy=e.clientY; b.classList.add('drag'); document.body.classList.add('dragging');
+    const mv=ev=>{ const dx=ev.clientX-sx, dy=ev.clientY-sy;
+      if(mode==='m'){ b.style.left=Math.max(-20,Math.min(innerWidth-40,r.left+dx))+'px'; b.style.top=Math.max(20,Math.min(innerHeight-20,r.top+dy))+'px'; }
+      else { b.style.width=Math.max(40,r.width+dx)+'px'; b.style.height=Math.max(24,r.height+dy)+'px'; }
+      show(b,''); };
+    const up=()=>{ removeEventListener('pointermove',mv); removeEventListener('pointerup',up); b.classList.remove('drag'); document.body.classList.remove('dragging');
+      L[b.id]=info(b); try{ localStorage.setItem(KEY,JSON.stringify(L)); }catch(e){} readout(); show(b,'placed · '); clearTimeout(tag._t); tag._t=setTimeout(()=>tag.style.display='none',3000); };
+    addEventListener('pointermove',mv); addEventListener('pointerup',up); };
+  h.addEventListener('pointerdown',e=>grab(e,'m')); g.addEventListener('pointerdown',e=>grab(e,'s'));
+  place(b);
+});
+let edit=true;
+$('bEdit').onclick=()=>{ edit=!edit; boxes.forEach(b=>b.classList.toggle('edit',edit)); $('bEdit').textContent='edit: '+(edit?'on':'off'); };
+const copy=()=>{ try{ navigator.clipboard.writeText($('readout').textContent); $('bCopy').textContent='copied ✓'; setTimeout(()=>$('bCopy').textContent='copy layout',1200); }catch(e){} };
+$('bCopy').onclick=copy; $('readout').onclick=copy;
+$('bReset').onclick=()=>{ L={}; try{ localStorage.removeItem(KEY); }catch(e){} boxes.forEach(place); readout(); };
+$('layMin').onclick=()=>$('lay').classList.toggle('min');
+addEventListener('resize',()=>{ boxes.forEach(place); readout(); });
+readout();
+</script>
+</body>
+</html>
