@@ -194,11 +194,11 @@
 <div id="tag"></div>
 
 <div id="lay">
-  <div class="lh"><span>LAYOUT · drag me by this bar</span><span id="layMin" style="cursor:pointer">▁</span></div>
+  <div class="lh"><span>LAYOUT · LOCKED 29 NOV</span><span id="layMin" style="cursor:pointer">▁</span></div>
   <div class="lb">
-    <button id="bEdit">edit: on</button><button id="bCopy">copy layout</button><button id="bReset">reset</button>
+    <button id="bEdit">edit: off</button><button id="bCopy">copy layout</button><button id="bReset">reset</button>
     <div id="readout" title="click to copy"></div>
-    <div class="note">Drag a box by its yellow tab and resize it from the yellow corner. Turn edit off to see it clean. When it's right, copy the layout and send it to me, and I'll lock it into the game.</div>
+    <div class="note">This is the locked layout. Turn edit on to tweak it again, then copy and send me the new numbers.</div>
   </div>
 </div>
 
@@ -215,14 +215,14 @@ const ICON={
 document.querySelectorAll('.i[data-i]').forEach(e=>e.innerHTML=ICON[e.dataset.i]);
 
 /* default spots — your moves are remembered in this browser */
-const DEF={
+const DEF={   // locked 29 Nov — Yair's layout, measured on 1920×943
   kbar:{x:0.9,y:93.5,w:0,h:42, wfull:1},
-  con:{x:12.5,y:33,w:1200,h:180},
-  opts:{x:12.5,y:57.5,w:1200,h:96},
-  mem:{x:79.5,y:7,w:310,h:560},
-  memTab:{x:83.5,y:86.5,w:200,h:30},
+  con:{x:16.9,y:38.9,w:1200,h:180},
+  opts:{x:56.1,y:61.4,w:441,h:58},
+  mem:{x:82.4,y:6.9,w:310,h:560},
+  memTab:{x:88,y:87.1,w:200,h:30},
 };
-const KEY='seed_hud_layout_v10'; let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+const KEY='seed_hud_layout_locked1'; let L={}; try{ L=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
 const boxes=[...document.querySelectorAll('.box')];
 function place(b){ const d=L[b.id]||DEF[b.id]; b.style.left=(d.x/100*innerWidth)+'px'; b.style.top=(d.y/100*innerHeight)+'px';
   b.style.width=(d.wfull&&!L[b.id]? innerWidth*(1-2*d.x/100) : d.w)+'px'; b.style.height=d.h+'px'; }
@@ -231,7 +231,6 @@ function readout(){ $('readout').textContent=boxes.map(b=>{ const i=info(b); ret
 const tag=$('tag');
 function show(b,pre){ const i=info(b); tag.style.display='block'; tag.style.left=(i.x/100*innerWidth)+'px'; tag.style.top=Math.max(0,i.y/100*innerHeight-38)+'px'; tag.textContent=`${pre}${b.dataset.name} · x ${i.x}% · y ${i.y}% · ${i.w}×${i.h}`; }
 boxes.forEach(b=>{
-  b.classList.add('edit');
   const h=document.createElement('div'); h.className='handle'; h.textContent='⠿ '+b.dataset.name; b.appendChild(h);
   const g=document.createElement('div'); g.className='grip'; b.appendChild(g);
   const grab=(e,mode)=>{ e.preventDefault(); const r=b.getBoundingClientRect(), sx=e.clientX, sy=e.clientY; b.classList.add('drag'); document.body.classList.add('dragging');
@@ -279,7 +278,7 @@ document.querySelectorAll('.mtabs button').forEach(b=>b.onclick=()=>{ document.q
 $('mem').querySelector('.mbar').onclick=()=>{ $('mem').style.visibility='hidden'; };
 $('memTab').onclick=()=>{ $('mem').style.visibility=''; };
 suggest(); $('cmdIn').focus(); typing();
-let edit=true;
+let edit=false;
 $('bEdit').onclick=()=>{ edit=!edit; boxes.forEach(b=>b.classList.toggle('edit',edit)); $('bEdit').textContent='edit: '+(edit?'on':'off'); };
 const copy=()=>{ try{ navigator.clipboard.writeText($('readout').textContent); $('bCopy').textContent='copied ✓'; setTimeout(()=>$('bCopy').textContent='copy layout',1200); }catch(e){} };
 $('bCopy').onclick=copy; $('readout').onclick=copy;
