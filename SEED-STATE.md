@@ -320,3 +320,4 @@ Decisions (Yair accepted all):
   03 UNDERNEATH: 7×6, three islands, four gaps (4–5), layer 02 corridor with a fragment, two antivirus, 3:10.
   04 CORE BINDING: the original level (bind-minigame.html, kept standalone as "final level").
   Win → ENTER goes to the next level's briefing; 1–4 picks a level on any menu; finished levels are ticked (saved in the browser). Every level checked solvable (fragments + core reachable, antivirus routes on real links); tutorial bot-played to the end.
+- Colours (2 Dec): fragments glow YELLOW (#ffd23f, pulsing glow + halo rings on their node, yellow label, yellow on the field map). The core glows BLUE (#4fb3ff): blue exit ring with ripple + soft glow + "CORE" label, blue beam up to a blue cube, blue on the field map. Applied to both bind-levels.html and bind-minigame.html.

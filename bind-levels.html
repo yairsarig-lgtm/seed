@@ -24,7 +24,7 @@ const W=1600, H=900;                         // design space, scaled to fit
 let SC=1, OXs=0, OYs=0;
 function fit(){ const d=devicePixelRatio||1; cv.width=innerWidth*d; cv.height=innerHeight*d; SC=Math.min(innerWidth/W, innerHeight/H)*d; OXs=(cv.width-W*SC)/2; OYs=(cv.height-H*SC)/2; }
 addEventListener('resize',fit); fit();
-const RED='#ff3b47', WHITE='#f2f2f2', DIM='rgba(255,255,255,.35)', FAINT='rgba(255,255,255,.12)';
+const RED='#ff3b47', YEL='#ffd23f', BLUE='#4fb3ff', WHITE='#f2f2f2', DIM='rgba(255,255,255,.35)', FAINT='rgba(255,255,255,.12)';
 const MONO='"IBM Plex Mono", ui-monospace, monospace', SANS='"Inter Tight", "Helvetica Neue", Arial, sans-serif';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,k)=>a+(b-a)*k, ease=k=>1-Math.pow(1-k,3);
 
@@ -248,24 +248,33 @@ function drawCube(){
   // the core: a folder, floating above the exit, filling as fragments are bound
   const cx=EXIT.x+150, base=EXIT.y-150, s=42, h=54, rot=G.t*.25;
   const fill=G.delivered/2, pulse=G.mode==='won'?Math.min(1,G.winT):0;
-  lineDash(EXIT.x+14,EXIT.y-6,cx,base+s*.9,[3,4],'rgba(255,255,255,.55)',1.2);
+  ctx.save(); ctx.shadowColor=BLUE; ctx.shadowBlur=10; lineDash(EXIT.x+14,EXIT.y-6,cx,base+s*.9,[3,4],'rgba(79,179,255,.85)',1.6); ctx.restore();
   const pts=[]; const V=(x,y,z)=>({x:cx+(x-z)*s*.9, y:base-y*h+(x+z)*s*.45});
   const lines=[]; for(let a=0;a<=2;a++) for(let b=0;b<=2;b++){ lines.push([V(a/2,b/2,0),V(a/2,b/2,1)]); lines.push([V(0,a/2,b/2),V(1,a/2,b/2)]); lines.push([V(a/2,0,b/2),V(a/2,1,b/2)]); }
-  ctx.strokeStyle=`rgba(255,255,255,${.35+.35*fill})`; ctx.lineWidth=1; lines.forEach(([p,q])=>{ ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); });
+  ctx.save(); ctx.shadowColor=BLUE; ctx.shadowBlur=8+6*Math.sin(G.t*3); ctx.strokeStyle=`rgba(79,179,255,${.55+.35*fill})`; ctx.lineWidth=1.2; lines.forEach(([p,q])=>{ ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); });
   for(let a=0;a<=2;a++) for(let b=0;b<=2;b++) for(let c=0;c<=2;c++){ const p=V(a/2,b/2,c/2); const lit=(a+b+c)%2===0 ? fill>0 : fill>=1;
-    ctx.fillStyle= lit?WHITE:'rgba(255,255,255,.55)'; const r=lit?2.6:1.6; ctx.beginPath(); ctx.arc(p.x,p.y,r,0,7); ctx.fill(); }
-  if(fill>0){ ctx.save(); ctx.globalAlpha=.08+.12*fill+.3*pulse; ctx.fillStyle=WHITE; ctx.beginPath(); const t=[V(0,1,0),V(1,1,0),V(1,1,1),V(0,1,1)]; t.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.fill(); ctx.restore(); }
-  text(`CORE/  ${G.delivered}:2`,cx+s+18,base-h+10,{size:10,col:WHITE}); text('folder · bind target',cx+s+18,base-h+24,{size:9,col:DIM,sp:1});
+    ctx.fillStyle= lit?WHITE:BLUE; const r=lit?2.8:1.9; ctx.beginPath(); ctx.arc(p.x,p.y,r,0,7); ctx.fill(); }
+  ctx.restore();
+  if(fill>0){ ctx.save(); ctx.globalAlpha=.1+.15*fill+.3*pulse; ctx.fillStyle=BLUE; ctx.beginPath(); const t=[V(0,1,0),V(1,1,0),V(1,1,1),V(0,1,1)]; t.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.fill(); ctx.restore(); }
+  text(`CORE/  ${G.delivered}:2`,cx+s+18,base-h+10,{size:10,col:BLUE}); text('folder · bind target',cx+s+18,base-h+24,{size:9,col:DIM,sp:1});
   // exit node ring
-  ctx.strokeStyle=WHITE; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(EXIT.x,EXIT.y,22+3*Math.sin(G.t*3),13+2*Math.sin(G.t*3),0,0,7); ctx.stroke();
+  { const g=ctx.createRadialGradient(EXIT.x,EXIT.y,2,EXIT.x,EXIT.y,40); g.addColorStop(0,'rgba(79,179,255,.45)'); g.addColorStop(1,'rgba(79,179,255,0)');
+    ctx.save(); ctx.scale(1,.58); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(EXIT.x,EXIT.y/.58,40,0,7); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.shadowColor=BLUE; ctx.shadowBlur=14; ctx.strokeStyle=BLUE; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(EXIT.x,EXIT.y,22+3*Math.sin(G.t*3),13+2*Math.sin(G.t*3),0,0,7); ctx.stroke();
+    const ph=(G.t*.7)%1; ctx.shadowBlur=0; ctx.strokeStyle=`rgba(79,179,255,${.6*(1-ph)})`; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(EXIT.x,EXIT.y,24+ph*34,14+ph*19,0,0,7); ctx.stroke(); ctx.restore();
+    text('CORE',EXIT.x-18,EXIT.y+34,{size:9,col:BLUE,sp:2}); }
 }
 function drawFrags(){
   const p=plPos(); let ci=0;
   G.frags.forEach(f=>{ if(f.done) return; let x,y;
     if(f.carried){ const a=G.t*2.4+ci*Math.PI; x=p.x+Math.cos(a)*20; y=p.y-14+Math.sin(a)*8; ci++; }
-    else { x=f.at.x; y=f.at.y-16+Math.sin(G.t*2+f.id)*3; lineDash(x,y+6,f.at.x,f.at.y,[1,3],'rgba(255,255,255,.5)'); }
-    ctx.save(); ctx.translate(x,y); ctx.rotate(Math.PI/4); ctx.fillStyle=WHITE; ctx.fillRect(-5,-5,10,10); ctx.restore();
-    if(!f.carried) text('F'+(f.id+1)+' · '+(f.id?'0x2b':'0x1a'),x+12,y+4,{size:9,col:WHITE,sp:1});
+    else { x=f.at.x; y=f.at.y-16+Math.sin(G.t*2+f.id)*3; lineDash(x,y+6,f.at.x,f.at.y,[1,3],'rgba(255,210,63,.7)');
+      // a halo on the node it sits on, so you can find it from anywhere
+      const ph=(G.t*.9+f.id*.5)%1; ctx.strokeStyle=`rgba(255,210,63,${.7*(1-ph)})`; ctx.lineWidth=1.5; ctx.beginPath(); ctx.ellipse(f.at.x,f.at.y,14+ph*26,8+ph*14,0,0,7); ctx.stroke(); }
+    const gl=.75+.25*Math.sin(G.t*5+f.id*2);
+    ctx.save(); ctx.translate(x,y); ctx.rotate(Math.PI/4); ctx.shadowColor=YEL; ctx.shadowBlur=22*gl; ctx.fillStyle=YEL; ctx.fillRect(-6,-6,12,12);
+    ctx.shadowBlur=0; ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fillRect(-2.5,-2.5,5,5); ctx.restore();
+    if(!f.carried) text('F'+(f.id+1)+' · '+(f.id?'0x2b':'0x1a'),x+14,y+4,{size:9,col:YEL,sp:1});
   });
 }
 function drawAV(){
@@ -339,7 +348,8 @@ function panelField(x,y,w,h){
   for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
     const wx=lerp(bx0,bx1,c/(cols-1)), wy=lerp(by0,by1,r/(rows-1)); let s=1.2, col='rgba(255,255,255,.7)';
     const dp=Math.hypot(wx-p.x,(wy-p.y)*1.6); s+=Math.max(0,4.2-dp/38);
-    G.frags.forEach(f=>{ if(!f.done && !f.carried){ const d=Math.hypot(wx-f.at.x,(wy-f.at.y)*1.6); if(d<34) s=Math.max(s,3+Math.sin(G.t*4)); } });
+    G.frags.forEach(f=>{ if(!f.done && !f.carried){ const d=Math.hypot(wx-f.at.x,(wy-f.at.y)*1.6); if(d<34){ s=Math.max(s,3+Math.sin(G.t*4)); col=YEL; } } });
+    if(Math.hypot(wx-EXIT.x,(wy-EXIT.y)*1.6)<34){ s=Math.max(s,3.4); col=BLUE; }
     avs.forEach(q=>{ const d=Math.hypot(wx-q.x,(wy-q.y)*1.6); if(d<60 && Math.floor(G.t*6)%2){ s=Math.max(s,3.6); col=RED; } });
     ctx.fillStyle=col; ctx.fillRect(x+c*(w/(cols-1))-s/2, y+r*(h/(rows-1))-s/2, s, s);
   }
