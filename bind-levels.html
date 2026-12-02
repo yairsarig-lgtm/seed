@@ -32,30 +32,38 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,k)=>a+(b-a)*k, ease=k=
 // lattice i (down-right) × j (down-left). islands meet only at gaps. layer 02 = a corridor in the bit floor.
 const DX=66, DY=33, FLOOR=150; let GX=760, GY=232;
 const LEVELS=[
-  { name:'FIRST BIND', sub:'TUTORIAL', I:5, J:4, isl:i=>i<=1?0:1, holes:[], cuts:[],
+  { name:'THE LOCK', sub:'LEVEL 01 · WARM-UP', calm:true, I:4, J:3, isl:()=>0, holes:['2,0','2,2','3,0','3,2'], cuts:[],
+    gaps:[], start:[0,1], exit:[3,1], frags:[[1,0,0],[1,2,0]], av:[], hunter:null, deep:[], portals:[], time:300,
+    locks:[{at:[2,1], seals:['2,1|3,1']}],
+    win:'a lock is only a door you haven\'t walked into yet.',
+    intro:['a small field. eight nodes, no enemies, no clock to worry about.','move with the arrows or WASD · ↑ goes up-right, the grid is turned.','pick up both fragments ◆. they leave the field the moment you take them.','the road to the core runs through a LOCK. it opens only when you walk into it.','then carry the fragments into the core.'] },
+  { name:'FIRST BIND', sub:'LEVEL 02 · TUTORIAL', calm:true, win:'first bind. that is all a lock is.', I:5, J:4, isl:i=>i<=1?0:1, holes:[], cuts:[],
     gaps:[[[1,1],[2,1],3]], start:[0,2], exit:[4,1], frags:[[1,0,0],[3,3,0]], av:[], hunter:null, deep:[], portals:[], time:300,
     intro:['move node to node with the arrows or WASD. the grid is turned:','↑ goes up-right, → down-right, ↓ down-left, ← up-left. or click a neighbour.','pick up both fragments ◆ and carry them into the core cube.','a dotted link is a gap. walk into it and type its sequence.','nothing hunts you here. take your time.'] },
-  { name:'PATROL', sub:'LEVEL 02', I:6, J:5, isl:i=>i<=2?0:1, holes:['0,0','5,4','3,2'], cuts:[],
+  { name:'PATROL', sub:'LEVEL 03', win:'it walks the same road every time. you don\'t have to.', I:6, J:5, isl:i=>i<=2?0:1, holes:['0,0','5,4','3,2'], cuts:[],
     gaps:[[[2,1],[3,1],4],[[2,3],[3,3],4]], start:[0,2], exit:[5,2], frags:[[1,4,0],[4,0,0]],
     av:[['3,1','4,1','4,2','4,3','3,3','3,4','4,4','4,3','4,2','4,1']], hunter:null, deep:[], portals:[], time:200,
     intro:['one antivirus walks a fixed route. the dashed line shows its next step.','it keeps walking while you type a sequence. time your bridge.','if it lands on you: +22% trace, you drop what you carry, back to the entry.','wrong keys add trace too. 100% trace — formatted.'] },
-  { name:'UNDERNEATH', sub:'LEVEL 03', I:7, J:6, isl:i=>i<=2?0:i<=4?1:2, holes:['0,0','0,5','6,4'], cuts:['5,3|5,4','3,4|4,4'],
+  { name:'UNDERNEATH', sub:'LEVEL 04', win:'what can\'t be seen can\'t be caught.', I:7, J:6, isl:i=>i<=2?0:i<=4?1:2, holes:['0,0','0,5','6,4'], cuts:['5,3|5,4','3,4|4,4'],
     gaps:[[[2,1],[3,1],4],[[2,4],[3,4],5],[[4,2],[5,2],5],[[4,5],[5,5],5]], start:[0,3], exit:[6,2], frags:[[2,2,1],[6,5,0]],
     av:[['4,0','4,1','4,2','4,3','4,4','4,5','4,4','4,3','4,2','4,1'],['5,0','6,0','6,1','5,1']], hunter:null,
     deep:[[1,2],[2,2],[3,2]], portals:[[1,2],[3,2]], time:190,
     intro:['◎ transfer nodes: SPACE drops you to layer 02, a corridor under the field.','the antivirus can\'t see down there. one fragment is hidden in it.','come up on the other side — and check where the patrol is first.','two antivirus this time.'] },
-  { name:'CORE BINDING', sub:'LEVEL 04 · FINAL', I:8, J:7, gx:760, gy:232, isl:i=>i<=2?0:i<=5?1:2,
+  { name:'CORE BINDING', sub:'LEVEL 05 · FINAL', win:'every problem in here had one thing in common. you.', I:8, J:7, gx:760, gy:232, isl:i=>i<=2?0:i<=5?1:2,
     holes:['0,0','0,6','1,0','4,2','4,4','7,0','7,6','3,6','5,0'], cuts:['3,1|3,2','5,3|5,4','1,2|2,2','6,2|6,3','4,5|5,5'],
     gaps:[[[2,2],[3,2],5],[[2,5],[3,5],4],[[5,1],[6,1],6],[[5,4],[6,4],5]], start:[0,3], exit:[7,3], frags:[[4,0,1],[5,6,0]],
     av:[['3,1','4,1','5,1','5,2','5,3','4,3','3,3','3,2','3,3','4,3','5,3','5,2','5,1','4,1'],['6,0','6,1','6,2','7,2','7,3','7,4','6,4','6,5','6,6','6,5','6,4','7,4','7,3','7,2','6,2','6,1']],
     hunter:[7,5], deep:[[1,1],[2,1],[3,1],[3,0],[4,0],[4,1]], portals:[[1,1],[4,1]], time:166,
     intro:['everything at once. two antivirus on patrol, a corridor below,','and the HUNTER: it wakes when you take a fragment,','and follows you over every bridge you build.','bind two into one.'] },
 ];
+const NL=LEVELS.length;
 let LV, LVI=0, NODES, NID, EDGES, EK, START, EXIT, FRAG_HOME, AV_PATHS, PORTALS, BX0, BX1, BY0, BY1;
 const P=(i,j,l=0)=>({x:GX+(i-j)*DX, y:GY+(i+j)*DY+l*FLOOR});
 const node=(i,j,l=0)=>NODES[NID[i+','+j+','+l]];
 const isPortal=n=>PORTALS.some(([i,j])=>n.i===i&&n.j===j);
-const edgeBetween=(a,b)=>{ const e=EDGES[EK[[a.k,b.k].sort().join('|')]]; return e && e.type!=='none' ? e : null; };
+const sealed=e=>e.lock!==undefined && !(G&&G.open&&G.open.has(e.lock));
+const edgeBetween=(a,b)=>{ const e=EDGES[EK[[a.k,b.k].sort().join('|')]]; return e && e.type!=='none' && !sealed(e) ? e : null; };
+const lockAt=n=>(LV.locks||[]).findIndex(L=>node(...L.at)===n);
 function loadLevel(n){
   LVI=n; LV=LEVELS[n];
   GX = LV.gx ?? Math.round(800 - ((LV.I-1)-(LV.J-1))/2*DX - 40);
@@ -68,18 +76,19 @@ function loadLevel(n){
   const addEdge=(a,b,type)=>{ const key=[a.k,b.k].sort().join('|'); if(EK[key]!==undefined) return; EK[key]=EDGES.length; EDGES.push({a,b,type,key,built:type!=='gap',buildT:0}); };
   NODES.forEach(n=>[[1,0],[0,1]].forEach(([di,dj])=>{ const m=node(n.i+di,n.j+dj,n.l); if(m && n.isl===m.isl) addEdge(n,m,'link'); }));
   LV.cuts.forEach(k=>{ const s=k.split('|').map(x=>x+',0').sort().join('|'); if(EK[s]!==undefined) EDGES[EK[s]].type='none'; });
+  (LV.locks||[]).forEach((L,li)=>L.seals.forEach(k=>{ const s=k.split('|').map(x=>x+',0').sort().join('|'); if(EK[s]!==undefined) EDGES[EK[s]].lock=li; }));
   LV.gaps.forEach(([a,b,len])=>{ const A=node(...a), B=node(...b); addEdge(A,B,'gap'); EDGES[EK[[A.k,B.k].sort().join('|')]].len=len; });
   START=node(...LV.start); EXIT=node(...LV.exit); FRAG_HOME=LV.frags.map(f=>node(...f)); AV_PATHS=LV.av;
   BX0=P(0,LV.J-1).x-20; BX1=P(LV.I-1,0).x+20; BY0=P(0,0).y-20; BY1=P(LV.I-1,LV.J-1).y+20;
 }
-let SAVE={done:[]}; try{ SAVE=JSON.parse(localStorage.getItem('seed_bind_levels')||'{"done":[]}'); }catch(e){}
-const saveProgress=()=>{ try{ localStorage.setItem('seed_bind_levels',JSON.stringify(SAVE)); }catch(e){} };
-loadLevel(Math.min(SAVE.done.length,3));
+let SAVE={done:[]}; try{ SAVE=JSON.parse(localStorage.getItem('seed_bind_levels5')||'{"done":[]}'); }catch(e){}
+const saveProgress=()=>{ try{ localStorage.setItem('seed_bind_levels5',JSON.stringify(SAVE)); }catch(e){} };
+loadLevel(Math.min(SAVE.done.length,NL-1));
 
 /* ---------------- state ---------------- */
 let G;
 function newGame(){
-  G={ mode:'intro', t:0, time:LV.time, trace:LVI===0?0:6, pl:{n:START, from:START, k:1, inv:0}, frags:FRAG_HOME.map((h,i)=>({home:h, at:h, carried:false, done:false, id:i})),
+  G={ mode:'intro', t:0, time:LV.time, trace:LV.calm?0:6, open:new Set(), lockFx:0, pl:{n:START, from:START, k:1, inv:0}, frags:FRAG_HOME.map((h,i)=>({home:h, at:h, carried:false, done:false, id:i})),
       delivered:0, av:[...AV_PATHS.map((p,i)=>({path:p, idx:i?3%p.length:0, from:null, k:1, n:node(...p[i?3%p.length:0].split(',').map(Number))})),
         ...(LV.hunter?[{hunter:true, awake:false, from:null, k:1, n:node(...LV.hunter), skip:0}]:[])],
       tick:0, tickLen:.82, seq:null, flash:0, shake:0, trail:new Set([START.k]), log:[], winT:0, caughtN:0, steps:0 };
@@ -100,9 +109,9 @@ const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowRight:'right',KeyD:'right',ArrowDown:'
 const ARW={up:'↑',right:'→',down:'↓',left:'←'};
 addEventListener('keydown',e=>{
   if(G.mode==='intro' || G.mode==='won' || G.mode==='lost'){
-    const dg=/^Digit([1-4])$/.exec(e.code); if(dg){ loadLevel(+dg[1]-1); newGame(); beep(500,.06); return; }
+    const dg=/^Digit([1-5])$/.exec(e.code); if(dg){ loadLevel(+dg[1]-1); newGame(); beep(500,.06); return; }
     if(e.code==='Enter'||e.code==='Space'){
-      if(G.mode==='won' && LVI<3){ loadLevel(LVI+1); newGame(); beep(700,.08); return; }   // next level, its briefing first
+      if(G.mode==='won' && LVI<NL-1){ loadLevel(LVI+1); newGame(); beep(700,.08); return; }   // next level, its briefing first
       if(G.mode!=='intro') newGame(); G.mode='play'; beep(660,.08); } return; }
   const d=KEYMAP[e.code]; if(e.code==='KeyR'){ newGame(); G.mode='play'; return; }
   if(G.seq){ if(e.code==='Escape'){ G.seq=null; say('sequence aborted'); return; } if(d){ e.preventDefault(); seqInput(d); } return; }
@@ -111,7 +120,7 @@ addEventListener('keydown',e=>{
 });
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(), d=devicePixelRatio||1, x=((e.clientX-r.left)*d-OXs)/SC, y=((e.clientY-r.top)*d-OYs)/SC;
-  if(G.mode!=='play'){ if(G.mode==='won' && LVI<3){ loadLevel(LVI+1); newGame(); return; } if(G.mode!=='intro') newGame(); G.mode='play'; return; }
+  if(G.mode!=='play'){ if(G.mode==='won' && LVI<NL-1){ loadLevel(LVI+1); newGame(); return; } if(G.mode!=='intro') newGame(); G.mode='play'; return; }
   if(G.seq){ // click the arrow keys in the callout
     (G.seq.btns||[]).forEach(b=>{ if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h) seqInput(b.d); }); return; }
   const cur=G.pl.n; Object.entries(DIRS).forEach(([d,[di,dj]])=>{ const m=node(cur.i+di,cur.j+dj,cur.l); if(m && Math.hypot(m.x-x,m.y-y)<22) tryMove(d); });
@@ -132,7 +141,8 @@ function shiftLayer(){
 }
 function moveTo(m){
   G.pl.from=G.pl.n; G.pl.n=m; G.pl.k=0; G.trail.add(m.k); G.steps++; beep(520+Math.random()*80,.03,'sine',.03);
-  G.frags.forEach(f=>{ if(!f.carried && !f.done && f.at===m){ f.carried=true; say(`fragment ${f.id+1} picked up`); beep(880,.09,'triangle',.05); } });
+  G.frags.forEach(f=>{ if(!f.carried && !f.done && f.at===m){ f.carried=true; f.pickT=G.t; say(`fragment ${f.id+1} collected`); beep(880,.09,'triangle',.05); } });
+  { const li=lockAt(m); if(li>=0 && !G.open.has(li)){ G.open.add(li); G.lockFx=1; say('lock opened · the road to the core is clear'); beep(330,.08,'square',.05); setTimeout(()=>beep(660,.14,'triangle',.06),90); } }
   if(m===EXIT){ const c=G.frags.filter(f=>f.carried); if(c.length){ c.forEach(f=>{ f.carried=false; f.done=true; }); G.delivered+=c.length; say(`${c.length} fragment${c.length>1?'s':''} bound into core`); beep(990,.2,'triangle',.06);
     if(G.delivered>=2){ G.mode='won'; G.winT=0; say('2:1 · bound'); if(!SAVE.done.includes(LVI)){ SAVE.done.push(LVI); saveProgress(); } } } }
   checkCaught();
@@ -152,7 +162,7 @@ function hunt(a){
   const goal=node(G.pl.n.i,G.pl.n.j,0); if(!goal) return;     // you're deep below: it waits where you went down
   const seen=new Map([[a.n,null]]), q=[a.n];
   while(q.length){ const n=q.shift(); if(n===goal) break;
-    EDGES.forEach(e=>{ if(e.type==='none'||!e.built) return; const o= e.a===n?e.b : e.b===n?e.a : null; if(o && o.l===0 && !seen.has(o)){ seen.set(o,n); q.push(o); } }); }
+    EDGES.forEach(e=>{ if(e.type==='none'||!e.built||sealed(e)) return; const o= e.a===n?e.b : e.b===n?e.a : null; if(o && o.l===0 && !seen.has(o)){ seen.set(o,n); q.push(o); } }); }
   if(!seen.has(goal) || goal===a.n) return;
   let s=goal; while(seen.get(s)!==a.n) s=seen.get(s);
   a.from=a.n; a.n=s; a.k=0;
@@ -163,8 +173,7 @@ function checkCaught(){
 }
 function caught(){
   G.caughtN++; G.trace=Math.min(100,G.trace+22); G.flash=1; G.shake=.4; G.seq=null; beep(80,.35,'sawtooth',.08);
-  G.frags.forEach(f=>{ if(f.carried){ f.carried=false; f.at=f.home; } });
-  G.pl.from=G.pl.n; G.pl.n=START; G.pl.k=0; G.pl.inv=1.4; say('antivirus contact · +22% trace · returned to entry');
+  G.pl.from=G.pl.n; G.pl.n=START; G.pl.k=0; G.pl.inv=1.4; say('antivirus contact · +22% trace · back to entry · fragments kept');
 }
 
 /* ---------------- update ---------------- */
@@ -173,10 +182,10 @@ function update(dt){
   G.t+=dt;
   if(G.mode==='won'){ G.winT+=dt; return; }
   if(G.mode!=='play') return;
-  G.time-=dt; if(LVI>0) G.trace=Math.min(100,G.trace+dt*.06);
+  G.time-=dt; if(!LV.calm) G.trace=Math.min(100,G.trace+dt*.06);
   if(G.time<=0 || G.trace>=100){ G.mode='lost'; G.time=Math.max(0,G.time); beep(60,.6,'sawtooth',.08); return; }
   G.pl.k=Math.min(1,G.pl.k+dt/.13); G.pl.inv=Math.max(0,G.pl.inv-dt);
-  G.flash=Math.max(0,G.flash-dt*1.6); G.shake=Math.max(0,G.shake-dt);
+  G.flash=Math.max(0,G.flash-dt*1.6); G.lockFx=Math.max(0,G.lockFx-dt*.8); G.shake=Math.max(0,G.shake-dt);
   if(G.seq){ G.seq.t+=dt; G.seq.err=Math.max(0,G.seq.err-dt); }
   EDGES.forEach(e=>{ if(e.built && e.type==='gap') e.buildT=Math.min(1,e.buildT+dt*2.5); });
   G.av.forEach(a=>a.k=Math.min(1,a.k+dt/.3));
@@ -232,6 +241,8 @@ function drawLattice(){
       if(e.built){ const k=ease(e.buildT); ctx.strokeStyle=WHITE; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(lerp(a.x,b.x,k),lerp(a.y,b.y,k)); ctx.stroke(); }
       else { lineDash(a.x,a.y,b.x,b.y,[2,6],'rgba(255,255,255,.5)',1.2); const mx=(a.x+b.x)/2,my=(a.y+b.y)/2; ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.strokeRect(mx-5,my-5,10,10); ctx.fillStyle='#000'; ctx.fillRect(mx-4,my-4,8,8); text('S',mx,my+3.5,{size:8,col:WHITE,align:'center',sp:0}); }
       return; }
+    if(e.lock!==undefined && sealed(e)){ ctx.save(); ctx.setLineDash([6,5]); ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.restore();
+      const mx=(a.x+b.x)/2, my=(a.y+b.y)/2; ctx.strokeStyle=WHITE; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(mx-6,my-6); ctx.lineTo(mx+6,my+6); ctx.moveTo(mx+6,my-6); ctx.lineTo(mx-6,my+6); ctx.stroke(); return; }
     const walked=G.trail.has(a.k)&&G.trail.has(b.k);
     ctx.strokeStyle= walked?'rgba(255,255,255,.95)':'rgba(255,255,255,.55)'; ctx.lineWidth= walked?2.2:1.1; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
   });
@@ -264,11 +275,31 @@ function drawCube(){
     const ph=(G.t*.7)%1; ctx.shadowBlur=0; ctx.strokeStyle=`rgba(79,179,255,${.6*(1-ph)})`; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(EXIT.x,EXIT.y,24+ph*34,14+ph*19,0,0,7); ctx.stroke(); ctx.restore();
     text('CORE',EXIT.x-18,EXIT.y+34,{size:9,col:BLUE,sp:2}); }
 }
+function drawLocks(){
+  (LV.locks||[]).forEach((L,li)=>{ const n=node(...L.at), open=G.open.has(li), x=n.x, y=n.y-30+(open?0:Math.sin(G.t*2)*1.5);
+    // ring on the node
+    ctx.save(); ctx.strokeStyle= open?'rgba(255,255,255,.5)':WHITE; ctx.lineWidth=open?1.2:2; if(!open){ ctx.setLineDash([4,3]); ctx.lineDashOffset=-G.t*10; }
+    ctx.beginPath(); ctx.ellipse(n.x,n.y,21,12.5,0,0,7); ctx.stroke(); ctx.restore();
+    // padlock: body + shackle (the shackle lifts and turns when opened)
+    const lift=open?ease(Math.min(1,1-G.lockFx+.0001))*7:0;
+    ctx.save(); ctx.shadowColor='#fff'; ctx.shadowBlur=open?0:10;
+    ctx.strokeStyle=WHITE; ctx.lineWidth=2.4; ctx.beginPath();
+    if(open){ ctx.moveTo(x-7,y-2-lift); ctx.lineTo(x-7,y-9-lift); ctx.arc(x,y-9-lift,7,Math.PI,0); ctx.lineTo(x+7,y-6-lift); }
+    else { ctx.moveTo(x-7,y); ctx.lineTo(x-7,y-9); ctx.arc(x,y-9,7,Math.PI,0); ctx.lineTo(x+7,y); }
+    ctx.stroke();
+    ctx.fillStyle= open?'#000':WHITE; ctx.strokeStyle=WHITE; ctx.lineWidth=1.6; ctx.fillRect(x-11,y-1,22,17); ctx.strokeRect(x-11,y-1,22,17);
+    ctx.fillStyle= open?WHITE:'#000'; ctx.beginPath(); ctx.arc(x,y+6,2.4,0,7); ctx.fill(); ctx.fillRect(x-1,y+7,2,5);
+    ctx.restore();
+    text(open?'OPEN':'LOCK',n.x,n.y+30,{size:9,col:open?DIM:WHITE,align:'center',sp:2});
+    if(G.lockFx>0 && open){ const k=1-G.lockFx; ctx.strokeStyle=`rgba(255,255,255,${G.lockFx})`; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(n.x,n.y,22+k*70,13+k*40,0,0,7); ctx.stroke(); }
+  });
+}
 function drawFrags(){
   const p=plPos(); let ci=0;
   G.frags.forEach(f=>{ if(f.done) return; let x,y;
-    if(f.carried){ const a=G.t*2.4+ci*Math.PI; x=p.x+Math.cos(a)*20; y=p.y-14+Math.sin(a)*8; ci++; }
-    else { x=f.at.x; y=f.at.y-16+Math.sin(G.t*2+f.id)*3; lineDash(x,y+6,f.at.x,f.at.y,[1,3],'rgba(255,210,63,.7)');
+    if(f.carried){ // the moment you take it: a short yellow burst where it was, then it's gone
+      const k=(G.t-(f.pickT??-9))/.5; if(k<1){ ctx.strokeStyle=`rgba(255,210,63,${1-k})`; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(f.home.x,f.home.y-16,8+k*30,8+k*30,0,0,7); ctx.stroke(); } ci++; return; }
+    { x=f.at.x; y=f.at.y-16+Math.sin(G.t*2+f.id)*3; lineDash(x,y+6,f.at.x,f.at.y,[1,3],'rgba(255,210,63,.7)');
       // a halo on the node it sits on, so you can find it from anywhere
       const ph=(G.t*.9+f.id*.5)%1; ctx.strokeStyle=`rgba(255,210,63,${.7*(1-ph)})`; ctx.lineWidth=1.5; ctx.beginPath(); ctx.ellipse(f.at.x,f.at.y,14+ph*26,8+ph*14,0,0,7); ctx.stroke(); }
     const gl=.75+.25*Math.sin(G.t*5+f.id*2);
@@ -301,6 +332,7 @@ function drawPlayer(){
   const s=26, L=9; ctx.strokeStyle=WHITE; ctx.lineWidth=2; ctx.beginPath();
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ const cx=x+sx*s, cy=y+sy*s*.75; ctx.moveTo(cx,cy-sy*L); ctx.lineTo(cx,cy); ctx.lineTo(cx-sx*L,cy); }); ctx.stroke();
   text('SEED',x+32,y-14,{size:9,col:WHITE,sp:2});
+  const c=G.frags.filter(f=>f.carried).length; if(c) text('◆'.repeat(c)+' carried',x+32,y+2,{size:9,col:DIM,sp:1});
 }
 function drawSeqCallout(){
   const s=G.seq; if(!s) return;
@@ -398,7 +430,7 @@ function panelRight(){
   const lx=1500, ly=560; text('INPUT',1420,ly-60,{size:10,col:WHITE,sp:2});
   [['up',28,-16],['right',28,16],['down',-28,16],['left',-28,-16]].forEach(([d,ox,oy])=>{ ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.strokeRect(lx+ox-13,ly+oy-13,26,26); text(ARW[d],lx+ox,ly+oy+6,{size:15,font:SANS,col:WHITE,align:'center',sp:0}); });
   text('arrows / WASD · iso',1420,ly+50,{size:9,col:DIM,sp:1});
-  text(LV.portals.length?'SPACE · shift layer on ◎':'1–4 · pick level (menus)',1420,ly+66,{size:9,col:DIM,sp:1});
+  text(LV.portals.length?'SPACE · shift layer on ◎':'1–5 · pick level (menus)',1420,ly+66,{size:9,col:DIM,sp:1});
   text('R · restart',1420,ly+82,{size:9,col:DIM,sp:1});
 }
 function bitstream(x,y){
@@ -410,8 +442,8 @@ function drawHUD(){
   text('SEED  /  BIND MODULE',58,40,{size:15,col:WHITE,sp:3});
   hr(372,1290,35,'rgba(255,255,255,.4)');
   text(LV.name,56,118,{size:LV.name.length>12?54:60,font:SANS,col:WHITE,sp:1,weight:500});
-  for(let i=0;i<4;i++){ const x=930+i*34, done=SAVE.done.includes(i); ctx.strokeStyle= i===LVI?WHITE:'rgba(255,255,255,.35)'; ctx.lineWidth=i===LVI?2:1; ctx.strokeRect(x+.5,52.5,22,22); if(done){ ctx.fillStyle= i===LVI?WHITE:'rgba(255,255,255,.55)'; ctx.fillRect(x+5,57,13,13); } text(String(i+1),x+11,93,{size:9,col:i===LVI?WHITE:DIM,align:'center',sp:0}); }
-  text(LV.sub,930,118,{size:10,col:WHITE,sp:2});
+  for(let i=0;i<NL;i++){ const x=896+i*32, done=SAVE.done.includes(i); ctx.strokeStyle= i===LVI?WHITE:'rgba(255,255,255,.35)'; ctx.lineWidth=i===LVI?2:1; ctx.strokeRect(x+.5,52.5,22,22); if(done){ ctx.fillStyle= i===LVI?WHITE:'rgba(255,255,255,.55)'; ctx.fillRect(x+5,57,13,13); } text(String(i+1),x+11,93,{size:9,col:i===LVI?WHITE:DIM,align:'center',sp:0}); }
+  text(LV.sub,896,118,{size:10,col:WHITE,sp:2});
   text('COLLECT  /  BRIDGE  /  BIND',60,160,{size:14,col:WHITE,sp:5});
   bitstream(62,186);
   hr(42,290,218,'rgba(255,255,255,.4)');
@@ -430,16 +462,21 @@ function drawHUD(){
 function tip(){
   if(G.mode!=='play') return;
   let s=null;
-  if(LVI===0){ const carried=G.frags.filter(f=>f.carried).length, gapBuilt=EDGES.some(e=>e.type==='gap'&&e.built);
+  if(LV.name==='THE LOCK'){ const left=G.frags.filter(f=>!f.carried&&!f.done).length;
+    if(G.steps===0) s='move with the arrows · ↑ goes up-right, the grid is turned';
+    else if(left) s=`walk onto a fragment ◆ to collect it · ${left} left`;
+    else if(!G.open.size) s='the road to the core is locked · walk into the lock to open it';
+    else if(G.delivered<2) s='the lock is open · carry the fragments into the core'; }
+  else if(LV.name==='FIRST BIND'){ const carried=G.frags.filter(f=>f.carried).length, gapBuilt=EDGES.some(e=>e.type==='gap'&&e.built);
     if(G.steps===0) s='move with the arrows · ↑ goes up-right, the grid is turned';
     else if(G.seq) s='type the arrows in order · a wrong key starts it over';
     else if(!G.frags[0].carried && !G.frags[0].done && !gapBuilt) s='walk onto the fragment ◆ to pick it up';
     else if(!gapBuilt) s='the dotted link is a gap · walk into it';
     else if(G.delivered===0 && carried<2) s='get the second fragment ◆ on the other side';
     else if(G.delivered<2) s='carry the fragments into the core · the ring under the cube'; }
-  else if(LVI===1 && G.t<8) s='watch the dashed line: that is where the antivirus steps next';
-  else if(LVI===2 && G.t<8) s='◎ is a transfer node · stand on it and press SPACE';
-  else if(LVI===3 && G.av.some(a=>a.hunter&&a.awake) && G.t-(G.huntT??(G.huntT=G.t))<4) s='the hunter is awake · every bridge you built is its road too';
+  else if(LV.name==='PATROL' && G.t<8) s='watch the dashed line: that is where the antivirus steps next';
+  else if(LV.name==='UNDERNEATH' && G.t<8) s='◎ is a transfer node · stand on it and press SPACE';
+  else if(LV.name==='CORE BINDING' && G.av.some(a=>a.hunter&&a.awake) && G.t-(G.huntT??(G.huntT=G.t))<4) s='the hunter is awake · every bridge you built is its road too';
   if(!s) return;
   ctx.font=`400 13px ${MONO}`; try{ ctx.letterSpacing='1px'; }catch(e){} const w=ctx.measureText(s).width+48; try{ ctx.letterSpacing='0px'; }catch(e){}
   const x=690-w/2, y=830; ctx.fillStyle='rgba(0,0,0,.9)'; ctx.fillRect(x,y,w,34); ctx.strokeStyle=WHITE; ctx.lineWidth=1; ctx.strokeRect(x+.5,y+.5,w,34);
@@ -454,11 +491,11 @@ function overlay(){
     text(LV.name,bx+32,by+100,{size:44,font:SANS,col:WHITE,sp:1,weight:500});
     LV.intro.forEach((s,i)=>text(s,bx+34,by+150+i*26,{size:13,col:'rgba(255,255,255,.82)',sp:.4}));
     // level picker
-    for(let i=0;i<4;i++){ const x=bx+34+i*150, y=by+bh-130, cur=i===LVI, done=SAVE.done.includes(i);
-      ctx.strokeStyle= cur?WHITE:'rgba(255,255,255,.3)'; ctx.lineWidth=cur?2:1; ctx.strokeRect(x+.5,y+.5,136,52);
+    for(let i=0;i<NL;i++){ const x=bx+34+i*128, y=by+bh-130, cur=i===LVI, done=SAVE.done.includes(i);
+      ctx.strokeStyle= cur?WHITE:'rgba(255,255,255,.3)'; ctx.lineWidth=cur?2:1; ctx.strokeRect(x+.5,y+.5,118,52);
       text(`0${i+1}`,x+12,y+22,{size:11,col:cur?WHITE:DIM,sp:2}); text(LEVELS[i].name,x+12,y+40,{size:10,col:cur?WHITE:DIM,sp:1});
-      if(done) text('✓',x+120,y+22,{size:12,col:WHITE,align:'right',sp:0}); }
-    text('1–4 · choose level',bx+34,by+bh-58,{size:10,col:DIM,sp:2});
+      if(done) text('✓',x+104,y+22,{size:12,col:WHITE,align:'right',sp:0}); }
+    text('1–5 · choose level',bx+34,by+bh-58,{size:10,col:DIM,sp:2});
     text('PRESS ENTER',bx+bw/2,by+bh-26,{size:14,col:Math.floor(G.t*2)%2?WHITE:DIM,align:'center',sp:5});
   }
   if(G.mode==='lost'){
@@ -476,9 +513,9 @@ function overlay(){
       ctx.strokeStyle=WHITE; ctx.beginPath(); ctx.arc(x,y,12,0,7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-5,y-5); ctx.lineTo(x+5,y+5); ctx.moveTo(x+5,y-5); ctx.lineTo(x-5,y+5); ctx.stroke(); });
     ctx.fillStyle=WHITE; ctx.beginPath(); ctx.arc(cx,cy,9,0,7); ctx.fill();
     if(G.winT>1){ text('BOUND  ·  2:1',cx,cy+270,{size:18,col:WHITE,align:'center',sp:6});
-      text(LVI<3?['first bind. that is all a lock is.','it walks the same road every time. you don\'t have to.','what can\'t be seen can\'t be caught.'][LVI]:'every problem in here had one thing in common. you.',cx,cy+300,{size:12,col:DIM,align:'center',sp:1.5});
+      text(LV.win,cx,cy+300,{size:12,col:DIM,align:'center',sp:1.5});
       text(`time ${Math.floor((LV.time-G.time)/60)}:${String(Math.floor((LV.time-G.time)%60)).padStart(2,'0')}  ·  trace ${G.trace.toFixed(0)}%  ·  caught ${G.caughtN}  ·  steps ${G.steps}`,cx,cy+330,{size:10,col:DIM,align:'center',sp:2});
-      text(LVI<3?`ENTER · NEXT LEVEL · ${LEVELS[LVI+1].name}`:'ENTER · AGAIN  ·  1–4 · PICK A LEVEL',cx,cy+372,{size:12,col:Math.floor(G.t*2)%2?WHITE:DIM,align:'center',sp:5}); }
+      text(LVI<NL-1?`ENTER · NEXT LEVEL · ${LEVELS[LVI+1].name}`:'ENTER · AGAIN  ·  1–5 · PICK A LEVEL',cx,cy+372,{size:12,col:Math.floor(G.t*2)%2?WHITE:DIM,align:'center',sp:5}); }
   }
 }
 
@@ -488,7 +525,7 @@ function frame(now){
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#000'; ctx.fillRect(0,0,cv.width,cv.height);
   const sh=G.shake>0?(Math.random()-.5)*14*G.shake:0;
   ctx.setTransform(SC,0,0,SC,OXs+sh*SC,OYs);
-  drawFloor(); drawLattice(); drawCube(); drawFrags(); drawAV(); drawPlayer(); drawSeqCallout();
+  drawFloor(); drawLattice(); drawCube(); drawLocks(); drawFrags(); drawAV(); drawPlayer(); drawSeqCallout();
   ctx.setTransform(SC,0,0,SC,OXs,OYs);
   drawHUD(); tip();
   if(G.flash>0){ ctx.fillStyle=`rgba(255,59,71,${G.flash*.28})`; ctx.fillRect(0,0,W,H); }
@@ -498,7 +535,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__G=()=>G; window.loadLevelExt=n=>{ loadLevel(n); newGame(); }; Object.defineProperties(window,{START:{get:()=>START},EXIT:{get:()=>EXIT},EDGES:{get:()=>EDGES},FRAG_HOME:{get:()=>FRAG_HOME},AV_PATHS:{get:()=>AV_PATHS},NODES:{get:()=>NODES},LV:{get:()=>LV}}); window.node=node; window.isPortal=isPortal; window.edgeBetween=edgeBetween;
+window.__G=()=>G; window.loadLevelExt=n=>{ loadLevel(n); newGame(); }; Object.defineProperties(window,{START:{get:()=>START},EXIT:{get:()=>EXIT},EDGES:{get:()=>EDGES},FRAG_HOME:{get:()=>FRAG_HOME},AV_PATHS:{get:()=>AV_PATHS},NODES:{get:()=>NODES},LV:{get:()=>LV}}); window.node=node; window.lockAt=lockAt; window.isPortal=isPortal; window.edgeBetween=edgeBetween;
 </script>
 </body>
 </html>

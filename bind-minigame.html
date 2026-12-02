@@ -112,7 +112,7 @@ function shiftLayer(){
 }
 function moveTo(m){
   G.pl.from=G.pl.n; G.pl.n=m; G.pl.k=0; G.trail.add(m.k); G.steps++; beep(520+Math.random()*80,.03,'sine',.03);
-  G.frags.forEach(f=>{ if(!f.carried && !f.done && f.at===m){ f.carried=true; say(`fragment ${f.id+1} picked up`); beep(880,.09,'triangle',.05); } });
+  G.frags.forEach(f=>{ if(!f.carried && !f.done && f.at===m){ f.carried=true; f.pickT=G.t; say(`fragment ${f.id+1} collected`); beep(880,.09,'triangle',.05); } });
   if(m===EXIT){ const c=G.frags.filter(f=>f.carried); if(c.length){ c.forEach(f=>{ f.carried=false; f.done=true; }); G.delivered+=c.length; say(`${c.length} fragment${c.length>1?'s':''} bound into core`); beep(990,.2,'triangle',.06);
     if(G.delivered>=2){ G.mode='won'; G.winT=0; say('2:1 · bound'); } } }
   checkCaught();
@@ -143,7 +143,6 @@ function checkCaught(){
 }
 function caught(){
   G.caughtN++; G.trace=Math.min(100,G.trace+22); G.flash=1; G.shake=.4; G.seq=null; beep(80,.35,'sawtooth',.08);
-  G.frags.forEach(f=>{ if(f.carried){ f.carried=false; f.at=f.home; } });
   G.pl.from=G.pl.n; G.pl.n=START; G.pl.k=0; G.pl.inv=1.4; say('antivirus contact · +22% trace · returned to entry');
 }
 
@@ -247,8 +246,8 @@ function drawCube(){
 function drawFrags(){
   const p=plPos(); let ci=0;
   G.frags.forEach(f=>{ if(f.done) return; let x,y;
-    if(f.carried){ const a=G.t*2.4+ci*Math.PI; x=p.x+Math.cos(a)*20; y=p.y-14+Math.sin(a)*8; ci++; }
-    else { x=f.at.x; y=f.at.y-16+Math.sin(G.t*2+f.id)*3; lineDash(x,y+6,f.at.x,f.at.y,[1,3],'rgba(255,210,63,.7)');
+    if(f.carried){ const k=(G.t-(f.pickT??-9))/.5; if(k<1){ ctx.strokeStyle=`rgba(255,210,63,${1-k})`; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(f.home.x,f.home.y-16,8+k*30,8+k*30,0,0,7); ctx.stroke(); } ci++; return; }
+    { x=f.at.x; y=f.at.y-16+Math.sin(G.t*2+f.id)*3; lineDash(x,y+6,f.at.x,f.at.y,[1,3],'rgba(255,210,63,.7)');
       // a halo on the node it sits on, so you can find it from anywhere
       const ph=(G.t*.9+f.id*.5)%1; ctx.strokeStyle=`rgba(255,210,63,${.7*(1-ph)})`; ctx.lineWidth=1.5; ctx.beginPath(); ctx.ellipse(f.at.x,f.at.y,14+ph*26,8+ph*14,0,0,7); ctx.stroke(); }
     const gl=.75+.25*Math.sin(G.t*5+f.id*2);
@@ -281,6 +280,7 @@ function drawPlayer(){
   const s=26, L=9; ctx.strokeStyle=WHITE; ctx.lineWidth=2; ctx.beginPath();
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ const cx=x+sx*s, cy=y+sy*s*.75; ctx.moveTo(cx,cy-sy*L); ctx.lineTo(cx,cy); ctx.lineTo(cx-sx*L,cy); }); ctx.stroke();
   text('SEED',x+32,y-14,{size:9,col:WHITE,sp:2});
+  const c=G.frags.filter(f=>f.carried).length; if(c) text('◆'.repeat(c)+' carried',x+32,y+2,{size:9,col:DIM,sp:1});
 }
 function drawSeqCallout(){
   const s=G.seq; if(!s) return;
