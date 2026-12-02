@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEED — BIND module (core/ 2:1 minigame)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;cursor:default}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+/* =========================================================================
+   SEED · BIND MODULE
+   Replaces the "bind 2 small files to 1 folder" lock with a playable hack:
+   carry the two fragments across the node field into the core.
+   Gaps need a sequence. Antivirus patrols. Trace and time run out.
+   ========================================================================= */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const W=1600, H=900;                         // design space, scaled to fit
+let SC=1, OXs=0, OYs=0;
+function fit(){ const d=devicePixelRatio||1; cv.width=innerWidth*d; cv.height=innerHeight*d; SC=Math.min(innerWidth/W, innerHeight/H)*d; OXs=(cv.width-W*SC)/2; OYs=(cv.height-H*SC)/2; }
+addEventListener('resize',fit); fit();
+const RED='#ff3b47', WHITE='#f2f2f2', DIM='rgba(255,255,255,.35)', FAINT='rgba(255,255,255,.12)';
+const MONO='"IBM Plex Mono", ui-monospace, monospace', SANS='"Inter Tight", "Helvetica Neue", Arial, sans-serif';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,k)=>a+(b-a)*k, ease=k=>1-Math.pow(1-k,3);
+
+/* ---------------- the level ---------------- */
+// lattice i 0..7 (down-right), j 0..6 (down-left). three islands joined only by gaps.
+const DX=66, DY=33, GX=760, GY=232, FLOOR=150;
+const P=(i,j,l=0)=>({x:GX+(i-j)*DX, y:GY+(i+j)*DY+l*FLOOR});
+const HOLES=new Set(['0,0','0,6','1,0','4,2','4,4','7,0','7,6','3,6','5,0']);
+const islandOf=i=> i<=2?0 : i<=5?1 : 2;
+const NODES=[]; const NID={};
+function addNode(i,j,l,isl){ const k=i+','+j+','+l; NID[k]=NODES.length; NODES.push({i,j,l,k,...P(i,j,l),isl}); }
+for(let i=0;i<8;i++) for(let j=0;j<7;j++){ if(HOLES.has(i+','+j)) continue; addNode(i,j,0,islandOf(i)); }
+// layer 02 — a corridor down in the bit floor. the antivirus can't see down here.
+const DEEP=[[1,1],[2,1],[3,1],[3,0],[4,0],[4,1]]; DEEP.forEach(([i,j])=>addNode(i,j,1,9));
+const node=(i,j,l=0)=>NODES[NID[i+','+j+','+l]];
+const PORTALS=[[1,1],[4,1]]; const isPortal=n=>PORTALS.some(([i,j])=>n.i===i&&n.j===j);
+const EDGES=[]; const EK={};
+function addEdge(a,b,type){ const key=[a.k,b.k].sort().join('|'); if(EK[key]) return; EK[key]=EDGES.length; EDGES.push({a,b,type,key,built:type!=='gap',buildT:0}); }
+NODES.forEach(n=>{ [[1,0],[0,1]].forEach(([di,dj])=>{ const m=node(n.i+di,n.j+dj,n.l); if(!m) return;
+  if(n.isl===m.isl) addEdge(n,m,'link'); }); });
+// remove a few links inside islands so it reads as a maze, not a grid
+['3,1|3,2','5,3|5,4','1,2|2,2','6,2|6,3','4,5|5,5'].forEach(k=>{ const s=k.split('|').map(x=>x+',0').sort().join('|'); if(EK[s]!==undefined){ EDGES[EK[s]].type='none'; } });
+// the only ways between islands: gaps that need a sequence
+const GAPS=[ [node(2,2),node(3,2),5], [node(2,5),node(3,5),4], [node(5,1),node(6,1),6], [node(5,4),node(6,4),5] ];
+GAPS.forEach(([a,b,len])=>{ addEdge(a,b,'gap'); EDGES[EK[[a.k,b.k].sort().join('|')]].len=len; });
+const edgeBetween=(a,b)=>{ const e=EDGES[EK[[a.k,b.k].sort().join('|')]]; return e && e.type!=='none' ? e : null; };
+
+const START=node(0,3), EXIT=node(7,3);
+const FRAG_HOME=[node(4,0,1), node(5,6)];
+// antivirus patrol loops (node keys), one step per tick
+const AV_PATHS=[
+  ['3,1','4,1','5,1','5,2','5,3','4,3','3,3','3,2','3,3','4,3','5,3','5,2','5,1','4,1'],
+  ['6,0','6,1','6,2','7,2','7,3','7,4','6,4','6,5','6,6','6,5','6,4','7,4','7,3','7,2','6,2','6,1'],
+];
+
+/* ---------------- state ---------------- */
+let G;
+function newGame(){
+  G={ mode:'intro', t:0, time:166, trace:6, pl:{n:START, from:START, k:1, inv:0}, frags:FRAG_HOME.map((h,i)=>({home:h, at:h, carried:false, done:false, id:i})),
+      delivered:0, av:[...AV_PATHS.map((p,i)=>({path:p, idx:i?3:0, from:null, k:1, n:node(...p[i?3:0].split(',').map(Number))})),
+        {hunter:true, awake:false, from:null, k:1, n:node(7,5), skip:0}],
+      tick:0, tickLen:.82, seq:null, flash:0, shake:0, trail:new Set([START.k]), log:[], winT:0, caughtN:0, steps:0 };
+  EDGES.forEach(e=>{ if(e.type==='gap'){ e.built=false; e.buildT=0; e.seq=null; } });
+  say('bind module attached · core/ 2:1');
+}
+function say(s){ G.log.push({s,t:G?G.t:0}); if(G.log.length>6) G.log.shift(); }
+newGame();
+
+/* ---------------- sound: tiny clicks, no files ---------------- */
+let AC=null;
+function beep(f=440,d=.06,type='square',v=.04){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.value=f; g.gain.value=v; g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+d); }catch(e){} }
+
+/* ---------------- input ---------------- */
+// iso directions: ↑ = up-right, → = down-right, ↓ = down-left, ← = up-left
+const DIRS={ up:[0,-1], right:[1,0], down:[0,1], left:[-1,0] };
+const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left'};
+const ARW={up:'↑',right:'→',down:'↓',left:'←'};
+addEventListener('keydown',e=>{
+  if(G.mode==='intro' || G.mode==='won' || G.mode==='lost'){ if(e.code==='Enter'||e.code==='Space'){ if(G.mode!=='intro') newGame(); G.mode='play'; beep(660,.08); } return; }
+  const d=KEYMAP[e.code]; if(e.code==='KeyR'){ newGame(); G.mode='play'; return; }
+  if(G.seq){ if(e.code==='Escape'){ G.seq=null; say('sequence aborted'); return; } if(d){ e.preventDefault(); seqInput(d); } return; }
+  if(d){ e.preventDefault(); tryMove(d); }
+  if(e.code==='Space' || e.code==='KeyE'){ e.preventDefault(); shiftLayer(); }
+});
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect(), d=devicePixelRatio||1, x=((e.clientX-r.left)*d-OXs)/SC, y=((e.clientY-r.top)*d-OYs)/SC;
+  if(G.mode!=='play'){ if(G.mode!=='intro') newGame(); G.mode='play'; return; }
+  if(G.seq){ // click the arrow keys in the callout
+    (G.seq.btns||[]).forEach(b=>{ if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h) seqInput(b.d); }); return; }
+  const cur=G.pl.n; Object.entries(DIRS).forEach(([d,[di,dj]])=>{ const m=node(cur.i+di,cur.j+dj,cur.l); if(m && Math.hypot(m.x-x,m.y-y)<22) tryMove(d); });
+  if(isPortal(cur)){ const o=node(cur.i,cur.j,1-cur.l); if(o && Math.hypot(o.x-x,o.y-y)<22) shiftLayer(); }
+});
+
+function tryMove(d){
+  if(G.pl.k<1) return;
+  const cur=G.pl.n, [di,dj]=DIRS[d], m=node(cur.i+di,cur.j+dj,cur.l); if(!m) { G.shake=.15; beep(90,.05); return; }
+  const e=edgeBetween(cur,m); if(!e){ G.shake=.15; beep(90,.05); return; }
+  if(e.type==='gap' && !e.built){ openSeq(e,m); return; }
+  moveTo(m);
+}
+function shiftLayer(){
+  if(G.mode!=='play' || G.seq || G.pl.k<1) return;
+  const cur=G.pl.n; if(!isPortal(cur)){ say('layer shift needs a transfer node ◎'); beep(90,.05); return; }
+  const o=node(cur.i,cur.j,1-cur.l); say(o.l? 'shift · down to layer 02 · the bit floor' : 'shift · up to layer 01'); beep(o.l?220:440,.18,'triangle',.05); moveTo(o);
+}
+function moveTo(m){
+  G.pl.from=G.pl.n; G.pl.n=m; G.pl.k=0; G.trail.add(m.k); G.steps++; beep(520+Math.random()*80,.03,'sine',.03);
+  G.frags.forEach(f=>{ if(!f.carried && !f.done && f.at===m){ f.carried=true; say(`fragment ${f.id+1} picked up`); beep(880,.09,'triangle',.05); } });
+  if(m===EXIT){ const c=G.frags.filter(f=>f.carried); if(c.length){ c.forEach(f=>{ f.carried=false; f.done=true; }); G.delivered+=c.length; say(`${c.length} fragment${c.length>1?'s':''} bound into core`); beep(990,.2,'triangle',.06);
+    if(G.delivered>=2){ G.mode='won'; G.winT=0; say('2:1 · bound'); } } }
+  checkCaught();
+}
+function openSeq(e,target){
+  if(!e.seq){ const ks=Object.keys(DIRS); e.seq=Array.from({length:e.len},()=>ks[Math.floor(Math.random()*4)]); }
+  G.seq={e,target,idx:0,err:0,t:0}; say(`gap · sequence ${e.len} required`); beep(300,.08);
+}
+function seqInput(d){
+  const s=G.seq; if(!s) return;
+  if(s.e.seq[s.idx]===d){ s.idx++; beep(600+s.idx*90,.05); if(s.idx>=s.e.seq.length){ s.e.built=true; s.e.buildT=0; say('bridge built'); const tgt=s.target; G.seq=null; setTimeout(()=>{ if(G.mode==='play') moveTo(tgt); },260); } }
+  else { s.idx=0; s.err=.35; G.trace=Math.min(100,G.trace+5); G.shake=.2; beep(120,.12,'sawtooth',.05); say('wrong key · +5% trace'); }
+}
+function hunt(a){
+  if(!a.awake){ if(G.frags.some(f=>f.carried||f.done) || G.t>45){ a.awake=true; say('HUNTER awake · it follows your bridges'); beep(150,.4,'sawtooth',.06); } return; }
+  a.skip=(a.skip+1)%2; if(a.skip) return;                   // half speed
+  const goal=node(G.pl.n.i,G.pl.n.j,0); if(!goal) return;     // you're deep below: it waits where you went down
+  const seen=new Map([[a.n,null]]), q=[a.n];
+  while(q.length){ const n=q.shift(); if(n===goal) break;
+    EDGES.forEach(e=>{ if(e.type==='none'||!e.built) return; const o= e.a===n?e.b : e.b===n?e.a : null; if(o && o.l===0 && !seen.has(o)){ seen.set(o,n); q.push(o); } }); }
+  if(!seen.has(goal) || goal===a.n) return;
+  let s=goal; while(seen.get(s)!==a.n) s=seen.get(s);
+  a.from=a.n; a.n=s; a.k=0;
+}
+function checkCaught(){
+  if(G.pl.inv>0 || G.mode!=='play') return;
+  G.av.forEach(a=>{ if(a.n===G.pl.n){ caught(); } });
+}
+function caught(){
+  G.caughtN++; G.trace=Math.min(100,G.trace+22); G.flash=1; G.shake=.4; G.seq=null; beep(80,.35,'sawtooth',.08);
+  G.frags.forEach(f=>{ if(f.carried){ f.carried=false; f.at=f.home; } });
+  G.pl.from=G.pl.n; G.pl.n=START; G.pl.k=0; G.pl.inv=1.4; say('antivirus contact · +22% trace · returned to entry');
+}
+
+/* ---------------- update ---------------- */
+let last=performance.now();
+function update(dt){
+  G.t+=dt;
+  if(G.mode==='won'){ G.winT+=dt; return; }
+  if(G.mode!=='play') return;
+  G.time-=dt; G.trace=Math.min(100,G.trace+dt*.06);
+  if(G.time<=0 || G.trace>=100){ G.mode='lost'; G.time=Math.max(0,G.time); beep(60,.6,'sawtooth',.08); return; }
+  G.pl.k=Math.min(1,G.pl.k+dt/.13); G.pl.inv=Math.max(0,G.pl.inv-dt);
+  G.flash=Math.max(0,G.flash-dt*1.6); G.shake=Math.max(0,G.shake-dt);
+  if(G.seq){ G.seq.t+=dt; G.seq.err=Math.max(0,G.seq.err-dt); }
+  EDGES.forEach(e=>{ if(e.built && e.type==='gap') e.buildT=Math.min(1,e.buildT+dt*2.5); });
+  G.av.forEach(a=>a.k=Math.min(1,a.k+dt/.3));
+  G.tick+=dt;
+  if(G.tick>=G.tickLen){ G.tick-=G.tickLen;
+    G.av.forEach(a=>{ if(a.hunter){ hunt(a); return; } const prev=a.n; a.idx=(a.idx+1)%a.path.length; a.from=prev; a.n=node(...a.path[a.idx].split(',').map(Number)); a.k=0;
+      // swapping places on the same edge also counts
+      if(G.pl.n===prev && G.pl.from===a.n && G.pl.k<1) caught(); });
+    checkCaught();
+  }
+}
+
+/* ---------------- drawing helpers ---------------- */
+function lineDash(x1,y1,x2,y2,dash,col,w=1){ ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.restore(); }
+function text(s,x,y,{size=11,font=MONO,col=DIM,align='left',sp=2,weight=400}={}){ ctx.font=`${weight} ${size}px ${font}`; ctx.fillStyle=col; ctx.textAlign=align; ctx.textBaseline='alphabetic'; try{ ctx.letterSpacing=sp+'px'; }catch(e){} ctx.fillText(s,x,y); try{ ctx.letterSpacing='0px'; }catch(e){} }
+function hr(x1,x2,y,col=FAINT){ ctx.strokeStyle=col; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x1,y+.5); ctx.lineTo(x2,y+.5); ctx.stroke(); }
+const plPos=()=>{ const k=ease(G.pl.k); return {x:lerp(G.pl.from.x,G.pl.n.x,k), y:lerp(G.pl.from.y,G.pl.n.y,k)}; };
+const avPos=a=>{ if(!a.from) return {x:a.n.x,y:a.n.y}; const k=ease(a.k); return {x:lerp(a.from.x,a.n.x,k), y:lerp(a.from.y,a.n.y,k)}; };
+function threat(){ const p=plPos(); let m=0; G.av.forEach(a=>{ const q=avPos(a); m=Math.max(m, clamp(1-Math.hypot(p.x-q.x,p.y-q.y)/360,0,1)); }); return m; }
+
+function drawDeep(){
+  const on=G.pl.n.l===1, a=on?1:.16;
+  EDGES.forEach(e=>{ if(e.a.l!==1) return; const walked=G.trail.has(e.a.k)&&G.trail.has(e.b.k);
+    ctx.strokeStyle=`rgba(255,255,255,${(walked?.95:.6)*a})`; ctx.lineWidth=walked?2.2:1.2; ctx.beginPath(); ctx.moveTo(e.a.x,e.a.y); ctx.lineTo(e.b.x,e.b.y); ctx.stroke(); });
+  NODES.forEach(n=>{ if(n.l!==1) return; ctx.fillStyle='#000'; ctx.strokeStyle=`rgba(255,255,255,${.85*a})`; ctx.lineWidth=1.4; ctx.beginPath(); ctx.ellipse(n.x,n.y,11,6.5,0,0,7); ctx.fill(); ctx.stroke(); });
+  text('LAYER 02',P(2,1,1).x-120,P(2,1,1).y+30,{size:9,col:`rgba(255,255,255,${.6*a})`,sp:2});
+}
+/* the floor: a field of bits. every node you've walked writes a 1 */
+function drawFloor(){
+  for(let L=2;L>=0;L--){ if(L===0 && G.pl.n.l===0) drawDeep();
+    const off=FLOOR+L*26, a=L===0?1:.35-L*.1;
+    // dashed outline of the slab
+    const c=[P(-.6,-.6),P(7.6,-.6),P(7.6,6.6),P(-.6,6.6)].map(p=>({x:p.x,y:p.y+off}));
+    ctx.save(); ctx.setLineDash([3,5]); ctx.strokeStyle=`rgba(255,255,255,${.22*a})`; ctx.beginPath(); c.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath(); ctx.stroke(); ctx.restore();
+    if(L>0) continue;
+    for(let u=-.5;u<=7.5;u+=.5) for(let v=-.5;v<=6.5;v+=.5){ const p=P(u,v), x=p.x, y=p.y+off;
+      const isNode=Number.isInteger(u)&&Number.isInteger(v), lit=isNode && G.trail.has(u+','+v+',0');
+      if(lit){ const s=6; ctx.fillStyle='rgba(255,255,255,.85)'; ctx.beginPath(); ctx.moveTo(x,y-s*.6); ctx.lineTo(x+s,y); ctx.lineTo(x,y+s*.6); ctx.lineTo(x-s,y); ctx.closePath(); ctx.fill(); }
+      else { const tw=.25+.2*Math.sin(G.t*1.3+u*3.1+v*1.7); ctx.fillStyle=`rgba(255,255,255,${tw})`; ctx.fillRect(x-.9,y-.9,1.8,1.8); }
+    }
+  }
+}
+function drawLattice(){
+  // drop lines to the floor
+  const deep=G.pl.n.l===1;
+  NODES.forEach(n=>{ if(n.l) return; if(isPortal(n)) return; lineDash(n.x,n.y+12,n.x,n.y+FLOOR,[2,4],'rgba(255,255,255,.16)'); });
+  PORTALS.forEach(([i,j])=>{ const t=node(i,j,0), b=node(i,j,1); lineDash(t.x,t.y+10,b.x,b.y-8,[4,5],'rgba(255,255,255,.75)',1.4);
+    [t,b].forEach(n=>{ ctx.strokeStyle=WHITE; ctx.lineWidth=1.3; ctx.beginPath(); ctx.ellipse(n.x,n.y,20,11.5,0,0,7); ctx.stroke(); }); text('◎',t.x-34,t.y+4,{size:12,col:WHITE,sp:0}); });
+  if(deep){ ctx.save(); ctx.globalAlpha=.13; }
+  // edges
+  EDGES.forEach(e=>{ if(e.type==='none' || e.a.l) return; const a=e.a,b=e.b;
+    if(e.type==='gap'){
+      if(e.built){ const k=ease(e.buildT); ctx.strokeStyle=WHITE; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(lerp(a.x,b.x,k),lerp(a.y,b.y,k)); ctx.stroke(); }
+      else { lineDash(a.x,a.y,b.x,b.y,[2,6],'rgba(255,255,255,.5)',1.2); const mx=(a.x+b.x)/2,my=(a.y+b.y)/2; ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.strokeRect(mx-5,my-5,10,10); ctx.fillStyle='#000'; ctx.fillRect(mx-4,my-4,8,8); text('S',mx,my+3.5,{size:8,col:WHITE,align:'center',sp:0}); }
+      return; }
+    const walked=G.trail.has(a.k)&&G.trail.has(b.k);
+    ctx.strokeStyle= walked?'rgba(255,255,255,.95)':'rgba(255,255,255,.55)'; ctx.lineWidth= walked?2.2:1.1; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  });
+  // nodes
+  NODES.forEach(n=>{ if(n.l) return; const visited=G.trail.has(n.k);
+    ctx.fillStyle='#000'; ctx.strokeStyle= visited?WHITE:'rgba(255,255,255,.75)'; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.ellipse(n.x,n.y,13,8,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    if(visited){ ctx.fillStyle='rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(n.x,n.y,4,2.5,0,0,Math.PI*2); ctx.fill(); } });
+  // entry marker
+  text('ENTRY',START.x-14,START.y+28,{size:9,col:DIM,align:'center'});
+  if(deep){ ctx.restore(); drawDeep(); }
+}
+function drawCube(){
+  // the core: a folder, floating above the exit, filling as fragments are bound
+  const cx=EXIT.x+150, base=EXIT.y-150, s=42, h=54, rot=G.t*.25;
+  const fill=G.delivered/2, pulse=G.mode==='won'?Math.min(1,G.winT):0;
+  lineDash(EXIT.x+14,EXIT.y-6,cx,base+s*.9,[3,4],'rgba(255,255,255,.55)',1.2);
+  const pts=[]; const V=(x,y,z)=>({x:cx+(x-z)*s*.9, y:base-y*h+(x+z)*s*.45});
+  const lines=[]; for(let a=0;a<=2;a++) for(let b=0;b<=2;b++){ lines.push([V(a/2,b/2,0),V(a/2,b/2,1)]); lines.push([V(0,a/2,b/2),V(1,a/2,b/2)]); lines.push([V(a/2,0,b/2),V(a/2,1,b/2)]); }
+  ctx.strokeStyle=`rgba(255,255,255,${.35+.35*fill})`; ctx.lineWidth=1; lines.forEach(([p,q])=>{ ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); });
+  for(let a=0;a<=2;a++) for(let b=0;b<=2;b++) for(let c=0;c<=2;c++){ const p=V(a/2,b/2,c/2); const lit=(a+b+c)%2===0 ? fill>0 : fill>=1;
+    ctx.fillStyle= lit?WHITE:'rgba(255,255,255,.55)'; const r=lit?2.6:1.6; ctx.beginPath(); ctx.arc(p.x,p.y,r,0,7); ctx.fill(); }
+  if(fill>0){ ctx.save(); ctx.globalAlpha=.08+.12*fill+.3*pulse; ctx.fillStyle=WHITE; ctx.beginPath(); const t=[V(0,1,0),V(1,1,0),V(1,1,1),V(0,1,1)]; t.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.fill(); ctx.restore(); }
+  text(`CORE/  ${G.delivered}:2`,cx+s+18,base-h+10,{size:10,col:WHITE}); text('folder · bind target',cx+s+18,base-h+24,{size:9,col:DIM,sp:1});
+  // exit node ring
+  ctx.strokeStyle=WHITE; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(EXIT.x,EXIT.y,22+3*Math.sin(G.t*3),13+2*Math.sin(G.t*3),0,0,7); ctx.stroke();
+}
+function drawFrags(){
+  const p=plPos(); let ci=0;
+  G.frags.forEach(f=>{ if(f.done) return; let x,y;
+    if(f.carried){ const a=G.t*2.4+ci*Math.PI; x=p.x+Math.cos(a)*20; y=p.y-14+Math.sin(a)*8; ci++; }
+    else { x=f.at.x; y=f.at.y-16+Math.sin(G.t*2+f.id)*3; lineDash(x,y+6,f.at.x,f.at.y,[1,3],'rgba(255,255,255,.5)'); }
+    ctx.save(); ctx.translate(x,y); ctx.rotate(Math.PI/4); ctx.fillStyle=WHITE; ctx.fillRect(-5,-5,10,10); ctx.restore();
+    if(!f.carried) text('F'+(f.id+1)+' · '+(f.id?'0x2b':'0x1a'),x+12,y+4,{size:9,col:WHITE,sp:1});
+  });
+}
+function drawAV(){
+  G.av.forEach((a,i)=>{ const q=avPos(a), x=q.x, y=q.y;
+    // where it goes next
+    if(a.hunter && !a.awake){ ctx.strokeStyle='rgba(255,59,71,.45)'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.ellipse(x,y,11,7,0,0,7); ctx.stroke(); text('HUNTER · DORMANT',x+18,y-12,{size:9,col:'rgba(255,59,71,.6)',sp:1}); return; }
+    if(!a.hunter){ const nk=a.path[(a.idx+1)%a.path.length].split(',').map(Number), nn=node(...nk);
+    lineDash(x,y,nn.x,nn.y,[3,4],'rgba(255,59,71,.55)',1.2); }
+    else { const p=plPos(); lineDash(x,y,p.x,p.y,[1,7],'rgba(255,59,71,.35)',1); }
+    for(let r=0;r<3;r++){ const ph=((G.t*1.2+r/3)%1); ctx.save(); ctx.setLineDash([3,4]); ctx.strokeStyle=`rgba(255,59,71,${.6*(1-ph)})`; ctx.lineWidth=1.2; ctx.beginPath(); ctx.ellipse(x,y,14+ph*44,8+ph*24,0,0,7); ctx.stroke(); ctx.restore(); }
+    ctx.fillStyle=RED; ctx.shadowColor=RED; ctx.shadowBlur=14; ctx.beginPath(); ctx.ellipse(x,y,11,7,0,0,7); ctx.fill(); ctx.shadowBlur=0;
+    // warning triangle above, dashed drop
+    const ty=y-74; lineDash(x,ty+8,x,y-10,[3,4],'rgba(255,59,71,.7)');
+    ctx.strokeStyle=RED; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x,ty-16); ctx.lineTo(x+14,ty+8); ctx.lineTo(x-14,ty+8); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle=RED; ctx.fillRect(x-1,ty-7,2,8); ctx.fillRect(x-1,ty+3,2,2);
+    text(a.hunter?'HUNTER':'AV-0'+(i+1),x+20,ty+6,{size:9,col:RED,sp:1});
+  });
+}
+function drawPlayer(){
+  const p=plPos(), x=p.x, y=p.y, blink=G.pl.inv>0 && Math.floor(G.t*10)%2;
+  if(blink) return;
+  ctx.fillStyle=WHITE; ctx.shadowColor='#fff'; ctx.shadowBlur=18; ctx.beginPath(); ctx.ellipse(x,y,12,7.5,0,0,7); ctx.fill(); ctx.shadowBlur=0;
+  // target brackets
+  const s=26, L=9; ctx.strokeStyle=WHITE; ctx.lineWidth=2; ctx.beginPath();
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ const cx=x+sx*s, cy=y+sy*s*.75; ctx.moveTo(cx,cy-sy*L); ctx.lineTo(cx,cy); ctx.lineTo(cx-sx*L,cy); }); ctx.stroke();
+  text('SEED',x+32,y-14,{size:9,col:WHITE,sp:2});
+}
+function drawSeqCallout(){
+  const s=G.seq; if(!s) return;
+  const a=s.e.a, b=s.e.b, mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+  const bw=360, bh=176, bx=clamp(mx-bw/2+40,320,1060-bw), by=clamp(my-bh-110,200,H-bh-80);
+  ctx.strokeStyle=WHITE; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(mx,my-14); ctx.lineTo(clamp(mx,bx+20,bx+bw-20),by+bh); ctx.stroke();
+  // focus brackets on the gap
+  const L=10, r=18; ctx.beginPath(); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ const cx=mx+sx*r, cy=my+sy*r*.8; ctx.moveTo(cx,cy-sy*L); ctx.lineTo(cx,cy); ctx.lineTo(cx-sx*L,cy); }); ctx.stroke();
+  const sh = s.err>0 ? Math.sin(G.t*90)*4*s.err/.35 : 0;
+  ctx.save(); ctx.translate(sh,0);
+  ctx.fillStyle='rgba(0,0,0,.92)'; ctx.fillRect(bx,by,bw,bh); ctx.strokeStyle= s.err>0?RED:WHITE; ctx.lineWidth=1.4; ctx.strokeRect(bx+.5,by+.5,bw,bh);
+  // header
+  ctx.strokeStyle=WHITE; ctx.lineWidth=1.2; const ix=bx+18, iy=by+20; ctx.beginPath(); ctx.moveTo(ix,iy-7); ctx.lineTo(ix+7,iy-3); ctx.lineTo(ix+7,iy+5); ctx.lineTo(ix,iy+9); ctx.lineTo(ix-7,iy+5); ctx.lineTo(ix-7,iy-3); ctx.closePath(); ctx.moveTo(ix,iy+1); ctx.lineTo(ix,iy+9); ctx.moveTo(ix-7,iy-3); ctx.lineTo(ix,iy+1); ctx.lineTo(ix+7,iy-3); ctx.stroke();
+  text('SEQUENCE NODE',bx+36,by+26,{size:14,font:SANS,col:WHITE,sp:1.5,weight:500});
+  text('N-'+(17+EDGES.indexOf(s.e)%9),bx+bw-16,by+26,{size:13,font:SANS,col:WHITE,align:'right',sp:1});
+  hr(bx,bx+bw,by+40,'rgba(255,255,255,.5)');
+  // histogram — the signal of the gap
+  const hx=bx+22, hw=bw-44, hy=by+92; ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(hx,hy-40); ctx.lineTo(hx,hy); ctx.moveTo(hx+hw,hy-40); ctx.lineTo(hx+hw,hy); ctx.stroke();
+  for(let i=0;i<30;i++){ const v=.25+.75*Math.abs(Math.sin(i*.55+G.t*2.2)*Math.cos(i*.21)); const done=i/30 < s.idx/s.e.seq.length; ctx.fillStyle= done?WHITE:'rgba(255,255,255,.45)'; ctx.fillRect(hx+8+i*((hw-16)/30), hy-v*34, 4, v*34); }
+  // the arrows to type
+  const n=s.e.seq.length, kw=46, gap=10, kx=bx+(bw-(n*kw+(n-1)*gap))/2, ky=by+108; s.btns=[];
+  s.e.seq.forEach((d,i)=>{ const x=kx+i*(kw+gap), done=i<s.idx, cur=i===s.idx;
+    ctx.fillStyle= done?WHITE:'#000'; ctx.fillRect(x,ky,kw,kw); ctx.strokeStyle= cur?WHITE:'rgba(255,255,255,.55)'; ctx.lineWidth=cur?2:1.2; ctx.strokeRect(x+.5,ky+.5,kw,kw);
+    text(ARW[d],x+kw/2,ky+kw/2+8,{size:24,font:SANS,col:done?'#000':WHITE,align:'center',sp:0,weight:500});
+    s.btns.push({x,y:ky,w:kw,h:kw,d:d}); });
+  text(s.err>0?'WRONG KEY · SEQUENCE RESET':'TYPE THE SEQUENCE · ESC TO STEP BACK',bx+bw/2,by+bh+18,{size:9,col:s.err>0?RED:DIM,align:'center'});
+  ctx.restore();
+}
+
+/* ---------------- HUD panels ---------------- */
+function panelSignal(x,y,w,h){
+  text('SIGNAL',x,y-12,{size:11,col:WHITE,sp:2.5});
+  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1; ctx.strokeRect(x+.5,y+.5,w,h);
+  for(let i=1;i<12;i++){ ctx.beginPath(); ctx.moveTo(x+i*w/12+.5,y); ctx.lineTo(x+i*w/12+.5,y+h); ctx.stroke(); }
+  for(let i=1;i<4;i++){ ctx.beginPath(); ctx.moveTo(x,y+i*h/4+.5); ctx.lineTo(x+w,y+i*h/4+.5); ctx.stroke(); }
+  const th=threat(), f=2.2+th*5, amp=h*(.22+.2*th);
+  ctx.strokeStyle= th>.6?RED:WHITE; ctx.lineWidth=1.8; ctx.beginPath();
+  for(let i=0;i<=w-20;i++){ const yy=y+h/2+Math.sin(i/(w-20)*Math.PI*2*f/2+G.t*3)*amp*(1+(th>.6?.3*Math.sin(i*.9+G.t*40):0)); i?ctx.lineTo(x+14+i,yy):ctx.moveTo(x+14,yy); } ctx.stroke();
+  ctx.fillStyle=WHITE; ctx.beginPath(); ctx.arc(x+14,y+h/2+Math.sin(G.t*3)*amp,4,0,7); ctx.fill();
+}
+function panelField(x,y,w,h){
+  text('FIELD MAP',x,y-12,{size:11,col:WHITE,sp:2.5});
+  const cols=16, rows=10, p=plPos(), avs=G.av.map(avPos);
+  const bx0=P(0,6).x-20, bx1=P(7,0).x+20, by0=P(0,0).y-20, by1=P(7,6).y+20;
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    const wx=lerp(bx0,bx1,c/(cols-1)), wy=lerp(by0,by1,r/(rows-1)); let s=1.2, col='rgba(255,255,255,.7)';
+    const dp=Math.hypot(wx-p.x,(wy-p.y)*1.6); s+=Math.max(0,4.2-dp/38);
+    G.frags.forEach(f=>{ if(!f.done && !f.carried){ const d=Math.hypot(wx-f.at.x,(wy-f.at.y)*1.6); if(d<34) s=Math.max(s,3+Math.sin(G.t*4)); } });
+    avs.forEach(q=>{ const d=Math.hypot(wx-q.x,(wy-q.y)*1.6); if(d<60 && Math.floor(G.t*6)%2){ s=Math.max(s,3.6); col=RED; } });
+    ctx.fillStyle=col; ctx.fillRect(x+c*(w/(cols-1))-s/2, y+r*(h/(rows-1))-s/2, s, s);
+  }
+}
+function panelTopo(x,y,w,h){
+  text('TOPOGRAPHY',x,y-12,{size:11,col:WHITE,sp:2.5});
+  const N=13, avs=G.av.map(avPos), bx0=P(0,6).x, bx1=P(7,0).x, by0=P(0,0).y, by1=P(7,6).y;
+  const ht=(u,v)=>{ let z=.04*Math.sin(u*6+G.t)*Math.cos(v*5); avs.forEach(q=>{ const qu=(q.x-bx0)/(bx1-bx0), qv=(q.y-by0)/(by1-by0); z+=Math.exp(-((u-qu)**2+(v-qv)**2)/.018)*.9; }); return z; };
+  const pr=(u,v)=>({x:x+w/2+(u-v)*w*.5, y:y+h*.42+(u+v)*h*.28-ht(u,v)*h*.55});
+  ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=.9;
+  for(let a=0;a<N;a++){ ctx.beginPath(); for(let b=0;b<N;b++){ const q=pr(a/(N-1),b/(N-1)); b?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y); } ctx.stroke();
+    ctx.beginPath(); for(let b=0;b<N;b++){ const q=pr(b/(N-1),a/(N-1)); b?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y); } ctx.stroke(); }
+}
+function panelStats(x,y,w){
+  const built=EDGES.filter(e=>e.type==='gap'&&e.built).length, gaps=EDGES.filter(e=>e.type==='gap').length;
+  const rows=[['LAYER',`0${G.pl.n.l+1} / 02`],['BRIDGES',`${built}/${gaps}`],['THREATS',String(G.av.filter(a=>!a.hunter||a.awake).length).padStart(2,'0')],['OBJECTIVE',`${G.delivered}/2`]];
+  hr(x,x+w,y-14,'rgba(255,255,255,.35)');
+  rows.forEach(([k,v],i)=>{ const yy=y+i*31+8; text(k,x+14,yy,{size:11,col:WHITE,sp:2.5}); text(v,x+w-14,yy,{size:13,col:WHITE,align:'right',sp:1}); hr(x,x+w,yy+12,'rgba(255,255,255,.3)'); });
+}
+function panelRight(){
+  const x=1088, carried=G.frags.filter(f=>f.carried).length;
+  text('NODE ACCESS',1312,40,{size:12,col:WHITE,sp:2});
+  text(`${String(G.delivered+carried).padStart(2,'0')} / 02`,1562,40,{size:16,col:WHITE,align:'right',sp:2});
+  text('EXTRACTION',x,82,{size:11,col:WHITE,sp:2}); text('PROGRESS',x,98,{size:11,col:WHITE,sp:2});
+  const prog=clamp((G.delivered*2+carried)/4,0,1), segs=20, sx=x+124, sw=280;
+  for(let i=0;i<segs;i++){ const on=i/segs<prog; ctx.fillStyle= on?WHITE: `rgba(255,255,255,${.12+.1*(i%2)})`; ctx.fillRect(sx+i*(sw/segs), 74, sw/segs-4, 26); }
+  text(Math.round(prog*100)+'%',1562,98,{size:20,font:SANS,col:WHITE,align:'right',sp:1});
+  hr(x,1570,118,'rgba(255,255,255,.4)');
+  text('TIME REMAINING',x,150,{size:11,col:WHITE,sp:2});
+  const tt=Math.max(0,G.time), mm=Math.floor(tt/60), ss=Math.floor(tt%60);
+  text(`${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`,1562,152,{size:24,font:MONO,col:tt<30&&Math.floor(G.t*2)%2?RED:WHITE,align:'right',sp:2});
+  // trace — the game's own threat
+  text('TRACE',x,196,{size:11,col:WHITE,sp:2});
+  ctx.strokeStyle='rgba(255,255,255,.4)'; ctx.strokeRect(sx+.5,184.5,sw,12); ctx.fillStyle= G.trace>70?RED:WHITE; ctx.fillRect(sx+2,186,(sw-4)*G.trace/100,9);
+  text(G.trace.toFixed(0)+'%',1562,196,{size:13,col:G.trace>70?RED:WHITE,align:'right',sp:1});
+  // sphere + stability
+  const cx=1500, cy=330, r=68, ph=G.t*.9;
+  ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.stroke();
+  ctx.save(); ctx.setLineDash([3,4]); ctx.beginPath(); ctx.ellipse(cx,cy,r,r*.22,0,0,7); ctx.stroke(); ctx.restore();
+  for(let m=0;m<3;m++){ const a=ph+m*Math.PI/3, ew=Math.abs(Math.cos(a))*r; ctx.strokeStyle= m===0?WHITE:'rgba(255,255,255,.3)'; ctx.lineWidth=m===0?2:1; ctx.beginPath(); ctx.ellipse(cx+Math.sin(a)*0,cy,Math.max(.5,ew),r,0,0,7); ctx.stroke(); }
+  ctx.fillStyle=WHITE; ctx.beginPath(); ctx.arc(cx+Math.sin(ph)*r*.0,cy-8,4,0,7); ctx.fill();
+  hr(1415,1580,428,'rgba(255,255,255,.4)');
+  text('STABILITY',1420,452,{size:10,col:WHITE,sp:2}); text((1-G.trace/100*.9).toFixed(3),1576,452,{size:13,col:WHITE,align:'right',sp:1});
+  hr(1415,1580,466,'rgba(255,255,255,.4)');
+  // input legend
+  const lx=1500, ly=560; text('INPUT',1420,ly-60,{size:10,col:WHITE,sp:2});
+  [['up',28,-16],['right',28,16],['down',-28,16],['left',-28,-16]].forEach(([d,ox,oy])=>{ ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.strokeRect(lx+ox-13,ly+oy-13,26,26); text(ARW[d],lx+ox,ly+oy+6,{size:15,font:SANS,col:WHITE,align:'center',sp:0}); });
+  text('arrows / WASD · iso',1420,ly+50,{size:9,col:DIM,sp:1});
+  text('SPACE · shift layer on ◎',1420,ly+66,{size:9,col:DIM,sp:1});
+  text('R · restart',1420,ly+82,{size:9,col:DIM,sp:1});
+}
+function bitstream(x,y){
+  // a strip of dots and bars, like a readout being decoded
+  const k=Math.floor(G.t*4); for(let i=0;i<22;i++){ const v=(Math.sin((i+1)*12.9898+k*78.233)*43758.5453)%1; const xx=x+i*9;
+    if(Math.abs(v)<.45){ ctx.fillStyle=WHITE; ctx.fillRect(xx,y-6,2,12); } else { ctx.fillStyle=WHITE; ctx.beginPath(); ctx.arc(xx+1,y,2.2,0,7); ctx.fill(); } }
+}
+function drawHUD(){
+  text('SEED  /  BIND MODULE',58,40,{size:15,col:WHITE,sp:3});
+  hr(372,1290,35,'rgba(255,255,255,.4)');
+  text('CORE BINDING',56,118,{size:60,font:SANS,col:WHITE,sp:1,weight:500});
+  text('COLLECT  /  BRIDGE  /  BIND',60,160,{size:14,col:WHITE,sp:5});
+  bitstream(62,186);
+  hr(42,290,218,'rgba(255,255,255,.4)');
+  panelSignal(58,262,232,86);
+  hr(42,290,378,'rgba(255,255,255,.4)');
+  panelField(64,428,216,112);
+  hr(42,290,576,'rgba(255,255,255,.4)');
+  panelTopo(48,620,240,120);
+  panelStats(42,790,248);
+  panelRight();
+  // log
+  G.log.forEach((l,i)=>{ const a=clamp(1-(G.t-l.t)/9,.25,1); text('› '+l.s,1250,780+i*17,{size:10,col:`rgba(255,255,255,${a})`,sp:.5}); });
+}
+
+/* ---------------- screens ---------------- */
+function overlay(){
+  if(G.mode==='intro'){
+    ctx.fillStyle='rgba(0,0,0,.8)'; ctx.fillRect(0,0,W,H);
+    const bx=450, by=220, bw=700, bh=450; ctx.strokeStyle=WHITE; ctx.lineWidth=1.4; ctx.strokeRect(bx+.5,by+.5,bw,bh);
+    text('core/  ·  LOCKED  2:1',bx+32,by+48,{size:12,col:DIM,sp:3});
+    text('BIND TWO INTO ONE',bx+32,by+98,{size:40,font:SANS,col:WHITE,sp:1,weight:500});
+    const L=['move node to node with the arrows or WASD (or click a neighbour).','pick up both fragments  ◆  and carry them into the core cube.','a dotted link is a gap: step into it and type its sequence.','◎ transfer nodes: SPACE drops you to layer 02, under the field.','two antivirus walk fixed routes. the HUNTER wakes when you take','a fragment — and follows you over every bridge you build.','caught: +22% trace, you drop what you carry. 100% trace = formatted.'];
+    L.forEach((s,i)=>text(s,bx+34,by+150+i*26,{size:13,col:'rgba(255,255,255,.8)',sp:.4}));
+    text('PRESS ENTER',bx+bw/2,by+bh-36,{size:14,col:Math.floor(G.t*2)%2?WHITE:DIM,align:'center',sp:5});
+  }
+  if(G.mode==='lost'){
+    ctx.fillStyle='rgba(0,0,0,.82)'; ctx.fillRect(0,0,W,H);
+    text(G.trace>=100?'TRACED':'TIME OUT',W/2,H/2-30,{size:64,font:SANS,col:RED,align:'center',sp:4,weight:500});
+    text('the binding failed. this life is formatted.',W/2,H/2+14,{size:14,col:WHITE,align:'center',sp:1});
+    text('ENTER · TRY AGAIN',W/2,H/2+70,{size:13,col:Math.floor(G.t*2)%2?WHITE:DIM,align:'center',sp:5});
+  }
+  if(G.mode==='won'){
+    // everything converges into one point — two became one
+    const k=Math.min(1,G.winT/1.2); ctx.fillStyle=`rgba(0,0,0,${.85*k})`; ctx.fillRect(0,0,W,H);
+    const cx=W/2, cy=H/2-40, pts=[[-260,120],[-120,-150],[60,-190],[230,-60],[300,90],[-30,200]];
+    pts.forEach(([dx,dy],i)=>{ const kk=ease(clamp(G.winT*1.1-i*.08,0,1)); const x=cx+dx*kk, y=cy+dy*kk;
+      ctx.strokeStyle=`rgba(255,255,255,${.6*kk})`; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(x,y); ctx.stroke();
+      ctx.strokeStyle=WHITE; ctx.beginPath(); ctx.arc(x,y,12,0,7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-5,y-5); ctx.lineTo(x+5,y+5); ctx.moveTo(x+5,y-5); ctx.lineTo(x-5,y+5); ctx.stroke(); });
+    ctx.fillStyle=WHITE; ctx.beginPath(); ctx.arc(cx,cy,9,0,7); ctx.fill();
+    if(G.winT>1){ text('BOUND  ·  2:1',cx,cy+270,{size:18,col:WHITE,align:'center',sp:6});
+      text('every problem in here had one thing in common. you.',cx,cy+300,{size:12,col:DIM,align:'center',sp:1.5});
+      text(`time ${Math.floor((166-G.time)/60)}:${String(Math.floor((166-G.time)%60)).padStart(2,'0')}  ·  trace ${G.trace.toFixed(0)}%  ·  caught ${G.caughtN}  ·  steps ${G.steps}`,cx,cy+330,{size:10,col:DIM,align:'center',sp:2});
+      text('ENTER · AGAIN',cx,cy+372,{size:12,col:Math.floor(G.t*2)%2?WHITE:DIM,align:'center',sp:5}); }
+  }
+}
+
+/* ---------------- loop ---------------- */
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now; update(dt);
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#000'; ctx.fillRect(0,0,cv.width,cv.height);
+  const sh=G.shake>0?(Math.random()-.5)*14*G.shake:0;
+  ctx.setTransform(SC,0,0,SC,OXs+sh*SC,OYs);
+  drawFloor(); drawLattice(); drawCube(); drawFrags(); drawAV(); drawPlayer(); drawSeqCallout();
+  ctx.setTransform(SC,0,0,SC,OXs,OYs);
+  drawHUD();
+  if(G.flash>0){ ctx.fillStyle=`rgba(255,59,71,${G.flash*.28})`; ctx.fillRect(0,0,W,H); }
+  // grain + scanlines
+  ctx.fillStyle='rgba(255,255,255,.018)'; for(let i=0;i<70;i++) ctx.fillRect(Math.random()*W,Math.random()*H,1,1);
+  overlay();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__G=()=>G;
+</script>
+</body>
+</html>

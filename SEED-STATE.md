@@ -306,3 +306,11 @@ Decisions (Yair accepted all):
 - Damage report from this take: 1 bruising · left eye, swollen · 2 cut · left cheekbone, fresh · 3 scrape · forehead, faint (photo from 22.5s). Verdict lines 3–4 updated ("i only heard the rest", "black eye, cut cheek").
 - Voice: same distortion chain on the clip's own audio; speech windows found from loudness (no transcription available) — words assumed to be the same five lines.
 - v11 (three takes) kept as camera-file-v11.html.
+
+## BIND minigame — standalone prototype (2 Dec, NOT in the game yet)
+- bind-minigame.html: replaces the "bind 2 small files to 1 folder" lock with a playable hack (Dispatch-style + Yair's "NETWORK STUDY" reference). ChatGPT's version kept in ref/bind/ for comparison.
+- Play: iso node lattice in 3 islands joined only by GAPS. Step into a gap → SEQUENCE NODE callout (histogram + arrows), type 4–6 arrows while enemies keep moving; wrong key = +5% trace, resets. Collect 2 fragments, carry them into the CORE cube (2:1) → "BOUND".
+- Layer 02 (from ChatGPT's idea): ◎ transfer nodes (SPACE) drop you into a corridor in the bit floor; fragment 1 lives down there; antivirus can't follow.
+- Threats: 2 antivirus on fixed patrols (dashed next-step line, rings, warning triangle) + a HUNTER that wakes when you take a fragment (or after 45s), moves at half speed and chases by shortest path over every bridge you have built. Caught = +22% trace, drop what you carry, back to entry. Trace 100% or timer (2:46) = formatted.
+- HUD is live, not decoration: SIGNAL wave spikes red near threats, FIELD MAP is a dot minimap (you, fragments, blinking antivirus), TOPOGRAPHY peaks where the antivirus are, stats (layer, bridges, threats, objective), extraction %, time, trace bar, rotating sphere + stability, input legend, log. Floor bits light up where you've walked.
+- Win screen: lines converge into one point — "BOUND · 2:1 / every problem in here had one thing in common. you."
