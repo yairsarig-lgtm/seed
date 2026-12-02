@@ -314,3 +314,9 @@ Decisions (Yair accepted all):
 - Threats: 2 antivirus on fixed patrols (dashed next-step line, rings, warning triangle) + a HUNTER that wakes when you take a fragment (or after 45s), moves at half speed and chases by shortest path over every bridge you have built. Caught = +22% trace, drop what you carry, back to entry. Trace 100% or timer (2:46) = formatted.
 - HUD is live, not decoration: SIGNAL wave spikes red near threats, FIELD MAP is a dot minimap (you, fragments, blinking antivirus), TOPOGRAPHY peaks where the antivirus are, stats (layer, bridges, threats, objective), extraction %, time, trace bar, rotating sphere + stability, input legend, log. Floor bits light up where you've walked.
 - Win screen: lines converge into one point — "BOUND · 2:1 / every problem in here had one thing in common. you."
+- 4-level version (2 Dec): bind-levels.html — levels are data (LEVELS array: grid size, islands, holes, cuts, gaps+lengths, fragments, start/exit, antivirus routes, hunter, deep corridor + portals, time, briefing lines).
+  01 FIRST BIND (tutorial): 5×4, one gap (3 keys), no enemies, no trace drift, 5:00, live tips that follow what you're doing.
+  02 PATROL: 6×5, two gaps (4), one antivirus, 3:20.
+  03 UNDERNEATH: 7×6, three islands, four gaps (4–5), layer 02 corridor with a fragment, two antivirus, 3:10.
+  04 CORE BINDING: the original level (bind-minigame.html, kept standalone as "final level").
+  Win → ENTER goes to the next level's briefing; 1–4 picks a level on any menu; finished levels are ticked (saved in the browser). Every level checked solvable (fragments + core reachable, antivirus routes on real links); tutorial bot-played to the end.
