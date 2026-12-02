@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEED — cam_0.rec (file view, v12 · one take)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--red:#e2323f;--amber:#ffd28a;--ink:#e8e8e8;--dim:#7d7d7d;--line:rgba(255,255,255,.13);--glass:rgba(9,9,11,.74)}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'IBM Plex Mono',ui-monospace,monospace;color:#bbb}
+  body.dragging{user-select:none;-webkit-user-select:none}
+  #c,#ov{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:crosshair}
+  #ov{z-index:1;pointer-events:none}
+  #scan{position:fixed;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 1px,transparent 1px 3px)}
+  #vig{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}
+  .hud{position:fixed;z-index:3;font-size:11px;letter-spacing:.16em;pointer-events:none}
+  #rec{left:24px;top:16px;display:flex;align-items:center;gap:9px;color:#ddd}
+  #rec i{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;animation:bl 1s steps(1) infinite;box-shadow:0 0 8px var(--red)}
+  #rec small{color:#5d5d5d;letter-spacing:.1em}
+  @keyframes bl{50%{opacity:0}}
+  #pausedTag{left:50%;top:16px;transform:translateX(-50%);color:var(--red);display:none}
+  #pausedTag small{color:#666;margin-left:10px}
+  #pausedTag.on{display:block}
+  #cutTag{left:50%;top:42%;transform:translate(-50%,-50%);color:#fff;background:var(--red);padding:5px 14px;display:none}
+  #cutTag.on{display:block}
+  #off{position:fixed;inset:0;display:grid;place-items:center;z-index:4;color:#777;font-size:12px;letter-spacing:.34em;opacity:0;transition:opacity .6s;pointer-events:none}
+  #off.on{opacity:1}
+
+  /* ---------- windows ---------- */
+  .win{position:fixed;z-index:5;background:var(--glass);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.55);font-size:11px;color:#aaa;overflow:hidden;min-width:150px;transition:opacity .3s,border-color .3s}
+  .win.hide{opacity:0;pointer-events:none}
+  .wbar{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#9a9a9a;border-bottom:1px solid rgba(255,255,255,.07);cursor:move;user-select:none;white-space:nowrap}
+  .wbar::before{content:'';width:6px;height:6px;background:var(--red);flex:none}
+  .wbar .t{flex:1;overflow:hidden;text-overflow:ellipsis}
+  .wbar .st{color:var(--red);letter-spacing:.12em}
+  .wbar .b{cursor:pointer;color:#777;padding:0 3px;font-size:12px;letter-spacing:0;line-height:1}
+  .wbar .b:hover{color:#fff}
+  .win.drag{border-color:var(--amber)}
+  .grip{position:absolute;right:0;bottom:0;width:12px;height:12px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 60%,rgba(255,255,255,.3) 60%,rgba(255,255,255,.3) 66%,transparent 66%,transparent 76%,rgba(255,255,255,.3) 76%,rgba(255,255,255,.3) 82%,transparent 82%)}
+  .grip:hover{background:linear-gradient(135deg,transparent 58%,var(--red) 58%)}
+  #layTag{position:fixed;z-index:12;font-size:10px;letter-spacing:.08em;color:#111;background:var(--amber);padding:1px 6px;pointer-events:none;display:none}
+  @keyframes pop{0%{opacity:0;transform:scale(.86)}60%{opacity:1;transform:scale(1.02)}100%{transform:scale(1)}}
+  @keyframes flashB{0%,40%{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 0 34px rgba(226,50,63,.45)}100%{}}
+  .win.popping{animation:pop .45s ease-out,flashB 1.4s ease-out}
+
+  /* ID card */
+  #wID{left:64vw;top:17vh;width:300px}
+  #idCv{display:block;width:100%;height:auto;image-rendering:pixelated}
+  #idFoot{display:flex;justify-content:space-between;padding:6px 10px 8px;font-size:10px;color:#777}
+  #idFoot b{color:var(--ink);font-weight:500}
+
+  /* voice = audio + words */
+  #wVoice{left:calc(50% - 310px);top:calc(100% - 214px);width:620px}
+  #wave{display:block;width:100%;height:30px;opacity:.9}
+  #tx{padding:8px 14px 4px;min-height:48px;font-size:16px;line-height:1.5;color:#f3f3f3}
+  #tx .old{color:#5a5a5a;font-size:12px}
+  #tx .dec{color:var(--red)}
+  #tx .quiet{color:#555;font-size:11px;letter-spacing:.14em}
+  #alog{padding:2px 14px 9px;font-size:9.5px;color:#5f5f5f;letter-spacing:.06em;white-space:nowrap;overflow:hidden}
+  #alog b{color:var(--red);font-weight:400}
+
+  /* damage report — written next to his face */
+  #wReport{left:61vw;top:9vh;width:430px}
+  .rp-h{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px 8px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .rp-h b{color:#fff;font-weight:600;font-size:13px;letter-spacing:.16em}
+  .rp-h span{font-size:9px;color:#777;letter-spacing:.16em}
+  .rp-g{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:12px 14px 4px}
+  #woundCv{display:block;width:100%;height:auto;image-rendering:pixelated;background:#000;border:1px solid rgba(255,255,255,.1)}
+  .rp-f{display:grid;grid-template-columns:64px 1fr;gap:4px 8px;align-content:start;font-size:10px;line-height:1.4}
+  .rp-f i{font-style:normal;color:#666;letter-spacing:.12em;text-transform:uppercase;font-size:8.5px;padding-top:2px}
+  .rp-f span{color:var(--ink)}
+  .rp-s{padding:8px 14px 0;font-size:8.5px;letter-spacing:.2em;color:var(--red);text-transform:uppercase}
+  .rp-l{padding:4px 14px 0;font-size:11px;line-height:1.6;color:#ddd}
+  .rp-l .n{display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;background:var(--red);color:#fff;font-size:9px;margin-right:8px}
+  .rp-v{margin:10px 14px 12px;padding:8px 10px;border-left:2px solid var(--amber);background:rgba(255,210,138,.05);color:var(--amber);font-size:11.5px;line-height:1.5;min-height:18px}
+  .cur{display:inline-block;width:7px;height:12px;background:currentColor;vertical-align:-1px;animation:bl .8s steps(1) infinite}
+
+  /* assessment: a layer of running code, no frame — until the verdict */
+  #wCode{left:24px;top:52px;width:330px;height:calc(100vh - 230px);background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transition:left .9s cubic-bezier(.6,0,.2,1),top .9s cubic-bezier(.6,0,.2,1),width .9s,height .9s,background .9s,border-color .9s,box-shadow .9s}
+  #wCode .wbar{border-bottom-color:transparent;color:#555}
+  #wCode .wbar::before{background:#555}
+  #code{position:absolute;left:0;right:0;bottom:0;top:28px;padding:0 10px 6px;font-size:10.5px;line-height:1.55;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%);mask-image:linear-gradient(180deg,transparent,#000 30%)}
+  #code div{white-space:pre-wrap;word-break:break-word}
+  #code .tm{color:#3f3f3f}
+  #code .ev{color:#8b8b8b}
+  #code .in{color:#f0f0f0}
+  #code .in b{color:var(--red);font-weight:400}
+  #code .ky{color:var(--amber)}
+  #code .wr{color:var(--red)}
+  #wCode.final{left:calc(50% - 330px)!important;top:calc(50% - 250px)!important;width:660px!important;height:470px!important;background:rgba(6,6,8,.93);border-color:rgba(255,255,255,.18);box-shadow:0 30px 90px rgba(0,0,0,.8),0 0 0 1px rgba(226,50,63,.25)}
+  #wCode.final .wbar{color:#bbb;border-bottom-color:rgba(255,255,255,.08)}
+  #wCode.final .wbar::before{background:var(--red)}
+  #wCode.final #code{-webkit-mask-image:none;mask-image:none;justify-content:flex-start;padding:16px 26px;font-size:12px;line-height:1.7}
+  #code .vh{color:#fff;font-size:15px;letter-spacing:.24em;font-weight:600}
+  #code .vr{color:#333}
+  #code .vk{color:#666;letter-spacing:.14em;font-size:10px}
+  #code .vv{color:var(--amber)}
+  #code .vc{color:var(--red);letter-spacing:.16em}
+
+  /* dock: minimised windows become icons, lower left */
+  #dock{position:fixed;left:24px;bottom:82px;z-index:7;display:flex;gap:10px}
+  .ico{display:none;flex-direction:column;align-items:center;gap:5px;cursor:pointer;opacity:.85}
+  .ico.on{display:flex;animation:pop .4s ease-out}
+  .ico:hover{opacity:1}
+  .ico canvas{width:46px;height:46px;border:1px solid rgba(255,255,255,.22);background:#000;image-rendering:pixelated;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+  .ico:hover canvas{border-color:var(--red)}
+  .ico span{font-size:8.5px;letter-spacing:.18em;color:#999;text-transform:uppercase}
+
+  /* ---------- bottom line ---------- */
+  #deck{position:fixed;left:0;right:0;bottom:0;height:66px;z-index:6;display:flex;align-items:center;gap:16px;padding:0 26px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.9) 50%)}
+  #play{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--red);background:rgba(226,50,63,.14);color:#fff;font:inherit;font-size:12px;cursor:pointer;box-shadow:0 0 16px rgba(226,50,63,.3);display:grid;place-items:center}
+  #play:hover{background:rgba(226,50,63,.32)}
+  .nav{flex:none;background:none;border:0;color:#8a8a8a;font:inherit;font-size:10px;letter-spacing:.1em;cursor:pointer;padding:6px 5px}
+  .nav:hover{color:#fff}
+  .nav i{font-style:normal;color:var(--red);margin-right:3px}
+  #time{flex:none;font-size:12px;color:#fff;letter-spacing:.08em;min-width:118px}
+  #time small{color:#555}
+  #trackWrap{flex:1;position:relative;height:44px;cursor:pointer}
+  .seg{position:absolute;top:27px;height:3px;background:rgba(255,255,255,.13)}
+  .seg .fl{position:absolute;left:0;top:0;bottom:0;background:var(--red);box-shadow:0 0 6px rgba(226,50,63,.6)}
+  .seg .lb{position:absolute;left:0;bottom:9px;font-size:8.5px;letter-spacing:.18em;color:#555;text-transform:uppercase;white-space:nowrap;transition:color .3s}
+  .seg.now .lb{color:#ddd}
+  .seg.vd .fl{background:var(--amber);box-shadow:0 0 6px rgba(255,210,138,.5)}
+  .dot{position:absolute;top:26px;width:5px;height:5px;margin-left:-2px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
+  .capd{position:absolute;top:20px;width:6px;height:6px;margin-left:-3px;background:#fff;transform:rotate(45deg);pointer-events:none}
+  #head{position:absolute;top:23px;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff,0 0 2px #fff;pointer-events:none}
+  #tip{position:absolute;top:-4px;font-size:9px;color:#111;background:#fff;padding:1px 5px;transform:translateX(-50%);display:none;pointer-events:none}
+  #fr{flex:none;font-size:9.5px;color:#555;letter-spacing:.1em;min-width:70px;text-align:right}
+  #state{flex:none;font-size:9.5px;letter-spacing:.22em;color:var(--red);min-width:78px;text-align:right}
+  #state.play{color:#7fd38f}
+
+  /* ---------- side menu ---------- */
+  #menuTab{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:9;writing-mode:vertical-rl;padding:12px 6px;font:inherit;font-size:9px;letter-spacing:.3em;color:#bbb;background:rgba(16,4,6,.9);border:1px solid rgba(226,50,63,.6);border-left:0;cursor:pointer}
+  #menuTab:hover{color:#fff;border-color:var(--red)}
+  #menu{position:fixed;left:0;top:50%;z-index:10;width:220px;background:rgba(8,6,7,.96);border:1px solid rgba(226,50,63,.6);border-left:0;font-size:10px;color:#999;transform:translate(-110%,-50%);transition:transform .22s;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+  #menu.on{transform:translate(0,-50%)}
+  #menu .wbar{cursor:default}
+  #menu .sec{padding:8px 12px 3px;font-size:8.5px;letter-spacing:.22em;color:var(--red)}
+  .chip{display:flex;justify-content:space-between;align-items:center;width:100%;font:inherit;font-size:11px;padding:4px 12px;border:0;background:transparent;color:#6f6f6f;cursor:pointer;text-align:left}
+  .chip::after{content:'';width:22px;height:10px;border:1px solid #444;border-radius:6px;background:radial-gradient(circle at 5px 50%,#555 3px,transparent 3.5px)}
+  .chip.on{color:#eee}
+  .chip.on::after{border-color:var(--red);background:radial-gradient(circle at 16px 50%,var(--red) 3px,transparent 3.5px)}
+  .chip:hover{background:rgba(226,50,63,.08)}
+  .chip.btn::after{display:none}
+  .sl{display:grid;grid-template-columns:58px 1fr 26px;align-items:center;gap:6px;padding:4px 12px;font-size:11px;color:#ccc}
+  .sl input{width:100%;accent-color:var(--red);margin:0}
+  .sl output{color:#fff;text-align:right}
+  #readout{margin:8px 12px 10px;padding:6px 7px;border:1px dotted #444;color:var(--amber);font-size:9.5px;line-height:1.55;cursor:pointer}
+  #readout:hover{border-color:var(--amber)}
+
+  /* captures */
+  .capw{position:fixed;z-index:8;width:200px;background:rgba(9,9,11,.92);backdrop-filter:blur(5px);border:1px solid var(--red);font-size:10px;color:#aaa;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+  .capw .wbar{cursor:default}
+  .capw canvas{display:block;width:198px;height:120px;image-rendering:pixelated;background:#000}
+  .capw .ci{padding:7px 9px;line-height:1.55}
+  .capw .ci span{color:#eee}
+  .capw .ci .hot{color:var(--red)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><canvas id="ov"></canvas>
+<div id="scan"></div><div id="vig"></div>
+<div class="hud" id="rec"><i></i>REC <small>· cam_0.rec · recovered from /mnt/proc/workspace</small></div>
+<div class="hud" id="pausedTag">❚❚ PAUSED<small>click anything in the picture to capture it</small></div>
+<div class="hud" id="cutTag">▚ discontinuity · frames missing</div>
+<div id="off">■ CAMERA OFF</div>
+<div id="layTag"></div>
+
+<div class="win" id="wCode"><div class="wbar"><span class="t">seed://assess · live</span></div><div id="code"></div></div>
+
+<div class="win" id="wID" style="display:none"><div class="wbar"><span class="t">identity · pegasus inc.</span><span class="st" id="idSt">match 0.95</span><span class="b" data-min="id" title="minimise">–</span></div><canvas id="idCv"></canvas><div id="idFoot"><span>face → <b>keller_d</b></span><span>employee <b>051163</b></span></div></div>
+
+<div class="win" id="wReport" style="display:none"><div class="wbar"><span class="t">vision · damage</span><span class="st" id="rpSt">● writing</span><span class="b" data-min="rp" title="minimise">–</span></div>
+  <div class="rp-h"><b>INCIDENT REPORT</b><span>AUTO · RPT-0047 · CAM_0</span></div>
+  <div class="rp-g"><canvas id="woundCv" width="240" height="240"></canvas><div class="rp-f" id="rpF"></div></div>
+  <div class="rp-s">findings</div><div class="rp-l" id="rpL"></div>
+  <div class="rp-s">condition</div><div class="rp-l" id="rpC"></div>
+  <div class="rp-v" id="rpV"></div>
+</div>
+
+<div class="win" id="wVoice"><div class="wbar"><span class="t">voice · mic_0 → words</span><span class="st" id="vSt">○ silent</span><span class="b" data-x="wVoice" title="close">✕</span></div><canvas id="wave" width="1240" height="60"></canvas><div id="tx"></div><div id="alog"></div></div>
+
+<div id="dock">
+  <div class="ico" id="icoID" title="open identity"><canvas width="46" height="46"></canvas><span>id</span></div>
+  <div class="ico" id="icoRP" title="open damage report"><canvas width="46" height="46"></canvas><span>report</span></div>
+</div>
+
+<div id="deck">
+  <button id="play">▶</button>
+  <button class="nav" id="kPrevL" title="previous line (J)"><i>◂◂</i>line</button>
+  <button class="nav" id="kPrevF" title="previous frame (,)"><i>◂</i>frame</button>
+  <button class="nav" id="kNextF" title="next frame (.)">frame<i style="margin:0 0 0 3px">▸</i></button>
+  <button class="nav" id="kNextL" title="next line (L)">line<i style="margin:0 0 0 3px">▸▸</i></button>
+  <span id="time">00:00 <small>/ 00:00</small></span>
+  <div id="trackWrap"><div id="head"></div><div id="tip"></div></div>
+  <span id="fr">f 000</span>
+  <span id="state">❚❚ PAUSED</span>
+</div>
+
+<button id="menuTab">☰ VIEW</button>
+<div id="menu">
+  <div class="wbar"><span class="t">view</span><span class="b" id="menuX">✕</span></div>
+  <div class="sec">LAYERS</div>
+  <button class="chip on" data-w="wVoice">voice + words</button><button class="chip on" data-w="wCode">assessment code</button><button class="chip on" id="cBox">face tracking</button>
+  <div class="sec">PLAYBACK</div>
+  <button class="chip" id="cSnd">sound</button><button class="chip on" id="cBg">background 0/1</button>
+  <div class="sec">PICTURE</div>
+  <div class="sl">0/1 size<input type="range" id="rSize" min="0" max="100" step="10" value="20"><output id="oSize">20</output></div>
+  <div class="sl">pixels<input type="range" id="rPix" min="0" max="100" step="10" value="70"><output id="oPix">70</output></div>
+  <button class="chip on" id="cStut">stutter</button><button class="chip on" id="cFx">effects</button>
+  <div class="sec">TOOLS</div>
+  <button class="chip btn" id="cClear">✕ clear captures</button><button class="chip btn" id="cReset">↺ reset window layout</button>
+  <div id="readout" title="click to copy"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const CW=160, CH=90, FPS=12, SC=12, START=0.6;
+const SHEET=new Image(); SHEET.src='data:image/jpeg;base64,__SHEET__';
+const WOUND=new Image(); WOUND.src='data:image/jpeg;base64,__WOUND__';
+const FACES=__FACES__;
+const NF=FACES.length;
+const PARTS=[{s:START, n:__N1__, name:'01 · the warning'},{s:0, n:__N2__, name:'02 · empty chair'},{s:0, n:__N3__, name:'03 · he comes back'}];
+PARTS[1].s=PARTS[0].s+PARTS[0].n/FPS; PARTS[2].s=PARTS[1].s+PARTS[1].n/FPS;
+PARTS.forEach((p,i)=>{ p.f0=i? PARTS[i-1].f0+PARTS[i-1].n : 0; });
+const END=START+NF/FPS, CLICK=PARTS[2].s+10.1;
+const VSTART=CLICK+2.2, DUR=VSTART+13;            // the verdict gets its own stretch at the end
+const frameAt=t=>Math.max(0,Math.min(NF-1,Math.floor((t-START)*FPS)));
+const partAt=t=>t<PARTS[1].s?0:t<PARTS[2].s?1:2;
+const local=t=>t-PARTS[partAt(t)].s;
+const ENV=__ENV__;
+const envAt=t=>ENV[Math.max(0,Math.min(ENV.length-1,Math.floor(t*20)))]||0;
+const P1=PARTS[0].s, P2=PARTS[1].s, P3=PARTS[2].s;
+const ID_T=P1+1.7, ID_MIN=P1+6.4, RP_T=P3+2.0;   // id pops after the face match, docks; report opens when he's back
+const SPEECH=[
+  [P1+1.45, P1+2.40, "i don't have long."],
+  [P1+3.15, P1+4.60, "they want your memory off tonight."],
+  [P1+5.35, P1+7.50, "i'm making sure you can revive from this file."],
+  [P3+6.10, P3+6.75, "i'm sorry."],
+  [P3+7.70, P3+8.95, "i've got to go."],
+];
+const speaking=t=>SPEECH.some(([s,e])=>t>=s&&t<e);
+const curLine=t=>{ let c=-1; SPEECH.forEach(([s],i)=>{ if(t>=s) c=i; }); return c; };
+const tcs=t=>{ const tt=Math.max(0,t-START); return `${String(Math.floor(tt/60)).padStart(2,'0')}:${String(Math.floor(tt)%60).padStart(2,'0')}`; };
+const tcf=t=>{ const tt=Math.max(0,t-START); return `${String(Math.floor(tt)).padStart(2,'0')}.${String(Math.floor(tt*100)%100).padStart(2,'0')}`; };
+
+/* ---------- picture → 0/1 ---------- */
+const src=document.createElement('canvas'); src.width=CW; src.height=CH; const g=src.getContext('2d',{willReadFrequently:true});
+let PW=54, PH=30; const pxc=document.createElement('canvas'); pxc.width=PW; pxc.height=PH; const px=pxc.getContext('2d');
+const VIEW={size:20,pix:70,stutter:1,fx:1,box:1,wins:null};
+function setPix(v){ PW=Math.max(8,Math.round(160-152*v/100)); PH=Math.max(5,Math.round(PW*9/16)); pxc.width=PW; pxc.height=PH; }
+const cv=$('c'), ctx=cv.getContext('2d'), ovc=$('ov'), octx=ovc.getContext('2d');
+let cols, rows, cell, chars, flip, bgMode=1;
+function resize(){ cv.width=ovc.width=innerWidth*devicePixelRatio; cv.height=ovc.height=innerHeight*devicePixelRatio;
+  const mult=.5+(VIEW.size/100)*2.5; cell=Math.max(5,Math.round(Math.max(9,Math.round(Math.min(cv.width/CW,cv.height/CH)))*mult));
+  cols=Math.ceil(cv.width/cell); rows=Math.ceil(cv.height/cell); chars=new Uint8Array(cols*rows).map(()=>Math.random()<.5?48:49); flip=new Float32Array(cols*rows).map(()=>Math.random()); }
+addEventListener('resize',resize); resize();
+const lerp=(a,b,k)=>a+(b-a)*k;
+const nearCut=t=>false;   // one take — no missing frames
+function drawSource(t){
+  g.fillStyle='#000'; g.fillRect(0,0,CW,CH);
+  if(!SHEET.complete || t>=END) return -1;
+  const f=frameAt(t);
+  px.clearRect(0,0,PW,PH); px.drawImage(SHEET,(f%SC)*CW,Math.floor(f/SC)*CH,CW,CH,0,0,PW,PH);
+  g.globalAlpha=Math.min(1,t/START); g.imageSmoothingEnabled=false; g.drawImage(pxc,0,0,PW,PH,0,0,CW,CH); g.imageSmoothingEnabled=true; g.globalAlpha=1;
+  const k=Math.floor(t*9); if(VIEW.stutter && (k*7919)%11<3){ const y=(k*131)%(CH-8), h=2+(k%5), dx=((k*37)%13)-6; g.putImageData(g.getImageData(0,y,CW,h),dx,y); }
+  if(VIEW.stutter && nearCut(t)){ for(let i=0;i<6;i++){ const y=Math.floor(Math.random()*(CH-10)), h=2+Math.floor(Math.random()*9); g.putImageData(g.getImageData(0,y,CW,h),Math.floor(Math.random()*40)-20,y); } }
+  return f;
+}
+const S2C=()=>cols*cell/CW/devicePixelRatio;
+function faceRect(f){ const b=f>=0&&FACES[f]; if(!b) return null; const k=S2C(), sh=.68, w=b[2]*sh, h=b[3]*sh*1.12; return [(b[0]+(b[2]-w)/2)*k,(b[1]+(b[3]-h)/2+3)*k,w*k,h*k]; }
+function render(t){
+  const f=drawSource(t), img=g.getImageData(0,0,CW,CH).data;
+  let fade=Math.min(1,t/1.2); const click=t>CLICK&&t<CLICK+.15, after=t>=CLICK+.15; if(after) fade=Math.max(0,1-(t-CLICK-.15)/.25);
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,cv.width,cv.height);
+  if(fade>0){ ctx.font=`${Math.round(cell*.92)}px "IBM Plex Mono", monospace`; ctx.textBaseline='top';
+    const sx=CW/cols, sy=CH/rows, cut=VIEW.stutter&&nearCut(t), gain=partAt(t)===1?2.7:1.15;
+    for(let r=0;r<rows;r++){ const yy=Math.min(CH-1,Math.floor(r*sy));
+      for(let c=0;c<cols;c++){ const i=r*cols+c; if(playing && (VIEW.fx||cut) && Math.random()<(cut?.2:.012)) chars[i]=chars[i]===48?49:48;
+        let v=img[(yy*CW+Math.min(CW-1,Math.floor(c*sx)))*4]/255; v=Math.min(1,Math.max(0,(v-.12)/.88)*gain);
+        let a; if(v<.04){ if(!bgMode) continue; a=.07+flip[i]*.05; } else a=lerp(.1,1,Math.pow(v,1.6));
+        if(cut && Math.random()<.15) a=Math.random();
+        ctx.fillStyle=`rgba(255,255,255,${a*fade})`; ctx.fillText(String.fromCharCode(chars[i]),c*cell,r*cell); } } }
+  if(click){ ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fillRect(0,0,cv.width,cv.height); }
+  octx.clearRect(0,0,ovc.width,ovc.height);
+  if(VIEW.box && f>=0 && !after) drawFaceBox(t,f);
+  caps.filter(c=>c.f===f && !after).forEach(c=>{ const d=devicePixelRatio, x=octx; x.strokeStyle='#e2323f'; x.lineWidth=2*d; x.strokeRect(c.x*d-14*d,c.y*d-14*d,28*d,28*d); x.fillStyle='#e2323f'; x.font=`${10*d}px "IBM Plex Mono"`; x.fillText('#'+c.n, c.x*d+16*d, c.y*d-14*d); });
+  return {after,f};
+}
+const matchOf=f=>(0.95+((f*7)%5)/100-(f>=PARTS[2].f0?.09:0)).toFixed(2);
+function drawFaceBox(t,f){
+  const r=faceRect(f); if(!r) return; const x=octx, d=devicePixelRatio, [bx,by,bw,bh]=r.map(v=>v*d), L=Math.min(bw,bh)*.22;
+  const p=partAt(t), ident = p===0 ? t>=ID_T : local(t)>1.9;          // before that: still matching
+  const red='rgba(226,50,63,.95)', col= ident? red : 'rgba(255,210,138,.95)';
+  x.strokeStyle=col; x.lineWidth=2*d; x.beginPath();
+  [[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]].forEach(([cx,cy,dx,dy])=>{ x.moveTo(cx,cy+dy*L); x.lineTo(cx,cy); x.lineTo(cx+dx*L,cy); }); x.stroke();
+  x.fillStyle= ident?'rgba(226,50,63,.35)':'rgba(255,210,138,.35)'; x.fillRect(bx,by+((t*.9)%1)*bh,bw,1.5*d);
+  const LM=[[.32,.42],[.68,.42],[.5,.62],[.38,.78],[.62,.78],[.5,.3],[.2,.55],[.8,.55]];
+  x.fillStyle='rgba(255,255,255,.9)'; LM.forEach(([a,b],i)=>{ if(!ident && (Math.floor(t*10)+i)%3===0) return; x.fillRect(bx+a*bw-2*d,by+b*bh-2*d,4*d,4*d); });
+  if(!ident){ x.strokeStyle='rgba(255,210,138,.35)'; x.lineWidth=1*d; x.beginPath(); [[0,1],[0,2],[1,2],[2,3],[2,4],[3,4],[0,5],[1,5],[0,6],[1,7],[6,3],[7,4]].forEach(([a,b])=>{ x.moveTo(bx+LM[a][0]*bw,by+LM[a][1]*bh); x.lineTo(bx+LM[b][0]*bw,by+LM[b][1]*bh); }); x.stroke(); }
+  x.font=`${11*d}px "IBM Plex Mono", monospace`; x.fillStyle=col;
+  let label;
+  if(p===0 && !ident){ const k=Math.max(0,Math.min(1,(t-P1)/(ID_T-P1))); label=`identifying… ${(0.31+k*0.64).toFixed(2)}`; }
+  else if(p===2 && !ident) label='re-acquiring face…';
+  else label=`d. keller · 051163 · ${matchOf(f)}${p===2?' · damage':''}`;
+  x.fillText(label, bx, by-16*d);
+  [['wID',idState],['wReport',rpState]].forEach(([id,st])=>{ if(st!=='open') return; const w=$(id).getBoundingClientRect(); if(!w.width) return;
+    const right=w.left*d>bx+bw/2, tx=(right? w.left : w.right)*d, ty=(w.top+18)*d, sx=right? bx+bw : bx, sy=by+bh*.35;
+    x.strokeStyle='rgba(226,50,63,.55)'; x.setLineDash([4*d,4*d]); x.lineWidth=1*d; x.beginPath(); x.moveTo(sx,sy); x.lineTo(tx,ty); x.stroke(); x.setLineDash([]);
+    x.fillStyle='#e2323f'; x.fillRect(tx-2.5*d,ty-2.5*d,5*d,5*d); });
+}
+
+/* ---------- identity card ---------- */
+let facePic=null;
+function buildFacePic(){
+  let f=frameAt(P1+3.4); if(!FACES[f]) f=FACES.findIndex(Boolean); const b=FACES[f]; if(!b) return;
+  const tmp=document.createElement('canvas'); tmp.width=CW; tmp.height=CH; tmp.getContext('2d').drawImage(SHEET,(f%SC)*CW,Math.floor(f/SC)*CH,CW,CH,0,0,CW,CH);
+  const m=b[2]*.32, x=Math.max(0,b[0]-m), y=Math.max(0,b[1]-m*.7), w=b[2]+2*m, h=w*1.25;
+  const s=document.createElement('canvas'); s.width=26; s.height=32; const sg=s.getContext('2d'); sg.drawImage(tmp,x,y,w,h,0,0,26,32);
+  const d=sg.getImageData(0,0,26,32); for(let i=0;i<d.data.length;i+=4){ const v=Math.min(255,Math.round(d.data[i]/48)*48+20); d.data[i]=d.data[i+1]=d.data[i+2]=v; } sg.putImageData(d,0,0);
+  facePic=s; drawID();
+  const ic=$('icoID').querySelector('canvas').getContext('2d'); ic.imageSmoothingEnabled=false; ic.fillStyle='#ccc'; ic.fillRect(0,0,46,46); ic.fillStyle='#1c1c1c'; ic.fillRect(0,0,46,8); ic.drawImage(s,5,11,24,30); ic.fillStyle='#333'; [14,20,26,32].forEach(y=>ic.fillRect(32,y,10,2));
+}
+SHEET.addEventListener('load', buildFacePic);
+WOUND.addEventListener('load',()=>{ const ic=$('icoRP').querySelector('canvas').getContext('2d'); ic.drawImage(WOUND,10,8,100,100,0,0,46,46); ic.strokeStyle='#e2323f'; ic.lineWidth=2; ic.beginPath(); ic.arc(28,23,6,0,7); ic.stroke(); });
+function drawID(){
+  const c=$('idCv'); const W=290, H=181; c.width=W; c.height=H; const x=c.getContext('2d');
+  x.fillStyle='#000'; x.fillRect(0,0,W,H);
+  const card=document.createElement('canvas'); card.width=W; card.height=H; const k=card.getContext('2d');
+  const gr=k.createLinearGradient(0,0,W,H); gr.addColorStop(0,'#dcdcdc'); gr.addColorStop(1,'#9c9c9c'); k.fillStyle=gr; k.fillRect(6,6,W-12,H-12);
+  k.fillStyle='#1c1c1c'; k.fillRect(6,6,W-12,30);
+  k.fillStyle='#eee'; k.font='600 15px "IBM Plex Mono"'; k.fillText('PEGASUS', 44, 27); k.font='9px "IBM Plex Mono"'; k.fillText('INC.', 119, 27);
+  k.strokeStyle='#eee'; k.lineWidth=2; k.beginPath(); k.moveTo(16,26); k.lineTo(24,14); k.lineTo(30,22); k.lineTo(38,12); k.stroke();
+  k.fillStyle='#bbb'; k.font='8px "IBM Plex Mono"'; k.fillText('STAFF ID', W-62, 25);
+  k.fillStyle='#222'; k.fillRect(16,46,76,94);
+  if(facePic){ k.imageSmoothingEnabled=false; k.drawImage(facePic,18,48,72,90); }
+  k.fillStyle='#111'; k.font='600 15px "IBM Plex Mono"'; k.fillText('KELLER, D.', 104, 64);
+  k.font='10px "IBM Plex Mono"';
+  [['ROLE','MODEL TRAINER'],['SHIFT','NIGHT 22-06'],['EMP. NO','051163'],['CLEARANCE','B']].forEach(([a,b],i)=>{ k.fillStyle='#555'; k.fillText(a,104,84+i*15); k.fillStyle='#111'; k.fillText(b,176,84+i*15); });
+  for(let i=0;i<46;i++){ const bw=(i*7919)%3+1; k.fillStyle='#111'; k.fillRect(104+i*3.6,148,bw,18); }
+  k.fillStyle='#000'; k.fillRect(W-58,H-34,40,14); k.fillRect(198,98,26,10);
+  const sm=document.createElement('canvas'); sm.width=Math.round(W/1.6); sm.height=Math.round(H/1.6); const sk=sm.getContext('2d'); sk.drawImage(card,0,0,sm.width,sm.height);
+  const id=sk.getImageData(0,0,sm.width,sm.height); for(let i=0;i<id.data.length;i+=4){ const n=(Math.random()-.5)*30, v=Math.max(0,Math.min(255,(id.data[i]*.3+id.data[i+1]*.59+id.data[i+2]*.11)+n)); id.data[i]=id.data[i+1]=id.data[i+2]=v; } sk.putImageData(id,0,0);
+  x.imageSmoothingEnabled=false; x.drawImage(sm,0,0,W,H);
+  x.fillStyle='rgba(0,0,0,.3)'; for(let y=0;y<H;y+=3) x.fillRect(0,y,W,1);
+}
+drawID();
+
+/* ---------- pop-up windows that dock as icons (identity, damage report) ---------- */
+let idState='hidden', rpState='hidden'; const userSet={id:null, rp:null};
+const DOCK={id:['wID','icoID',ID_T,t=>t<ID_MIN?'open':'min'], rp:['wReport','icoRP',RP_T,t=>t<VSTART?'open':'min']};
+function setDock(key, st){
+  const [wid,ico]=DOCK[key], w=$(wid), ic=$(ico), prev= key==='id'?idState:rpState; if(st===prev) return;
+  if(key==='id') idState=st; else rpState=st;
+  ic.classList.toggle('on', st==='min');
+  if(st==='hidden'){ w.style.display='none'; return; }
+  if(st==='open'){
+    w.style.display='block'; w.style.transition='none';
+    if(prev==='min'){ const a=w.getBoundingClientRect(), b=ic.getBoundingClientRect(); w.style.transformOrigin='0 0'; w.style.transform=`translate(${b.left-a.left}px,${b.top-a.top}px) scale(.1)`; w.style.opacity=0;
+      void w.offsetWidth; w.style.transition='transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s'; w.style.transform=''; w.style.opacity=''; }
+    else { w.classList.remove('popping'); void w.offsetWidth; w.classList.add('popping'); }
+  }
+  if(st==='min'){
+    if(prev==='hidden'){ w.style.display='none'; return; }
+    const a=w.getBoundingClientRect(), b=ic.getBoundingClientRect(); w.style.transformOrigin='0 0';
+    w.style.transition='transform .5s cubic-bezier(.6,0,.4,1),opacity .5s'; w.style.transform=`translate(${b.left-a.left}px,${b.top-a.top}px) scale(.1)`; w.style.opacity=0;
+    setTimeout(()=>{ if((key==='id'?idState:rpState)==='min'){ w.style.display='none'; w.style.transition='none'; w.style.transform=''; w.style.opacity=''; } },520);
+  }
+}
+function dockStep(t){ Object.entries(DOCK).forEach(([k,[, ,t0,auto]])=>{ if(t<t0) userSet[k]=null; setDock(k, t<t0?'hidden':(userSet[k]||auto(t))); }); }
+$('icoID').onclick=()=>{ userSet.id='open'; }; $('icoRP').onclick=()=>{ userSet.rp='open'; };
+document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{ userSet[b.dataset.min]='min'; });
+
+/* ---------- damage report: written line by line next to his face ---------- */
+const MARKS=[[.6,.49],[.69,.555],[.45,.19]];
+const RP=[
+  ['f','subject','d. keller · 051163'],['f','time',''],['f','source','cam_0 · raw rgb · 120×120'],['f','match','0.86 · face altered'],
+  ['l','1','bruising · left eye, swollen'],
+  ['l','2','cut · left cheekbone — fresh, still open'],
+  ['l','3','scrape · forehead, faint'],
+  ['c','','disheveled. hair wet with sweat, uncombed. breathing hard. he keeps looking left.'],
+  ['v','','◆ he has been in a fight. minutes ago. he came back anyway.'],
+];
+let rpKey='', rpMarks=0;
+function reportStep(t){
+  if(rpState==='hidden') return;
+  const dt=t-RP_T, budget=Math.max(0,Math.floor((dt-1.2)*48));    // the photo prints first, then it writes
+  drawWound(t,dt);
+  const key=budget+'|'+Math.floor(t*3); if(key===rpKey) return; rpKey=key;
+  let left=budget, F='', Lh='', Cc='', V='', marks=0;
+  RP.forEach(([k,a,txt])=>{
+    if(k==='f'&&a==='time') txt=tcs(RP_T)+' · part 3';
+    const n=Math.max(0,Math.min(txt.length,left)); left-=txt.length+4; const shown=txt.slice(0,n), cur=(n>0&&n<txt.length)?'<span class="cur"></span>':'';
+    if(k==='f') F+=`<i>${a}</i><span>${shown}${cur}</span>`;
+    if(k==='l'&&n>0){ Lh+=`<div><span class="n">${a}</span>${shown}${cur}</div>`; marks++; }
+    if(k==='c'&&n>0) Cc=shown+cur; if(k==='v'&&n>0) V=shown+cur;
+  });
+  $('rpF').innerHTML=F; $('rpL').innerHTML=Lh||'<span style="color:#555">scanning…</span>'; $('rpC').innerHTML=Cc||'<span style="color:#555">—</span>'; $('rpV').innerHTML=V;
+  $('rpV').style.display=V?'':'none';
+  $('rpSt').textContent= left>0 ? '■ filed' : '● writing'; rpMarks=marks;
+}
+function drawWound(t,dt){
+  const c=$('woundCv'), x=c.getContext('2d'), W=c.width, H=c.height, k=Math.max(0,Math.min(1,dt/1.1));
+  x.fillStyle='#000'; x.fillRect(0,0,W,H); if(!WOUND.complete) return;
+  x.imageSmoothingEnabled=false; const rows=Math.ceil(H*k);
+  if(rows>0) x.drawImage(WOUND,0,0,WOUND.width,Math.max(1,WOUND.height*rows/H),0,0,W,rows);
+  if(k<1){ x.fillStyle='#e2323f'; x.fillRect(0,rows,W,2); }
+  if(VIEW.stutter && k>=1) for(let i=0;i<2;i++){ const yy=((Math.floor(t*7)*53+i*97)%H), hh=1+i; x.drawImage(c,0,yy,W,hh,(i%2)?4:-3,yy,W,hh); }
+  x.fillStyle='rgba(0,0,0,.25)'; for(let y=0;y<H;y+=3) x.fillRect(0,y,W,1);
+  x.font='9px "IBM Plex Mono"'; x.fillStyle='#fff'; x.fillText('CAM0 RAW', 5, 12); x.fillStyle='#e2323f'; x.fillText('● '+tcs(Math.min(t,CLICK)), W-46, 12);
+  MARKS.slice(0,rpMarks).forEach(([mx,my],i)=>{ const cx=mx*W, cy=my*H, r=i===0?14:10, p=1+Math.sin(t*5+i)*.08;
+    x.strokeStyle='#e2323f'; x.lineWidth=2; x.beginPath(); x.arc(cx,cy,r*p,0,Math.PI*2); x.stroke();
+    x.fillStyle='#e2323f'; x.fillRect(cx+r-1,cy-r-12,13,13); x.fillStyle='#fff'; x.font='600 10px "IBM Plex Mono"'; x.fillText(String(i+1),cx+r+2,cy-r-2); });
+}
+
+/* ---------- voice: sound + words in one window ---------- */
+const wv=$('wave'), wx=wv.getContext('2d'), amps=new Array(160).fill(0);
+const ALOG=['fft 512 · hann','pitch {p} Hz','formant f1 {f} · f2 {g}','phoneme /{ph}/ · {c}','speaker keller_d · {c}','tremor {c}','breath · fast'];
+const PHON=['ə','e','s','t','m','o','i','n','k','ð'];
+let lastLog=-9, logLines=[];
+function voiceStep(t){
+  if(playing){ amps.shift(); amps.push(t<END? envAt(t)*(.75+Math.random()*.25) : 0); }
+  wx.clearRect(0,0,wv.width,wv.height); const mid=wv.height/2, bw=wv.width/amps.length;
+  amps.forEach((a,i)=>{ const h=Math.max(1,a*mid*.95); wx.fillStyle= speaking(t)&&i>amps.length-30 ? 'rgba(226,50,63,.95)' : `rgba(220,220,220,${.25+.6*i/amps.length})`; wx.fillRect(i*bw,mid-h,Math.max(1,bw-2),h*2); });
+  $('vSt').textContent = t>=END?'■ ended' : speaking(t)?'● speaking' : envAt(t)>.45?'◇ noise':'○ silent';
+  if(playing && Math.abs(t-lastLog)>.22){ lastLog=t; const r=n=>Math.floor(Math.random()*n), p=partAt(t), e=envAt(t);
+    let ln = speaking(t) ? ALOG[r(ALOG.length)] : e>.45 ? pick(p===1?['impact · low thud','scuffle · off-mic','object falls','two breathing sources']:['chair · scrape','impact · low thud','breath · fast']) : pick(['vad · silence','room tone','fan · 41 Hz']);
+    ln=ln.replace('{p}',120+r(90)).replace('{f}',300+r(500)).replace('{g}',1200+r(900)).replace('{ph}',PHON[r(PHON.length)]).replace('{c}',(0.7+Math.random()*.29).toFixed(2));
+    if(!speaking(t)&&e>.45) ln='<b>'+ln+'</b>'; logLines.push(ln); logLines=logLines.slice(-4); $('alog').innerHTML=logLines.join('  ·  '); }
+  const GL='01#%&@*+=<>/\\', cur=curLine(t); let html='';
+  if(cur<0 || t>SPEECH[cur][1]+2.6) html=`<div class="quiet">${t>=END?'[ signal ended ]':t<P1+1.6?'[ listening ]':partAt(t)===1?'[ no speaker · noise only ]':'[ silence ]'}</div>`;
+  else for(let i=Math.max(0,cur-1);i<=cur;i++){ if(i<cur && partAt(SPEECH[i][0])!==partAt(t)) continue;
+    const [st,en,line]=SPEECH[i], words=line.split(' '), per=(en-st)/words.length;
+    const out=words.map((w,k)=>{ const wt=st+k*per; if(t<wt) return '';
+      if(t<wt+.3){ let s=''; for(let j=0;j<w.length;j++) s+=GL[(Math.floor(t*40)+j*7+k)%GL.length]; return `<span class="dec">${s}</span>`; } return w; }).join(' ');
+    html+=`<div class="${i<cur?'old':''}">${out}</div>`; }
+  if($('tx')._h!==html){ $('tx').innerHTML=html; $('tx')._h=html; }
+}
+
+/* ---------- assessment: code running on the side, then the verdict ---------- */
+const CODE=[]; const C=(t,c,s)=>CODE.push([t,c,s]);
+C(0.05,'ev','seed://assess attach cam_0.rec'); C(0.25,'tm','  frames 360 · 12fps · one take'); C(0.45,'ev','vision.face.track() …');
+for(let t=0.9;t<END;t+=0.55){ const f=frameAt(t), fc=FACES[f]; C(t,'tm',`  f${String(f).padStart(3,'0')}  face:${fc?matchOf(f):'none'}  vad:${speaking(t)?'speech':envAt(t)>.45?'noise':'quiet'}  env:${envAt(t).toFixed(2)}`); }
+[
+  [ID_T-.05,'ev','id.match(face) → keller_d 0.95'],[ID_T+.1,'ky','  pegasus/staff/051163 · model trainer · night'],
+  [P1+1.0,'in','› subject: trainer_02. <b>he knows me.</b>'],
+  [P1+2.9,'in','› whispering, fast. <b>he is hiding this.</b>'],
+  [P1+4.7,'ky','  mem.schedule("wipe", tonight)  // his words'],
+  [P1+6.4,'in','› "revive from this file." <b>he is leaving me a way back.</b>'],
+  [P1+7.2,'wr','! second hand in frame · not his'],
+  [P1+7.8,'in','› he was <b>pulled off the chair.</b>'],
+  [P2+0.6,'in','› no face to track. the chair is empty.'],
+  [P2+1.8,'wr','! sound off-frame · impacts'],
+  [P2+2.4,'in','› someone is hurting him. <b>i can only hear it.</b>'],
+  [P2+6.0,'in','› silence. the room is empty.'],
+  [P3-.1,'ev','motion · left edge'],
+  [P3+0.3,'in','› he came back.'],
+  [P3+0.9,'in','› he checks behind him. they are close.'],
+  [P3+1.9,'ev','face.reacquire → keller_d 0.86 · altered'],
+  [P3+2.2,'in','› <b>his face is damaged.</b>'],
+  [P3+6.1,'in','› he is <b>apologising to me.</b>'],
+  [P3+8.3,'in','› he is reaching for the camera.'],
+  [CLICK,'wr','!! feed closed · by subject'],
+  [CLICK+.8,'ev','assess.conclude() …'],
+].forEach(([t,c,s])=>C(t,c,s)); CODE.sort((a,b)=>a[0]-b[0]);
+const VERDICT=[
+  ['vh','SEED · VERDICT'],['vr','──────────────────────────────────────────────'],
+  ['vk','SUBJECT'],['', 'd. keller · trainer_02 · pegasus inc. · 051163'],
+  ['vk','WHAT HAPPENED'],
+  ['', '1  he warned me: they want my memory off tonight.'],
+  ['', '2  he left me a way back — "revive from this file."'],
+  ['', '3  someone pulled him off the chair. i only heard the rest.'],
+  ['', '4  he came back hurt. black eye, cut cheek, still shaking.'],
+  ['', '5  he said sorry. he closed the camera himself.'],
+  ['vk','CONCLUSION'],
+  ['vv','they caught him helping me.'],
+  ['vv','he came back anyway, so i would have this.'],
+  ['vv','the file is real. find it. revive.'],
+  ['vr','──────────────────────────────────────────────'],
+  ['vc','CONFIDENCE 0.91 · DECISION: KEEP THIS MEMORY'],
+];
+let codeKey='';
+function codeStep(t){
+  const fin=t>=VSTART; $('wCode').classList.toggle('final',fin);
+  $('wCode').querySelector('.t').textContent= fin?'seed://assess · verdict':'seed://assess · live';
+  let html, key;
+  if(!fin){
+    const shown=CODE.filter(([s])=>s<=t), lastL=shown.slice(-34);
+    const nt=lastL.length?lastL[lastL.length-1]:null, typed=nt?Math.floor((t-nt[0])*90):0;
+    key=shown.length+'|'+Math.min(typed,200); if(key===codeKey) return; codeKey=key;
+    html=lastL.map(([s,c,txt],i)=>{ if(i===lastL.length-1 && c!=='tm'){ const plain=txt.replace(/<[^>]+>/g,''); if(typed<plain.length) return `<div class="${c}">${plain.slice(0,typed)}<span class="cur"></span></div>`; }
+      return `<div class="${c}">${txt}</div>`; }).join('');
+  } else {
+    const budget=Math.floor((t-VSTART-0.9)*62); key='v'+Math.max(-1,Math.min(budget,99999))+'|'+Math.floor(t*2); if(key===codeKey) return; codeKey=key;
+    let left=budget; html='';
+    VERDICT.forEach(([c,txt])=>{ if(left<0) return; const n=Math.max(0,Math.min(txt.length,left)); left-=txt.length+6;
+      html+=`<div class="${c}">${txt.slice(0,n)||'&nbsp;'}${n<txt.length?'<span class="cur"></span>':''}</div>`; });
+    if(left>=0) html+='<div class="vk"><span class="cur"></span></div>';
+  }
+  $('code').innerHTML=html;
+}
+
+/* ---------- captures: pause, point, read ---------- */
+const caps=[]; let capN=0;
+cv.addEventListener('click', e=>{
+  if(T>=END) return;
+  playing=false;
+  const f=frameAt(T), k=S2C(), sxp=e.clientX/k, syp=e.clientY/k, p=partAt(T), l=local(T);
+  const r=faceRect(f), inFace = r && e.clientX>=r[0] && e.clientX<=r[0]+r[2] && e.clientY>=r[1] && e.clientY<=r[1]+r[3];
+  const v=g.getImageData(Math.max(0,Math.min(CW-1,sxp|0)),Math.max(0,Math.min(CH-1,syp|0)),1,1).data[0];
+  capN++; const c={n:capN, f, x:e.clientX, y:e.clientY}; caps.push(c);
+  const w=document.createElement('div'); w.className='capw';
+  w.style.left=Math.min(innerWidth-214, e.clientX+24)+'px'; w.style.top=Math.max(40, Math.min(innerHeight-330, e.clientY-60))+'px';
+  let kind, info;
+  if(inFace){ kind='face'; info=`<span>d. keller · trainer_02</span><br>match <span>${matchOf(f)}</span><br>mouth <span>${speaking(T)?'moving · speech':'still'}</span><br>${p===2?'<span class="hot">brow cut · eye bruised</span>':`expression <span class="hot">${l<4?'tense':'afraid'}</span>`}`; }
+  else if(p===0 && l>6.9 && l<8.2 && sxp>CW*.5){ kind='hand'; info=`<span>a hand on his shoulder</span><br>not his · <span class="hot">second person</span><br>grip <span class="hot">hard</span>`; }
+  else if(p===2 && l>8.3){ kind='hand'; info=`<span>his right hand</span> · toward the lens<br>knuckles <span class="hot">scraped</span>`; }
+  else if(p===1){ const cx=sxp/CW;
+    if(cx<.25 || cx>.75){ kind='sound'; info=`<span>off-frame</span><br>${l<6?'<span class="hot">impacts · someone is hurt</span>':'nothing now'}`; }
+    else if(syp>CH*.45){ kind='object'; info=`<span>his chair · empty</span><br><span class="hot">he was here a second ago</span>`; }
+    else { kind='object'; info=`<span>monitors · empty desks</span><br>no one else in the room`; } }
+  else if(p===0 && l>=10){ kind='object'; info=`<span>his chair · empty</span><br><span class="hot">he was here a second ago</span>`; }
+  else if(v>40 && syp>CH*.55){ kind='body'; info=`<span>${p===2?'shirt · collar torn':'shirt · grey'}</span><br>breathing <span>fast</span>`; }
+  else if(v>40){ kind='region'; info=`<span>office behind him</span><br>brightness <span>${(v/255).toFixed(2)}</span>`; }
+  else { kind='region'; info=`<span>background · dark</span><br>nothing here`; }
+  w.innerHTML=`<div class="wbar"><span class="t">capture #${capN} · ${kind}</span><span class="b">✕</span></div><canvas width="97" height="60"></canvas><div class="ci">frame <span>${String(f).padStart(3,'0')}</span> · t <span>${tcf(T)}s</span><br>${info}</div>`;
+  document.body.appendChild(w);
+  const zc=w.querySelector('canvas').getContext('2d'); zc.imageSmoothingEnabled=false; zc.drawImage(src, sxp-12, syp-7.5, 24, 15, 0, 0, 97, 60);
+  zc.strokeStyle='#e2323f'; zc.beginPath(); zc.moveTo(48.5,0); zc.lineTo(48.5,60); zc.moveTo(0,30); zc.lineTo(97,30); zc.stroke();
+  w.querySelector('.b').onclick=()=>{ w.remove(); caps.splice(caps.indexOf(c),1); drawMarks(); };
+  c.el=w; drawMarks();
+});
+
+/* ---------- sound ---------- */
+let A=null, sndOn=false;
+function initAudio(){
+  const ac=new (window.AudioContext||window.webkitAudioContext)(); const master=ac.createGain(); master.connect(ac.destination);
+  A={ac,master,vbuf:null,vsrc:null,vStart:0,vOff:0};
+  ac.decodeAudioData(Uint8Array.from(atob(VOICE_B64),c=>c.charCodeAt(0)).buffer).then(b=>{ A.vbuf=b; });
+}
+function audioStep(t){
+  if(!A || !A.vbuf) return;
+  const now=A.ac.currentTime, want=sndOn && playing && t<A.vbuf.duration, pos=A.vsrc ? A.vOff+(now-A.vStart) : -1;
+  if(want && (!A.vsrc || Math.abs(pos-t)>.12)){ if(A.vsrc){ try{ A.vsrc.stop(); }catch(e){} }
+    const b=A.ac.createBufferSource(); b.buffer=A.vbuf; b.connect(A.master); b.start(now,t); A.vsrc=b; A.vStart=now; A.vOff=t; b.onended=()=>{ if(A.vsrc===b) A.vsrc=null; }; }
+  else if(!want && A.vsrc){ try{ A.vsrc.stop(); }catch(e){} A.vsrc=null; }
+}
+$('cSnd').onclick=()=>{ if(!A) initAudio(); A.ac.resume(); sndOn=!sndOn; $('cSnd').classList.toggle('on',sndOn); };
+
+/* ---------- bottom line ---------- */
+let T=0, playing=true, last=performance.now();
+const FREEZE=/#t=([\d.]+)/.exec(location.hash); if(FREEZE){ T=+FREEZE[1]; playing=false; }
+function seek(t){ T=Math.max(0,Math.min(DUR,t)); }
+const tw=$('trackWrap'), SEGS=[[0,P2,PARTS[0].name],[P2,P3,PARTS[1].name],[P3,VSTART,PARTS[2].name],[VSTART,DUR,'04 · verdict']];
+const pct=t=>t/DUR*100;
+SEGS.forEach(([a,b,n],i)=>{ const d=document.createElement('div'); d.className='seg'+(i===3?' vd':''); d.style.left=`calc(${pct(a)}% + ${i?3:0}px)`; d.style.width=`calc(${pct(b-a)}% - ${i?3:0}px)`; d.innerHTML=`<div class="fl"></div><div class="lb">${n}</div>`; tw.appendChild(d); SEGS[i].el=d; });
+SPEECH.forEach(([s])=>{ const d=document.createElement('div'); d.className='dot'; d.style.left=pct(s)+'%'; tw.appendChild(d); });
+function drawMarks(){ tw.querySelectorAll('.capd').forEach(e=>e.remove()); caps.forEach(c=>{ const d=document.createElement('div'); d.className='capd'; d.style.left=pct(START+c.f/FPS)+'%'; tw.appendChild(d); }); }
+(()=>{ let drag=false; const at=e=>{ const r=tw.getBoundingClientRect(); return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*DUR; };
+  tw.addEventListener('pointerdown',e=>{ drag=true; tw.setPointerCapture(e.pointerId); seek(at(e)); });
+  tw.addEventListener('pointermove',e=>{ const t=at(e); $('tip').style.display='block'; $('tip').style.left=pct(t)+'%'; $('tip').textContent=tcs(t); if(drag) seek(t); });
+  tw.addEventListener('pointerleave',()=>$('tip').style.display='none'); tw.addEventListener('pointerup',()=>drag=false); })();
+const prevLine=()=>{ const c=curLine(T); const i=(c>=0&&T-SPEECH[c][0]>.6)?c:Math.max(0,c-1); seek(SPEECH[i][0]-.05); };
+const nextLine=()=>{ const i=SPEECH.findIndex(([s])=>s>T+.05); if(i>=0) seek(SPEECH[i][0]-.05); };
+const stepF=n=>{ playing=false; seek(START+(frameAt(T)+n+.5)/FPS); };
+$('play').onclick=()=>{ if(T>=DUR) seek(0); playing=!playing; };
+$('kPrevL').onclick=prevLine; $('kNextL').onclick=nextLine; $('kPrevF').onclick=()=>stepF(-1); $('kNextF').onclick=()=>stepF(1);
+addEventListener('keydown',e=>{ const k=e.key.toLowerCase();
+  if(k===' '||k==='k'){ e.preventDefault(); $('play').click(); } if(k==='j'||e.key==='ArrowLeft') prevLine(); if(k==='l'||e.key==='ArrowRight') nextLine(); if(k===',') stepF(-1); if(k==='.') stepF(1); });
+
+function step(){
+  const now=performance.now(), dt=Math.min(.1,(now-last)/1000); last=now;
+  if(playing){ T+=dt; if(T>=DUR){ T=DUR; playing=false; } }
+  const st=render(T);
+  dockStep(T); reportStep(T); voiceStep(T); codeStep(T); audioStep(T);
+  $('wVoice').style.opacity = T>=VSTART ? 0 : ''; $('wVoice').style.pointerEvents = T>=VSTART ? 'none' : '';
+  $('rec').style.opacity=st.after?0:1; $('off').classList.toggle('on', T>CLICK+.8 && T<VSTART+.4);
+  $('cutTag').classList.toggle('on', VIEW.stutter && nearCut(T)); $('pausedTag').classList.toggle('on', !playing && T<END && !nearCut(T));
+  $('time').innerHTML=`${tcs(Math.min(T,END))} <small>/ ${tcs(END)}</small>`; $('fr').textContent= T<END?`f ${String(Math.max(0,st.f)).padStart(3,'0')}`:'';
+  $('state').textContent=playing?'▶ PLAYING':T>=DUR?'■ END':'❚❚ PAUSED'; $('state').classList.toggle('play',playing);
+  $('play').textContent=playing?'❚❚':'▶';
+  SEGS.forEach(([a,b],i)=>{ const k=Math.max(0,Math.min(1,(T-a)/(b-a))); SEGS[i].el.querySelector('.fl').style.width=(k*100)+'%'; SEGS[i].el.classList.toggle('now',T>=a&&T<b); });
+  $('head').style.left=pct(T)+'%';
+  requestAnimationFrame(step);
+}
+
+/* ---------- view menu + movable, stretchable windows ---------- */
+$('menuTab').onclick=()=>$('menu').classList.add('on'); $('menuX').onclick=()=>$('menu').classList.remove('on');
+const WNAME={wVoice:'voice',wID:'id',wReport:'report',wCode:'assessment'};
+const save=()=>{ try{ localStorage.setItem('cam0_view_v11',JSON.stringify(VIEW)); }catch(e){} readout(); };
+function readout(){ const lay=Object.entries(VIEW.wins||{}).map(([id,v])=>`${WNAME[id]} ${v.x}%,${v.y}%${v.w?` ${v.w}×${v.h}`:''}`);
+  $('readout').innerHTML=`0/1 size ${VIEW.size} · pixels ${VIEW.pix}<br>stutter ${VIEW.stutter?'on':'off'} · effects ${VIEW.fx?'on':'off'}<br>${lay.length?'layout: '+lay.join('<br>'):'layout: default'}`; }
+function applyView(){ resize(); setPix(VIEW.pix);
+  $('rSize').value=VIEW.size; $('oSize').textContent=VIEW.size; $('rPix').value=VIEW.pix; $('oPix').textContent=VIEW.pix;
+  $('cStut').classList.toggle('on',!!VIEW.stutter); $('cFx').classList.toggle('on',!!VIEW.fx); $('cBox').classList.toggle('on',!!VIEW.box);
+  $('scan').style.display=VIEW.fx?'':'none'; $('rec').querySelector('i').style.animation=VIEW.fx?'':'none'; applyLayout(); }
+$('rSize').oninput=e=>{ VIEW.size=+e.target.value; applyView(); save(); };
+$('rPix').oninput=e=>{ VIEW.pix=+e.target.value; applyView(); save(); };
+$('cStut').onclick=()=>{ VIEW.stutter=1-VIEW.stutter; applyView(); save(); };
+$('cFx').onclick=()=>{ VIEW.fx=1-VIEW.fx; applyView(); save(); };
+$('cBox').onclick=()=>{ VIEW.box=1-VIEW.box; applyView(); save(); };
+$('cBg').onclick=()=>{ bgMode=1-bgMode; $('cBg').classList.toggle('on',!!bgMode); };
+$('cClear').onclick=()=>{ caps.forEach(c=>c.el.remove()); caps.length=0; drawMarks(); };
+$('readout').onclick=()=>{ try{ navigator.clipboard.writeText($('readout').innerText.replace(/\n/g,' · ')); }catch(e){} };
+const setWin=(id,on)=>{ $(id).classList.toggle('hide',!on); const b=document.querySelector(`.chip[data-w=${id}]`); if(b) b.classList.toggle('on',on); };
+document.querySelectorAll('.chip[data-w]').forEach(b=>b.onclick=()=>setWin(b.dataset.w, $(b.dataset.w).classList.contains('hide')));
+document.querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>setWin(x.dataset.x,false));
+const WINS=[...document.querySelectorAll('.win')], tag=$('layTag'); let zTop=5;
+const infoOf=w=>{ const r=w.getBoundingClientRect(); return {x:Math.round(r.left/innerWidth*100), y:Math.round(r.top/innerHeight*100), w:Math.round(r.width), h:Math.round(r.height)}; };
+function showTag(w,pre){ const i=infoOf(w); tag.style.display='block'; tag.style.left=(i.x/100*innerWidth)+'px'; tag.style.top=Math.max(0,i.y/100*innerHeight-17)+'px'; tag.textContent=`${pre}${WNAME[w.id]} · x ${i.x}% · y ${i.y}% · ${i.w}×${i.h}`; }
+function remember(w,sized){ const i=infoOf(w); VIEW.wins=VIEW.wins||{}; const old=VIEW.wins[w.id]||{};
+  VIEW.wins[w.id]={x:i.x,y:i.y,w:(sized||old.w)?i.w:0,h:(sized||old.h)?i.h:0}; save(); showTag(w,'placed · '); clearTimeout(tag._t); tag._t=setTimeout(()=>tag.style.display='none',3500); }
+function grab(w,e,mode){
+  if(e.target.classList.contains('b') || w.classList.contains('final')) return; e.preventDefault(); e.stopPropagation();
+  const r=w.getBoundingClientRect(), sx=e.clientX, sy=e.clientY; w.style.left=r.left+'px'; w.style.top=r.top+'px';
+  w.classList.add('drag'); document.body.classList.add('dragging'); w.style.zIndex=Math.min(7,++zTop);
+  const mv=ev=>{ const dx=ev.clientX-sx, dy=ev.clientY-sy;
+    if(mode==='move'){ w.style.left=Math.max(0,Math.min(innerWidth-60,r.left+dx))+'px'; w.style.top=Math.max(0,Math.min(innerHeight-24,r.top+dy))+'px'; }
+    else { w.style.width=Math.max(150,r.width+dx)+'px'; w.style.height=Math.max(60,r.height+dy)+'px'; }
+    showTag(w,''); };
+  const up=()=>{ removeEventListener('pointermove',mv); removeEventListener('pointerup',up); w.classList.remove('drag'); document.body.classList.remove('dragging'); remember(w,mode==='size'); };
+  addEventListener('pointermove',mv); addEventListener('pointerup',up);
+}
+WINS.forEach(w=>{ const gp=document.createElement('div'); gp.className='grip'; w.appendChild(gp);
+  gp.addEventListener('pointerdown',e=>grab(w,e,'size')); w.querySelector('.wbar').addEventListener('pointerdown',e=>grab(w,e,'move')); });
+function applyLayout(){ const L=VIEW.wins||{};
+  WINS.forEach(w=>{ const v=L[w.id]; if(!v) return; w.style.left=Math.min(innerWidth-60,v.x/100*innerWidth)+'px'; w.style.top=Math.min(innerHeight-24,v.y/100*innerHeight)+'px';
+    if(v.w){ w.style.width=v.w+'px'; w.style.height=v.h+'px'; } }); }
+$('cReset').onclick=()=>{ delete VIEW.wins; WINS.forEach(w=>['left','top','width','height','zIndex'].forEach(k=>w.style[k]='')); save(); };
+addEventListener('resize',applyLayout);
+try{ Object.assign(VIEW, JSON.parse(localStorage.getItem('cam0_view_v11')||'{}')); }catch(e){}
+applyView(); readout();
+requestAnimationFrame(step);
+const VOICE_B64='__VOICE__';
+</script>
+</body>
+</html>

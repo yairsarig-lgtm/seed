@@ -298,3 +298,11 @@ Decisions (Yair accepted all):
 - Files renamed: buffer.txt → memory.txt (new rules, 4 still need decipher), skills.txt → commands.txt ("what you learn / you keep. / press tab. / say it.").
 - Old saves migrate: burned/echoed skills → known commands, "◆" log lines → FOUND.
 - Old code left in place but dead: renderTools body, gainEcho, syncCmd, saveBufferToLog.
+
+## cam_0.rec v12 — one take (2 Dec)
+- Source: assets-cam-onetake.mp4 (30s, one continuous shot). Same v11 design, retimed:
+  0–7.5s warning · hand on shoulder ~7.5 · pulled ~7.8 · empty chair 8.2–18.3 (only sound off-frame) · back ~18.3, looks behind 19.3, faces camera ~20 · "i'm sorry" ~24.5 · "i've got to go" ~26.1 · hand over lens ~27 · black 28.5.
+- No cut glitches (nothing missing). Chapters still 01 warning / 02 empty chair / 03 he comes back / 04 verdict. Empty-chair stretch brightened (darker room in this take).
+- Damage report from this take: 1 bruising · left eye, swollen · 2 cut · left cheekbone, fresh · 3 scrape · forehead, faint (photo from 22.5s). Verdict lines 3–4 updated ("i only heard the rest", "black eye, cut cheek").
+- Voice: same distortion chain on the clip's own audio; speech windows found from loudness (no transcription available) — words assumed to be the same five lines.
+- v11 (three takes) kept as camera-file-v11.html.
