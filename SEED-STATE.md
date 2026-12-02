@@ -321,3 +321,9 @@ Decisions (Yair accepted all):
   04 CORE BINDING: the original level (bind-minigame.html, kept standalone as "final level").
   Win → ENTER goes to the next level's briefing; 1–4 picks a level on any menu; finished levels are ticked (saved in the browser). Every level checked solvable (fragments + core reachable, antivirus routes on real links); tutorial bot-played to the end.
 - Colours (2 Dec): fragments glow YELLOW (#ffd23f, pulsing glow + halo rings on their node, yellow label, yellow on the field map). The core glows BLUE (#4fb3ff): blue exit ring with ripple + soft glow + "CORE" label, blue beam up to a blue cube, blue on the field map. Applied to both bind-levels.html and bind-minigame.html.
+
+## BIND · Dec 2 late
+- New level 01 THE LOCK (8 nodes, lock node seals 2,1|3,1 until entered). Old levels now 02–05. Save key seed_bind_levels5.
+- Fragments vanish on pickup and are kept when caught.
+- Core cube: one glass cube floating just over the core ring, light rises 1/2 per fragment.
+- H hides everything but the field (no timer/trace loss in that view). bind-stage5-clean.html = level 05 field only. Artifact https://claude.ai/artifact/DqNHNpAv6gdgYgVXvQJZzH

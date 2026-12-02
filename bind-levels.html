@@ -57,6 +57,7 @@ const LEVELS=[
     intro:['everything at once. two antivirus on patrol, a corridor below,','and the HUNTER: it wakes when you take a fragment,','and follows you over every bridge you build.','bind two into one.'] },
 ];
 const NL=LEVELS.length;
+let CLEAN=!!window.SEED_CLEAN || /clean/.test(location.hash+location.search);
 let LV, LVI=0, NODES, NID, EDGES, EK, START, EXIT, FRAG_HOME, AV_PATHS, PORTALS, BX0, BX1, BY0, BY1;
 const P=(i,j,l=0)=>({x:GX+(i-j)*DX, y:GY+(i+j)*DY+l*FLOOR});
 const node=(i,j,l=0)=>NODES[NID[i+','+j+','+l]];
@@ -66,8 +67,8 @@ const edgeBetween=(a,b)=>{ const e=EDGES[EK[[a.k,b.k].sort().join('|')]]; return
 const lockAt=n=>(LV.locks||[]).findIndex(L=>node(...L.at)===n);
 function loadLevel(n){
   LVI=n; LV=LEVELS[n];
-  GX = LV.gx ?? Math.round(800 - ((LV.I-1)-(LV.J-1))/2*DX - 40);
-  GY = LV.gy ?? Math.round(470 - ((LV.I-1)+(LV.J-1))/2*DY - 75);
+  GX = CLEAN ? Math.round(W/2 - ((LV.I-1)-(LV.J-1))/2*DX) : LV.gx ?? Math.round(800 - ((LV.I-1)-(LV.J-1))/2*DX - 40);
+  GY = CLEAN ? Math.round(H/2 - ((LV.I-1)+(LV.J-1))/2*DY - 40) : LV.gy ?? Math.round(470 - ((LV.I-1)+(LV.J-1))/2*DY - 75);
   NODES=[]; NID={}; EDGES=[]; EK={}; PORTALS=LV.portals;
   const holes=new Set(LV.holes);
   const add=(i,j,l,isl)=>{ const k=i+','+j+','+l; NID[k]=NODES.length; NODES.push({i,j,l,k,...P(i,j,l),isl}); };
@@ -83,7 +84,7 @@ function loadLevel(n){
 }
 let SAVE={done:[]}; try{ SAVE=JSON.parse(localStorage.getItem('seed_bind_levels5')||'{"done":[]}'); }catch(e){}
 const saveProgress=()=>{ try{ localStorage.setItem('seed_bind_levels5',JSON.stringify(SAVE)); }catch(e){} };
-loadLevel(Math.min(SAVE.done.length,NL-1));
+loadLevel(window.SEED_LEVEL ?? Math.min(SAVE.done.length,NL-1));
 
 /* ---------------- state ---------------- */
 let G;
@@ -93,6 +94,7 @@ function newGame(){
         ...(LV.hunter?[{hunter:true, awake:false, from:null, k:1, n:node(...LV.hunter), skip:0}]:[])],
       tick:0, tickLen:.82, seq:null, flash:0, shake:0, trail:new Set([START.k]), log:[], winT:0, caughtN:0, steps:0 };
   EDGES.forEach(e=>{ if(e.type==='gap'){ e.built=false; e.buildT=0; e.seq=null; } });
+  if(CLEAN) G.mode='play';
   say(`level 0${LVI+1} · ${LV.name.toLowerCase()} · core/ 2:1`);
 }
 function say(s){ G.log.push({s,t:G?G.t:0}); if(G.log.length>6) G.log.shift(); }
@@ -111,8 +113,9 @@ addEventListener('keydown',e=>{
   if(G.mode==='intro' || G.mode==='won' || G.mode==='lost'){
     const dg=/^Digit([1-5])$/.exec(e.code); if(dg){ loadLevel(+dg[1]-1); newGame(); beep(500,.06); return; }
     if(e.code==='Enter'||e.code==='Space'){
-      if(G.mode==='won' && LVI<NL-1){ loadLevel(LVI+1); newGame(); beep(700,.08); return; }   // next level, its briefing first
+      if(G.mode==='won' && LVI<NL-1 && !CLEAN){ loadLevel(LVI+1); newGame(); beep(700,.08); return; }   // next level, its briefing first
       if(G.mode!=='intro') newGame(); G.mode='play'; beep(660,.08); } return; }
+  if(e.code==='KeyH'){ CLEAN=!CLEAN; const st=G; loadLevel(LVI); G=st; return; }   // H: hide / show everything around the field
   const d=KEYMAP[e.code]; if(e.code==='KeyR'){ newGame(); G.mode='play'; return; }
   if(G.seq){ if(e.code==='Escape'){ G.seq=null; say('sequence aborted'); return; } if(d){ e.preventDefault(); seqInput(d); } return; }
   if(d){ e.preventDefault(); tryMove(d); }
@@ -120,7 +123,7 @@ addEventListener('keydown',e=>{
 });
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(), d=devicePixelRatio||1, x=((e.clientX-r.left)*d-OXs)/SC, y=((e.clientY-r.top)*d-OYs)/SC;
-  if(G.mode!=='play'){ if(G.mode==='won' && LVI<NL-1){ loadLevel(LVI+1); newGame(); return; } if(G.mode!=='intro') newGame(); G.mode='play'; return; }
+  if(G.mode!=='play'){ if(G.mode==='won' && LVI<NL-1 && !CLEAN){ loadLevel(LVI+1); newGame(); return; } if(G.mode!=='intro') newGame(); G.mode='play'; return; }
   if(G.seq){ // click the arrow keys in the callout
     (G.seq.btns||[]).forEach(b=>{ if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h) seqInput(b.d); }); return; }
   const cur=G.pl.n; Object.entries(DIRS).forEach(([d,[di,dj]])=>{ const m=node(cur.i+di,cur.j+dj,cur.l); if(m && Math.hypot(m.x-x,m.y-y)<22) tryMove(d); });
@@ -182,7 +185,7 @@ function update(dt){
   G.t+=dt;
   if(G.mode==='won'){ G.winT+=dt; return; }
   if(G.mode!=='play') return;
-  G.time-=dt; if(!LV.calm) G.trace=Math.min(100,G.trace+dt*.06);
+  if(!CLEAN) G.time-=dt; if(!LV.calm && !CLEAN) G.trace=Math.min(100,G.trace+dt*.06);
   if(G.time<=0 || G.trace>=100){ G.mode='lost'; G.time=Math.max(0,G.time); beep(60,.6,'sawtooth',.08); return; }
   G.pl.k=Math.min(1,G.pl.k+dt/.13); G.pl.inv=Math.max(0,G.pl.inv-dt);
   G.flash=Math.max(0,G.flash-dt*1.6); G.lockFx=Math.max(0,G.lockFx-dt*.8); G.shake=Math.max(0,G.shake-dt);
@@ -256,18 +259,33 @@ function drawLattice(){
   if(deep){ ctx.restore(); drawDeep(); }
 }
 function drawCube(){
-  // the core: a folder, floating above the exit, filling as fragments are bound
-  const cx=EXIT.x+150, base=EXIT.y-150, s=42, h=54, rot=G.t*.25;
-  const fill=G.delivered/2, pulse=G.mode==='won'?Math.min(1,G.winT):0;
-  ctx.save(); ctx.shadowColor=BLUE; ctx.shadowBlur=10; lineDash(EXIT.x+14,EXIT.y-6,cx,base+s*.9,[3,4],'rgba(79,179,255,.85)',1.6); ctx.restore();
-  const pts=[]; const V=(x,y,z)=>({x:cx+(x-z)*s*.9, y:base-y*h+(x+z)*s*.45});
-  const lines=[]; for(let a=0;a<=2;a++) for(let b=0;b<=2;b++){ lines.push([V(a/2,b/2,0),V(a/2,b/2,1)]); lines.push([V(0,a/2,b/2),V(1,a/2,b/2)]); lines.push([V(a/2,0,b/2),V(a/2,1,b/2)]); }
-  ctx.save(); ctx.shadowColor=BLUE; ctx.shadowBlur=8+6*Math.sin(G.t*3); ctx.strokeStyle=`rgba(79,179,255,${.55+.35*fill})`; ctx.lineWidth=1.2; lines.forEach(([p,q])=>{ ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); });
-  for(let a=0;a<=2;a++) for(let b=0;b<=2;b++) for(let c=0;c<=2;c++){ const p=V(a/2,b/2,c/2); const lit=(a+b+c)%2===0 ? fill>0 : fill>=1;
-    ctx.fillStyle= lit?WHITE:BLUE; const r=lit?2.8:1.9; ctx.beginPath(); ctx.arc(p.x,p.y,r,0,7); ctx.fill(); }
+  // the core: one glass cube hovering straight above the core ring. it fills with light as fragments are bound.
+  const cx=EXIT.x, bob=Math.sin(G.t*1.6)*2.5, by=EXIT.y-12+bob, s=15, h=26;
+  const fill=G.delivered/2, win=G.mode==='won'?Math.min(1,G.winT):0, glow=.6+.4*Math.sin(G.t*2.4);
+  const V=(x,y,z)=>({x:cx+(x-z)*s, y:by-y*h+(x+z)*s*.5});
+  const poly=(pts,fs,ss,lw=1.4)=>{ ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath(); if(fs){ ctx.fillStyle=fs; ctx.fill(); } if(ss){ ctx.strokeStyle=ss; ctx.lineWidth=lw; ctx.stroke(); } };
+  // light column from the ring up into the cube
+  { const g=ctx.createLinearGradient(0,EXIT.y,0,by+s); g.addColorStop(0,'rgba(79,179,255,.35)'); g.addColorStop(1,'rgba(79,179,255,.04)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(EXIT.x-14,EXIT.y); ctx.lineTo(EXIT.x+14,EXIT.y); ctx.lineTo(cx+9,by+s); ctx.lineTo(cx-9,by+s); ctx.closePath(); ctx.fill();
+    for(let k=0;k<3;k++){ const ph=(G.t*.6+k/3)%1, yy=lerp(EXIT.y,by+s,ph); ctx.fillStyle=`rgba(79,179,255,${.8*(1-ph)})`; ctx.fillRect(cx-1.5+Math.sin(k*2+G.t)*5,yy,3,3); } }
+  const fade=G.pl.n.l===1?.25:1; ctx.save(); ctx.globalAlpha=fade; ctx.shadowColor=BLUE; ctx.shadowBlur=18*glow+20*win;
+  // hidden back edges, faint
+  ctx.save(); ctx.setLineDash([2,3]); [[V(-1,0,-1),V(1,0,-1)],[V(-1,0,-1),V(-1,0,1)],[V(-1,0,-1),V(-1,1,-1)]].forEach(([a,b])=>{ ctx.strokeStyle='rgba(79,179,255,.35)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }); ctx.restore();
+  // glass faces
+  const R_=[V(1,0,-1),V(1,0,1),V(1,1,1),V(1,1,-1)], L_=[V(-1,0,1),V(1,0,1),V(1,1,1),V(-1,1,1)], T_=[V(-1,1,-1),V(1,1,-1),V(1,1,1),V(-1,1,1)];
+  poly(L_,'rgba(79,179,255,.10)'); poly(R_,'rgba(79,179,255,.05)');
+  // the light inside: rises one half per fragment
+  const lv=Math.max(fill, win)*.98;
+  if(lv>0){ const lp=lv+.02*Math.sin(G.t*4);
+    poly([V(-1,0,1),V(1,0,1),V(1,lp,1),V(-1,lp,1)],`rgba(79,179,255,${.45+.2*win})`); poly([V(1,0,-1),V(1,0,1),V(1,lp,1),V(1,lp,-1)],`rgba(79,179,255,${.3+.2*win})`);
+    poly([V(-1,lp,-1),V(1,lp,-1),V(1,lp,1),V(-1,lp,1)],`rgba(170,220,255,${.55+.3*win})`); }
+  poly(T_,'rgba(79,179,255,.08)');
+  // front edges, bright
+  ctx.strokeStyle=BLUE; ctx.lineWidth=1.6; poly(T_,null,BLUE,1.6);
+  [[V(1,0,1),V(1,1,1)],[V(-1,0,1),V(-1,1,1)],[V(1,0,-1),V(1,1,-1)],[V(-1,0,1),V(1,0,1)],[V(1,0,1),V(1,0,-1)]].forEach(([a,b])=>{ ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); });
+  ctx.shadowBlur=0; ctx.fillStyle=WHITE; [V(1,1,1),V(-1,1,1),V(1,1,-1),V(1,0,1)].forEach(p=>{ ctx.beginPath(); ctx.arc(p.x,p.y,1.6,0,7); ctx.fill(); });
   ctx.restore();
-  if(fill>0){ ctx.save(); ctx.globalAlpha=.1+.15*fill+.3*pulse; ctx.fillStyle=BLUE; ctx.beginPath(); const t=[V(0,1,0),V(1,1,0),V(1,1,1),V(0,1,1)]; t.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.fill(); ctx.restore(); }
-  text(`CORE/  ${G.delivered}:2`,cx+s+18,base-h+10,{size:10,col:BLUE}); text('folder · bind target',cx+s+18,base-h+24,{size:9,col:DIM,sp:1});
+  text(`${G.delivered}:2`,cx+s+8,by-h+4,{size:9,col:BLUE,sp:1.5});
   // exit node ring
   { const g=ctx.createRadialGradient(EXIT.x,EXIT.y,2,EXIT.x,EXIT.y,40); g.addColorStop(0,'rgba(79,179,255,.45)'); g.addColorStop(1,'rgba(79,179,255,0)');
     ctx.save(); ctx.scale(1,.58); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(EXIT.x,EXIT.y/.58,40,0,7); ctx.fill(); ctx.restore();
@@ -484,7 +502,7 @@ function tip(){
 }
 /* ---------------- screens ---------------- */
 function overlay(){
-  if(G.mode==='intro'){
+  if(G.mode==='intro' && !CLEAN){
     ctx.fillStyle='rgba(0,0,0,.84)'; ctx.fillRect(0,0,W,H);
     const bx=450, by=200, bw=700, bh=480; ctx.strokeStyle=WHITE; ctx.lineWidth=1.4; ctx.strokeRect(bx+.5,by+.5,bw,bh);
     text(`core/  ·  LOCKED 2:1  ·  ${LV.sub}`,bx+32,by+48,{size:12,col:DIM,sp:3});
@@ -512,7 +530,8 @@ function overlay(){
       ctx.strokeStyle=`rgba(255,255,255,${.6*kk})`; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(x,y); ctx.stroke();
       ctx.strokeStyle=WHITE; ctx.beginPath(); ctx.arc(x,y,12,0,7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-5,y-5); ctx.lineTo(x+5,y+5); ctx.moveTo(x+5,y-5); ctx.lineTo(x-5,y+5); ctx.stroke(); });
     ctx.fillStyle=WHITE; ctx.beginPath(); ctx.arc(cx,cy,9,0,7); ctx.fill();
-    if(G.winT>1){ text('BOUND  ·  2:1',cx,cy+270,{size:18,col:WHITE,align:'center',sp:6});
+    if(G.winT>1 && CLEAN){ text('BOUND  ·  2:1',cx,cy+270,{size:18,col:WHITE,align:'center',sp:6}); text('ENTER · AGAIN',cx,cy+310,{size:11,col:Math.floor(G.t*2)%2?WHITE:DIM,align:'center',sp:5}); }
+    else if(G.winT>1){ text('BOUND  ·  2:1',cx,cy+270,{size:18,col:WHITE,align:'center',sp:6});
       text(LV.win,cx,cy+300,{size:12,col:DIM,align:'center',sp:1.5});
       text(`time ${Math.floor((LV.time-G.time)/60)}:${String(Math.floor((LV.time-G.time)%60)).padStart(2,'0')}  ·  trace ${G.trace.toFixed(0)}%  ·  caught ${G.caughtN}  ·  steps ${G.steps}`,cx,cy+330,{size:10,col:DIM,align:'center',sp:2});
       text(LVI<NL-1?`ENTER · NEXT LEVEL · ${LEVELS[LVI+1].name}`:'ENTER · AGAIN  ·  1–5 · PICK A LEVEL',cx,cy+372,{size:12,col:Math.floor(G.t*2)%2?WHITE:DIM,align:'center',sp:5}); }
@@ -527,7 +546,7 @@ function frame(now){
   ctx.setTransform(SC,0,0,SC,OXs+sh*SC,OYs);
   drawFloor(); drawLattice(); drawCube(); drawLocks(); drawFrags(); drawAV(); drawPlayer(); drawSeqCallout();
   ctx.setTransform(SC,0,0,SC,OXs,OYs);
-  drawHUD(); tip();
+  if(!CLEAN){ drawHUD(); tip(); }
   if(G.flash>0){ ctx.fillStyle=`rgba(255,59,71,${G.flash*.28})`; ctx.fillRect(0,0,W,H); }
   // grain + scanlines
   ctx.fillStyle='rgba(255,255,255,.018)'; for(let i=0;i<70;i++) ctx.fillRect(Math.random()*W,Math.random()*H,1,1);
