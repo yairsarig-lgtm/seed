@@ -57,7 +57,15 @@
   .li .nm{flex:1;font-size:13px;letter-spacing:1px}
   .li .dt{color:var(--dim);font-size:10px}
   .li button{padding:3px 8px;font-size:10px}
-  #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#fff;color:#000;padding:8px 16px;letter-spacing:2px;z-index:20;display:none}
+  #pzoom{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:52;display:none;flex-direction:column;align-items:center;gap:10px;padding:16px 12px;background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.25);width:150px}
+  #pzoom.on{display:flex}
+  #pzoom h4{margin:0;font-size:10px;letter-spacing:3px;font-weight:500;color:rgba(255,255,255,.55)}
+  #pzv{font-size:22px;letter-spacing:1px}
+  #pzsrc{font-size:9px;letter-spacing:1.5px;color:rgba(255,255,255,.45);text-align:center;min-height:12px}
+  #pzr{writing-mode:vertical-lr;direction:rtl;height:220px;width:28px;accent-color:#fff;cursor:pointer}
+  #pzoom button{width:100%;font-size:9.5px;padding:7px 4px;letter-spacing:1.2px;background:#000}
+  #pzoom .tick{display:flex;justify-content:space-between;width:100%;font-size:9px;color:rgba(255,255,255,.4)}
+  #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#fff;color:#000;padding:8px 16px;letter-spacing:2px;z-index:60;display:none}
 </style>
 </head>
 <body>
@@ -92,6 +100,15 @@
   <textarea id="notes" placeholder="explain this level: what it's for, how it connects, special rules…"></textarea>
 </div>
 <div id="toast"></div>
+<div id="pzoom">
+  <h4>ZOOM</h4>
+  <div id="pzv">2.10×</div>
+  <div id="pzsrc"></div>
+  <input id="pzr" type="range" min="0.6" max="3.5" step="0.05" value="2.1">
+  <button id="pzAll">SET AS DEFAULT · ALL LEVELS</button>
+  <button id="pzLv">SET FOR THIS LEVEL</button>
+  <button id="pzClr">USE DEFAULT HERE</button>
+</div>
 
 <script>
 /* =========================================================================
@@ -410,10 +427,11 @@ $('#btnNew').onclick=()=>{ if(dirty && !confirmLeave()) return; L=blank(); sync(
 $('#save').onclick=save; $('#btnPlay').onclick=()=>PL.open(); $('#btnUndo').onclick=undo; $('#btnFit').onclick=fitView;
 
 (async()=>{
-  renderList(localLevels());
+  renderList(localLevels()); try{ const z=+localStorage.getItem('seed_lm_zoom'); if(z) window.__defz=z; }catch(e){}
   try{ if(window.claude && claude.use){ db=await claude.use('db'); } }catch(e){ db=null; }
   if(!db){ dbState='local'; renderList(localLevels()); toast('saving in this browser only'); return; }
   dbState='ok';
+  try{ const z=await db.doc('settings/play').get(); if(z.exists && +z.data().zoom) PL.defZoom=+z.data().zoom; }catch(e){}
   const timer=setTimeout(()=>{ if(!levels.length) toast('saved levels can\'t be reached yet'); },10000);
   db.collection('levels').onSnapshot(s=>{ clearTimeout(timer); renderList(s.docs.map(d=>({...d.data(), id:d.id}))); }, err=>{ clearTimeout(timer); toast('levels list unavailable'); });
 })();
@@ -452,13 +470,23 @@ function start(){
   CAMp={x:st.x,y:st.y}; say(`${(L.name||'level').toLowerCase()} · core/ ${G.frags.length}:1`);
 }
 function say(s){ G.log.push({s,t:G.t}); if(G.log.length>5) G.log.shift(); }
+PL.defZoom=window.__defz||null;
+function zoomSrc(){ return L.zoom ? 'this level\'s zoom' : (PL.defZoom ? 'default · all levels' : 'built-in'); }
+function zoomUI(){ $('#pzv').textContent=ZM.toFixed(2)+'×'; $('#pzr').value=ZM; const same=Math.abs(ZM-(L.zoom||PL.defZoom||2.1))<.001; $('#pzsrc').textContent= same? zoomSrc() : 'not set · '+zoomSrc()+' is '+(L.zoom||PL.defZoom||2.1).toFixed(2)+'×'; $('#pzClr').style.display=L.zoom?'block':'none'; }
+PL.zoomUI=zoomUI;
+$('#pzr').addEventListener('input',e=>{ ZM=+e.target.value; zoomUI(); });
+$('#pzr').addEventListener('change',e=>e.target.blur());
+$('#pzAll').onclick=async e=>{ e.target.blur(); PL.defZoom=+ZM.toFixed(2); try{ localStorage.setItem('seed_lm_zoom',PL.defZoom); }catch(_){}
+  try{ if(db) await db.doc('settings/play').set({zoom:PL.defZoom}); else throw 0; toast('default zoom '+PL.defZoom.toFixed(2)+'× · all levels'); }catch(err){ toast('default kept in this browser only'); } zoomUI(); };
+$('#pzLv').onclick=e=>{ e.target.blur(); L.zoom=+ZM.toFixed(2); touch(); zoomUI(); toast('zoom '+L.zoom.toFixed(2)+'× for this level · press SAVE to keep it'); };
+$('#pzClr').onclick=e=>{ e.target.blur(); delete L.zoom; touch(); ZM=PL.defZoom||2.1; zoomUI(); toast('this level uses the default zoom · press SAVE to keep it'); };
 PL.open=function(){
   if(!L.entry){ toast('place an ENTRY first'); return; } if(!L.core){ toast('place a CORE first'); return; }
-  PL.on=true; pv.style.display='block'; fitp(); start(); last=performance.now(); requestAnimationFrame(loop); };
-PL.close=function(){ PL.on=false; pv.style.display='none'; };
+  PL.on=true; pv.style.display='block'; $('#pzoom').classList.add('on'); ZM=L.zoom||PL.defZoom||2.1; zoomUI(); fitp(); start(); last=performance.now(); requestAnimationFrame(loop); };
+PL.close=function(){ PL.on=false; pv.style.display='none'; $('#pzoom').classList.remove('on'); status(); };
 function fitp(){ const d=devicePixelRatio||1; PW=innerWidth; PH=innerHeight; pv.width=PW*d; pv.height=PH*d; pv.style.width=PW+'px'; pv.style.height=PH+'px'; }
 addEventListener('resize',()=>{ if(PL.on) fitp(); });
-pv.addEventListener('wheel',e=>{ e.preventDefault(); ZM=clampv(ZM*Math.exp(-e.deltaY*.0015),.6,3.5); },{passive:false});
+pv.addEventListener('wheel',e=>{ e.preventDefault(); ZM=clampv(ZM*Math.exp(-e.deltaY*.0015),.6,3.5); zoomUI(); },{passive:false});
 
 /* ---- rules ---- */
 function tryMove(d){
@@ -572,7 +600,7 @@ function loop(now){
   // tiny readout
   T('TEST PLAY · '+(L.name||'untitled').toUpperCase(),24,32,11,'#fff','left',2.5);
   T(`${L.layers[G.pl.n.l]?.name||''}   ·   FRAGMENTS ${G.delivered}/${G.frags.length}   ·   TRACE ${G.trace.toFixed(0)}%   ·   ${Math.floor(Math.max(0,G.time)/60)}:${String(Math.floor(Math.max(0,G.time)%60)).padStart(2,'0')}`,24,54,10,'rgba(255,255,255,.6)','left',1.5);
-  T('arrows / WASD move  ·  SPACE portal  ·  R restart  ·  wheel zoom  ·  ESC back to editor',PW-24,32,10,'rgba(255,255,255,.45)','right',1);
+  T('arrows / WASD move  ·  SPACE portal  ·  R restart  ·  wheel or bar to zoom  ·  ESC back to editor',PW-24,32,10,'rgba(255,255,255,.45)','right',1);
   G.log.forEach((l,i)=>T('› '+l.s,24,PH-24-(G.log.length-1-i)*17,10,`rgba(255,255,255,${clampv(1-(G.t-l.t)/9,.25,1)})`,'left',.5));
   if(G.seq) drawSeq();
   if(G.flash>0){ g.fillStyle=`rgba(255,59,71,${G.flash*.28})`; g.fillRect(0,0,PW,PH); }
