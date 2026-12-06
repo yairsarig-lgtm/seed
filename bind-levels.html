@@ -111,10 +111,12 @@ const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowRight:'right',KeyD:'right',ArrowDown:'
 const ARW={up:'↑',right:'→',down:'↓',left:'←'};
 addEventListener('keydown',e=>{
   if(G.mode==='intro' || G.mode==='won' || G.mode==='lost'){
-    const dg=/^Digit([1-5])$/.exec(e.code); if(dg){ loadLevel(+dg[1]-1); newGame(); beep(500,.06); return; }
+    const dg=/^Digit([1-5])$/.exec(e.code); if(dg){ loadLevel(+dg[1]-1); newGame(); G.mode='intro'; G.menu=true; beep(500,.06); return; }
     if(e.code==='Enter'||e.code==='Space'){
       if(G.mode==='won' && LVI<NL-1 && !CLEAN){ loadLevel(LVI+1); newGame(); beep(700,.08); return; }   // next level, its briefing first
       if(G.mode!=='intro') newGame(); G.mode='play'; beep(660,.08); } return; }
+  const dq=/^Digit([1-5])$/.exec(e.code); if(dq && !G.seq){ loadLevel(+dq[1]-1); newGame(); G.mode='intro'; G.menu=true; beep(500,.06); return; }   // any time: pick a level
+  if((e.code==='Escape'||e.code==='KeyM') && !G.seq){ G.mode='intro'; G.menu=true; beep(400,.06); return; }   // back to the level menu (pauses)
   if(e.code==='KeyH'){ CLEAN=!CLEAN; const st=G; loadLevel(LVI); G=st; return; }   // H: hide / show everything around the field
   const d=KEYMAP[e.code]; if(e.code==='KeyR'){ newGame(); G.mode='play'; return; }
   if(G.seq){ if(e.code==='Escape'){ G.seq=null; say('sequence aborted'); return; } if(d){ e.preventDefault(); seqInput(d); } return; }
@@ -123,6 +125,10 @@ addEventListener('keydown',e=>{
 });
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(), d=devicePixelRatio||1, x=((e.clientX-r.left)*d-OXs)/SC, y=((e.clientY-r.top)*d-OYs)/SC;
+  const pickAt=()=>{ // level boxes: the menu's cards, or the small numbered squares at the top
+    if(G.mode==='intro'){ for(let i=0;i<NL;i++){ const bx=450+34+i*128, by=200+480-130; if(x>bx&&x<bx+118&&y>by&&y<by+52) return i; } }
+    if(!CLEAN){ for(let i=0;i<NL;i++){ const bx=896+i*32; if(x>bx-4&&x<bx+26&&y>48&&y<100) return i; } } return -1; };
+  { const pi=pickAt(); if(pi>=0){ loadLevel(pi); newGame(); G.mode='intro'; G.menu=true; beep(500,.06); return; } }
   if(G.mode!=='play'){ if(G.mode==='won' && LVI<NL-1 && !CLEAN){ loadLevel(LVI+1); newGame(); return; } if(G.mode!=='intro') newGame(); G.mode='play'; return; }
   if(G.seq){ // click the arrow keys in the callout
     (G.seq.btns||[]).forEach(b=>{ if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h) seqInput(b.d); }); return; }
@@ -502,7 +508,7 @@ function tip(){
 }
 /* ---------------- screens ---------------- */
 function overlay(){
-  if(G.mode==='intro' && !CLEAN){
+  if(G.mode==='intro' && (!CLEAN || G.menu)){
     ctx.fillStyle='rgba(0,0,0,.84)'; ctx.fillRect(0,0,W,H);
     const bx=450, by=200, bw=700, bh=480; ctx.strokeStyle=WHITE; ctx.lineWidth=1.4; ctx.strokeRect(bx+.5,by+.5,bw,bh);
     text(`core/  ·  LOCKED 2:1  ·  ${LV.sub}`,bx+32,by+48,{size:12,col:DIM,sp:3});
@@ -513,7 +519,7 @@ function overlay(){
       ctx.strokeStyle= cur?WHITE:'rgba(255,255,255,.3)'; ctx.lineWidth=cur?2:1; ctx.strokeRect(x+.5,y+.5,118,52);
       text(`0${i+1}`,x+12,y+22,{size:11,col:cur?WHITE:DIM,sp:2}); text(LEVELS[i].name,x+12,y+40,{size:10,col:cur?WHITE:DIM,sp:1});
       if(done) text('✓',x+104,y+22,{size:12,col:WHITE,align:'right',sp:0}); }
-    text('1–5 · choose level',bx+34,by+bh-58,{size:10,col:DIM,sp:2});
+    text('1–5 or click · choose level   ·   ESC · back to this menu',bx+34,by+bh-58,{size:10,col:DIM,sp:2});
     text('PRESS ENTER',bx+bw/2,by+bh-26,{size:14,col:Math.floor(G.t*2)%2?WHITE:DIM,align:'center',sp:5});
   }
   if(G.mode==='lost'){
