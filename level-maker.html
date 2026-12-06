@@ -101,7 +101,7 @@
 </div>
 <div id="toast"></div>
 <div id="pzoom">
-  <h4>ZOOM</h4>
+  <h4>ZOOM</h4><div style="font-size:9px;color:rgba(255,255,255,.4);letter-spacing:1px;margin-top:-6px">Z to hide</div>
   <div id="pzv">2.10×</div>
   <div id="pzsrc"></div>
   <input id="pzr" type="range" min="0.6" max="3.5" step="0.05" value="2.1">
@@ -482,7 +482,7 @@ $('#pzLv').onclick=e=>{ e.target.blur(); L.zoom=+ZM.toFixed(2); touch(); zoomUI(
 $('#pzClr').onclick=e=>{ e.target.blur(); delete L.zoom; touch(); ZM=PL.defZoom||2.1; zoomUI(); toast('this level uses the default zoom · press SAVE to keep it'); };
 PL.open=function(){
   if(!L.entry){ toast('place an ENTRY first'); return; } if(!L.core){ toast('place a CORE first'); return; }
-  PL.on=true; pv.style.display='block'; $('#pzoom').classList.add('on'); ZM=L.zoom||PL.defZoom||2.1; zoomUI(); fitp(); start(); last=performance.now(); requestAnimationFrame(loop); };
+  PL.on=true; pv.style.display='block'; PL.zbar=(()=>{ try{ return localStorage.getItem('seed_lm_zbar')==='1'; }catch(e){ return false; } })(); $('#pzoom').classList.toggle('on',PL.zbar); ZM=L.zoom||PL.defZoom||2.1; zoomUI(); fitp(); start(); last=performance.now(); requestAnimationFrame(loop); };
 PL.close=function(){ PL.on=false; pv.style.display='none'; $('#pzoom').classList.remove('on'); status(); };
 function fitp(){ const d=devicePixelRatio||1; PW=innerWidth; PH=innerHeight; pv.width=PW*d; pv.height=PH*d; pv.style.width=PW+'px'; pv.style.height=PH+'px'; }
 addEventListener('resize',()=>{ if(PL.on) fitp(); });
@@ -528,6 +528,7 @@ function update(dt){
 }
 addEventListener('keydown',e=>{ if(!PL.on) return; e.stopImmediatePropagation();
   if(e.code==='Escape'){ if(G.seq){ G.seq=null; say('sequence aborted'); } else PL.close(); e.preventDefault(); return; }
+  if(e.code==='KeyZ'){ PL.zbar=!PL.zbar; $('#pzoom').classList.toggle('on',PL.zbar); try{ localStorage.setItem('seed_lm_zbar',PL.zbar?'1':'0'); }catch(_){} return; }
   if(e.code==='KeyR'){ start(); return; }
   if(G.mode!=='play'){ if(e.code==='Enter'||e.code==='Space') start(); return; }
   const d=KM[e.code]; if(G.seq){ if(d){ e.preventDefault(); seqKey(d); } return; }
@@ -600,7 +601,7 @@ function loop(now){
   // tiny readout
   T('TEST PLAY · '+(L.name||'untitled').toUpperCase(),24,32,11,'#fff','left',2.5);
   T(`${L.layers[G.pl.n.l]?.name||''}   ·   FRAGMENTS ${G.delivered}/${G.frags.length}   ·   TRACE ${G.trace.toFixed(0)}%   ·   ${Math.floor(Math.max(0,G.time)/60)}:${String(Math.floor(Math.max(0,G.time)%60)).padStart(2,'0')}`,24,54,10,'rgba(255,255,255,.6)','left',1.5);
-  T('arrows / WASD move  ·  SPACE portal  ·  R restart  ·  wheel or bar to zoom  ·  ESC back to editor',PW-24,32,10,'rgba(255,255,255,.45)','right',1);
+  T('arrows / WASD move  ·  SPACE portal  ·  R restart  ·  wheel zoom  ·  Z zoom bar  ·  ESC back to editor',PW-24,32,10,'rgba(255,255,255,.45)','right',1);
   G.log.forEach((l,i)=>T('› '+l.s,24,PH-24-(G.log.length-1-i)*17,10,`rgba(255,255,255,${clampv(1-(G.t-l.t)/9,.25,1)})`,'left',.5));
   if(G.seq) drawSeq();
   if(G.flash>0){ g.fillStyle=`rgba(255,59,71,${G.flash*.28})`; g.fillRect(0,0,PW,PH); }
