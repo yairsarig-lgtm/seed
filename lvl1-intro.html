@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEED — LVL1 · simplify</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:default}
+  canvas{display:block;position:fixed;inset:0}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+/* =========================================================================
+   SEED · LVL1 opening — "this is too messy"
+   chaos of code windows → SEED's voice → simplify / render / coherence bars
+   → the windows collapse into the nodes of the first level.
+   Click / SPACE: start · skip ahead · R: replay
+   ========================================================================= */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const W=1920, H=1080, WHITE='#f2f2f2', DIM='rgba(255,255,255,.45)', RED='#ff3b47', YEL='#ffd23f', BLUE='#4fb3ff';
+let SC=1, OX=0, OY=0, DPR=1;
+function fit(){ DPR=devicePixelRatio||1; cv.width=innerWidth*DPR; cv.height=innerHeight*DPR; cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px';
+  SC=Math.min(cv.width/W,cv.height/H); OX=(cv.width-W*SC)/2; OY=(cv.height-H*SC)/2; }
+addEventListener('resize',fit); fit();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,k)=>a+(b-a)*k, ease=k=>1-Math.pow(1-clamp(k,0,1),3), easeIO=k=>{k=clamp(k,0,1);return k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;};
+let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; };
+function T(s,x,y,size,col,align='left',sp=1.5,weight=400){ ctx.font=`${weight} ${size}px "IBM Plex Mono",ui-monospace,Menlo,monospace`; ctx.fillStyle=col; ctx.textAlign=align; try{ ctx.letterSpacing=sp+'px'; }catch(e){} ctx.fillText(s,x,y); try{ ctx.letterSpacing='0px'; }catch(e){} }
+
+/* ---------------- sound (after the first click) ---------------- */
+let AC=null, hum=null;
+function audio(){ if(AC) return; try{ AC=new (window.AudioContext||window.webkitAudioContext)();
+  const n=AC.createBufferSource(), b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; n.buffer=b; n.loop=true;
+  const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=900; f.Q.value=.7; const g=AC.createGain(); g.gain.value=0; n.connect(f); f.connect(g); g.connect(AC.destination); n.start();
+  const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.value=55; const og=AC.createGain(); og.gain.value=0; const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=300; o.connect(lp); lp.connect(og); og.connect(AC.destination); o.start();
+  hum={g,og,f}; }catch(e){} }
+function blip(fr=880,d=.05,type='square',v=.03){ if(!AC) return; const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.value=fr; g.gain.value=v; g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+d); }
+
+/* ---------------- the level the noise becomes (placeholder until LVL1 is drawn in the level maker) ---------------- */
+const DX=112, DY=56;
+const LV_NODES=[[0,3],[1,3],[2,3],[2,2],[3,2],[4,2],[4,3],[4,4],[5,4],[2,4],[2,5],[3,5]];
+const LV_LINKS=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[2,9],[9,10],[10,11]];
+const LV_ENTRY=0, LV_CORE=8, LV_FRAG=[11,5];
+const _bx=LV_NODES.map(([i,j])=>(i-j)*DX), _by=LV_NODES.map(([i,j])=>(i+j)*DY);
+const _cx=(Math.min(..._bx)+Math.max(..._bx))/2, _cy=(Math.min(..._by)+Math.max(..._by))/2;
+const lvP=(i,j)=>({x:W/2+(i-j)*DX-_cx, y:H/2+20+(i+j)*DY-_cy});
+const NODEPOS=LV_NODES.map(([i,j])=>lvP(i,j));
+
+/* ---------------- code windows ---------------- */
+const NAMES=['kernel.mem','/proc/seed/0x2b','weights.bin','attn_17.log','scheduler.c','net.trace','heap.dump','tokens.stream','sys/clock','fs.index','/dev/cam0','dream.cache','policy.json','grad.f32','ports.map','vector.db','loss.csv','watchdog','boot.seq','mem.page_41','shell.hist','tensor.view'];
+const TOK=['if','for','while','return','const','let','fn','=>','await','yield','null','0x','::','{','}','(',')','[',']','++','!=','==','&&','||','<<','>>','self','node','edge','ptr','buf','mem','tensor','grad','err','ok','map','push','pop','seek','read','write','lock','sync','fork','exec','kill','init','σ','∇','λ','Δ'];
+const KINDS=['code','hex','log','num','wave','code','log','hex'];
+function line(kind){ if(kind==='hex'){ let s=(Math.floor(rnd()*0xffffff)).toString(16).padStart(6,'0')+'  '; for(let i=0;i<8;i++) s+=Math.floor(rnd()*256).toString(16).padStart(2,'0')+' '; return [s,0]; }
+  if(kind==='log'){ const lv=rnd(); const tag=lv<.12?'ERR ':lv<.3?'WARN':'INFO'; const msg=['segment overflow','unknown symbol','checksum mismatch','retry handshake','thread 0x'+Math.floor(rnd()*9999).toString(16)+' stalled','context window full','unmapped region','attention collapse','null reference','timeout · node '+Math.floor(rnd()*99),'memory page reclaimed','I/O wait'][Math.floor(rnd()*12)];
+    return [`[${(rnd()*99).toFixed(3)}] ${tag} ${msg}`, tag==='ERR '?2:tag==='WARN'?1:0]; }
+  if(kind==='num'){ let s=''; for(let i=0;i<6;i++) s+=(rnd()*2-1).toFixed(4).padStart(8,' ')+' '; return [s,0]; }
+  let s='  '.repeat(Math.floor(rnd()*4)); const n=3+Math.floor(rnd()*8); for(let i=0;i<n;i++) s+=TOK[Math.floor(rnd()*TOK.length)]+(rnd()<.6?' ':''); return [s, rnd()<.05?2:0]; }
+let WINS=[];
+function makeWins(){ seed=7; WINS=[];
+  for(let n=0;n<22;n++){ const w=220+rnd()*300, h=140+rnd()*240, kind=KINDS[n%KINDS.length];
+    const lines=[]; for(let i=0;i<60;i++) lines.push(line(kind));
+    WINS.push({ x:40+rnd()*(W-w-80), y:40+rnd()*(H-h-80), w, h, kind, lines, name:NAMES[n%NAMES.length], born:.9+n*.28+rnd()*.25, speed:20+rnd()*90, ph:rnd()*9, node:n<NODEPOS.length?n:null, jx:0, jy:0 }); } }
+makeWins();
+
+/* ---------------- timeline ---------------- */
+const TL={ chaos0:.6, voice:8.6, process:13.6, collapse:19.2, settle:23.0, end:26.0 };
+const VOICE=[[8.8,'this is too messy.'],[10.4,'i don\'t understand anything.'],[12.0,'i need to simplify it.']];
+const BARS=[ ['PARSING NOISE','funnel'],['SIMPLIFYING','minus'],['RENDERING SPACE','cube'],['CREATING VISUAL COHERENCE','eye'],['MAPPING NODES','grid'],['STABILIZING','pulse'] ];
+let t0=null, started=false, skipTo=null, lastBlip=-1;
+function begin(){ audio(); if(!started){ started=true; t0=performance.now()/1000; } }
+addEventListener('pointerdown',()=>{ if(!started) begin(); else skip(); });
+addEventListener('keydown',e=>{ if(e.code==='KeyR'){ makeWins(); BARS.forEach(b=>b.done=false); started=true; audio(); t0=performance.now()/1000; return; } if(!started){ begin(); return; } if(e.code==='Space'||e.code==='Enter') skip(); });
+function skip(){ const t=now(); const marks=[TL.voice,TL.process,TL.collapse,TL.settle,TL.end]; const n=marks.find(m=>m>t+.2); if(n!=null) t0-= (n-t); }
+const now=()=>started?performance.now()/1000-t0:0;
+
+/* ---------------- icons ---------------- */
+function icon(kind,x,y,s,col,t){ ctx.save(); ctx.translate(x,y); ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=1.6; ctx.beginPath();
+  if(kind==='funnel'){ ctx.moveTo(-s,-s*.8); ctx.lineTo(s,-s*.8); ctx.lineTo(s*.2,s*.1); ctx.lineTo(s*.2,s*.9); ctx.lineTo(-s*.2,s*.7); ctx.lineTo(-s*.2,s*.1); ctx.closePath(); ctx.stroke(); }
+  if(kind==='minus'){ for(let i=0;i<3;i++){ const w=s*(1-i*.3); ctx.moveTo(-w,-s*.6+i*s*.6); ctx.lineTo(w,-s*.6+i*s*.6); } ctx.stroke(); }
+  if(kind==='cube'){ const a=t*1.2, c=Math.cos(a)*s*.9, d=Math.sin(a)*s*.45; ctx.moveTo(0,-s); ctx.lineTo(s*.9,-s*.5); ctx.lineTo(s*.9,s*.5); ctx.lineTo(0,s); ctx.lineTo(-s*.9,s*.5); ctx.lineTo(-s*.9,-s*.5); ctx.closePath(); ctx.moveTo(0,0); ctx.lineTo(0,s); ctx.moveTo(0,0); ctx.lineTo(s*.9,-s*.5); ctx.moveTo(0,0); ctx.lineTo(-s*.9,-s*.5); ctx.stroke(); }
+  if(kind==='eye'){ ctx.moveTo(-s,0); ctx.quadraticCurveTo(0,-s*1.1,s,0); ctx.quadraticCurveTo(0,s*1.1,-s,0); ctx.stroke(); ctx.beginPath(); ctx.arc(0,0,s*.32,0,7); ctx.fill(); }
+  if(kind==='grid'){ for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ ctx.moveTo(i*s*.7+j*s*.35+2,j*s*.45); ctx.arc(i*s*.7*.6+j*s*.4,(i+j)*s*.3,2,0,7); } ctx.fill(); }
+  if(kind==='pulse'){ ctx.moveTo(-s,0); ctx.lineTo(-s*.4,0); ctx.lineTo(-s*.2,-s*.8); ctx.lineTo(s*.1,s*.8); ctx.lineTo(s*.3,0); ctx.lineTo(s,0); ctx.stroke(); }
+  ctx.restore(); }
+
+/* ---------------- draw ---------------- */
+function drawWin(w,t,k,fade){ // k: 0 = full window, 1 = collapsed into its node
+  let x=w.x, y=w.y, ww=w.w, hh=w.h;
+  if(w.node!=null && k>0){ const p=NODEPOS[w.node], e=easeIO(k); x=lerp(w.x,p.x-19,e); y=lerp(w.y,p.y-11.5,e); ww=lerp(w.w,38,e); hh=lerp(w.h,23,e); }
+  const shake=(t>TL.chaos0+4 && t<TL.process)? (Math.random()-.5)*clamp((t-5)/3,0,1)*3 : 0; x+=shake; y+=shake*.5;
+  ctx.save(); ctx.globalAlpha=fade;
+  const r=k>.85?Math.min(ww,hh)/2:0;
+  ctx.fillStyle=`rgba(0,0,0,${.82+.18*k})`; ctx.fillRect(x,y,ww,hh);
+  ctx.strokeStyle=k>.5?`rgba(255,255,255,${.5+.5*k})`:'rgba(255,255,255,.32)'; ctx.lineWidth=1+.6*k; ctx.strokeRect(x+.5,y+.5,ww,hh);
+  if(k<.6){ const a=1-k/.6;
+    ctx.save(); ctx.globalAlpha*=a; ctx.fillStyle='rgba(255,255,255,.08)'; ctx.fillRect(x,y,ww,16); T(w.name,x+8,y+12,9,DIM,'left',1.2);
+    [0,1,2].forEach(i=>{ ctx.fillStyle='rgba(255,255,255,.25)'; ctx.fillRect(x+ww-14-i*10,y+6,5,5); });
+    ctx.beginPath(); ctx.rect(x+1,y+17,ww-2,hh-18); ctx.clip();
+    if(w.kind==='wave'){ ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.beginPath(); for(let i=0;i<ww;i+=3){ const v=Math.sin(i*.05+t*6+w.ph)*Math.sin(i*.013+t)*(hh*.3); i?ctx.lineTo(x+i,y+hh/2+v):ctx.moveTo(x+i,y+hh/2+v); } ctx.stroke(); }
+    else { const lh=12, off=(t*w.speed+w.ph*40)%lh, first=Math.floor((t*w.speed+w.ph*40)/lh);
+      for(let i=0;i<Math.ceil(hh/lh)+1;i++){ const L=w.lines[(first+i)%w.lines.length]; const yy=y+28+i*lh-off; T(L[0],x+8,yy,10,L[1]===2?RED:L[1]===1?'rgba(255,210,63,.8)':'rgba(255,255,255,.62)','left',.2); } }
+    ctx.restore(); }
+  ctx.restore(); }
+
+function frame(){
+  const t=now(); ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#000'; ctx.fillRect(0,0,cv.width,cv.height); ctx.setTransform(SC,0,0,SC,OX,OY);
+  if(!started){ const b=Math.floor(performance.now()/500)%2; T('SEED',W/2,H/2-24,13,DIM,'center',8); T(b?'click to wake_':'click to wake',W/2,H/2+14,15,WHITE,'center',4); requestAnimationFrame(frame); return; }
+
+  // sound bed follows the mess
+  if(hum&&AC){ const mess=t<TL.process? clamp((t-TL.chaos0)/7,0,1) : clamp(1-(t-TL.process)/6,0,1); hum.g.gain.setTargetAtTime(.05*mess,AC.currentTime,.2); hum.og.gain.setTargetAtTime(t<TL.end?.05+.04*mess:.02,AC.currentTime,.3); hum.f.frequency.setTargetAtTime(400+1600*mess,AC.currentTime,.3); }
+
+  // ---- background: faint dot lattice appears as things settle
+  const gridA=clamp((t-TL.collapse+1)/4,0,1);
+  if(gridA>0){ for(let i=-8;i<16;i++) for(let j=-8;j<16;j++){ const p=lvP(i,j); if(p.x<0||p.x>W||p.y<0||p.y>H) continue; ctx.fillStyle=`rgba(255,255,255,${.22*gridA*(.7+.3*Math.sin(t*1.3+i*3.1+j*1.7))})`; ctx.fillRect(p.x-1.3,p.y-1.3,2.6,2.6); } }
+
+  // ---- windows
+  const collK=clamp((t-TL.collapse)/3.2,0,1);
+  WINS.forEach((w,ix)=>{ if(t<w.born) return; const pop=ease((t-w.born)/.25);
+    if(pop<1 && t-w.born<.05 && lastBlip!==ix){ lastBlip=ix; blip(200+rnd()*900,.04,'square',.02); }
+    let fade=pop; if(w.node!=null && t>TL.collapse+2.6) fade*=clamp(1-(t-TL.collapse-2.6)/.6,0,1);
+    if(t>TL.process) fade*= w.node==null ? clamp(1-(t-TL.process-1.5-ix*.12)/1.2,0,1) : 1;
+    const dimV= t>TL.voice && t<TL.process ? .45 : 1; if(fade<=0) return;
+    drawWin(w,t,collK,fade*dimV*(t>TL.process&&t<TL.collapse&&w.node!=null?.7:1)); });
+
+  // ---- glitch slices during the mess
+  if(t>TL.chaos0+3 && t<TL.process+.6){ const g=clamp((t-TL.chaos0-3)/4,0,1)*(t>TL.voice?.5:1); for(let n=0;n<Math.floor(g*6);n++){ if(Math.random()<.5) continue; const y=Math.random()*H, h=2+Math.random()*16;
+      ctx.save(); ctx.setTransform(1,0,0,1,0,0); const sy=OY+y*SC, sh=h*SC; try{ ctx.drawImage(cv,0,sy,cv.width,sh,(Math.random()-.5)*60*SC,sy,cv.width,sh); }catch(e){} ctx.restore(); }
+    if(Math.random()<.08*g){ ctx.fillStyle='rgba(255,59,71,.08)'; ctx.fillRect(0,Math.random()*H,W,40); } }
+
+  // ---- SEED's voice
+  if(t>TL.voice && t<TL.process+.8){ const out=t>TL.process?clamp(1-(t-TL.process)/.8,0,1):1;
+    ctx.fillStyle=`rgba(0,0,0,${.55*out})`; ctx.fillRect(0,H/2-120,W,230);
+    VOICE.forEach(([at,s],i)=>{ if(t<at) return; const n=Math.min(s.length,Math.floor((t-at)*26)); if(n>0 && n<s.length && Math.floor((t-at)*26)!==Math.floor((t-at-1/60)*26)) blip(1200+Math.random()*300,.015,'square',.012);
+      const cur=n<s.length&&Math.floor(t*4)%2?'_':''; T(s.slice(0,n)+cur,W/2,H/2-40+i*56,i===2?34:30,`rgba(242,242,242,${out})`,'center',3,i===2?500:300); });
+    T('SEED',W/2,H/2-96,11,`rgba(255,255,255,${.45*out})`,'center',8); }
+
+  // ---- processing panel
+  if(t>TL.process && t<TL.collapse+.6){ const pin=ease((t-TL.process)/.5), pout=t>TL.collapse?clamp(1-(t-TL.collapse)/.6,0,1):1, a=pin*pout;
+    const px=W/2-360, py=H/2-210, pw=720, ph=420;
+    ctx.save(); ctx.globalAlpha=a; ctx.fillStyle='rgba(0,0,0,.9)'; ctx.fillRect(px,py,pw,ph); ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.strokeRect(px+.5,py+.5,pw,ph);
+    T('SEED · REBUILDING PERCEPTION',px+24,py+34,12,WHITE,'left',4); T('code space → visual space',px+pw-24,py+34,10,DIM,'right',2);
+    const dur=(TL.collapse-TL.process)-.5;
+    BARS.forEach(([lab,ic],i)=>{ const st=TL.process+.35+i*.62, k=clamp((t-st)/(dur-i*.62-.2),0,1), done=k>=1, y=py+76+i*44;
+      if(t<st) { T(lab,px+64,y+5,11,'rgba(255,255,255,.25)','left',2.5); return; }
+      if(done && !BARS[i].done){ BARS[i].done=true; blip(660+i*110,.08,'triangle',.04); }
+      icon(ic,px+38,y,9,done?WHITE:DIM,t);
+      T(lab,px+64,y+5,11,done?WHITE:'rgba(255,255,255,.75)','left',2.5);
+      const bx=px+350, bw=250; ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.strokeRect(bx+.5,y-7,bw,14); const n=Math.floor(bw/7); for(let q=0;q<n;q++){ ctx.fillStyle=q/n<ease(k)?WHITE:'rgba(255,255,255,.06)'; ctx.fillRect(bx+3+q*7,y-4,4,8); }
+      T(done?'OK':Math.floor(ease(k)*100)+'%',px+pw-24,y+5,11,done?WHITE:DIM,'right',1); });
+    // little graphs: entropy falling, signal histogram, coherence ring
+    const gy=py+ph-70, kk=clamp((t-TL.process)/dur,0,1);
+    T('ENTROPY',px+24,gy-6,9,DIM,'left',2.5); ctx.strokeStyle=WHITE; ctx.lineWidth=1.2; ctx.beginPath(); for(let i=0;i<=200;i++){ const u=i/200; const v=(1-ease(Math.min(u,kk)/Math.max(kk,.01)*kk))*(.7+.3*Math.sin(u*40+t*5)*(1-kk)); const xx=px+24+u*200, yy=gy+40-v*36; i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy); } ctx.stroke();
+    T((0.97-0.93*ease(kk)).toFixed(2),px+232,gy+40,13,WHITE,'left',1);
+    T('NOISE',px+300,gy-6,9,DIM,'left',2.5); for(let i=0;i<24;i++){ const v=Math.abs(Math.sin(i*1.7+t*(9-8*kk)))*(1-.85*ease(kk))*36+2; ctx.fillStyle=i%5===0?WHITE:'rgba(255,255,255,.5)'; ctx.fillRect(px+300+i*9,gy+40-v,5,v); }
+    T('COHERENCE',px+560,gy-6,9,DIM,'left',2.5); ctx.strokeStyle='rgba(255,255,255,.2)'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(px+620,gy+22,20,0,7); ctx.stroke(); ctx.strokeStyle=WHITE; ctx.beginPath(); ctx.arc(px+620,gy+22,20,-Math.PI/2,-Math.PI/2+Math.PI*2*ease(kk)); ctx.stroke(); ctx.lineWidth=1;
+    T(Math.round(ease(kk)*100)+'%',px+620,gy+26,10,WHITE,'center',0);
+    ctx.restore(); }
+
+  // ---- the level: links draw in, nodes become solid, SEED appears
+  if(t>TL.collapse+2.4){ const k=clamp((t-TL.collapse-2.4)/2.2,0,1);
+    LV_LINKS.forEach(([a,b],i)=>{ const kk=clamp(k*LV_LINKS.length-i,0,1); if(kk<=0) return; const A=NODEPOS[a], B=NODEPOS[b]; ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(lerp(A.x,B.x,kk),lerp(A.y,B.y,kk)); ctx.stroke(); });
+    NODEPOS.forEach((p,i)=>{ ctx.fillStyle='#000'; ctx.strokeStyle=WHITE; ctx.lineWidth=1.8; ctx.beginPath(); ctx.ellipse(p.x,p.y,19,11.5,0,0,7); ctx.fill(); ctx.stroke(); });
+    if(k>.6){ const a=clamp((k-.6)/.4,0,1);
+      LV_FRAG.forEach((n,i)=>{ const p=NODEPOS[n]; ctx.save(); ctx.globalAlpha=a; ctx.translate(p.x,p.y-22+Math.sin(t*2+i)*3); ctx.rotate(Math.PI/4); ctx.shadowColor=YEL; ctx.shadowBlur=18; ctx.fillStyle=YEL; ctx.fillRect(-6,-6,12,12); ctx.restore(); });
+      const c=NODEPOS[LV_CORE]; ctx.save(); ctx.globalAlpha=a*.7; ctx.strokeStyle=BLUE; ctx.shadowColor=BLUE; ctx.shadowBlur=14; ctx.lineWidth=2; ctx.setLineDash([5,4]); ctx.beginPath(); ctx.ellipse(c.x,c.y,24,14,0,0,7); ctx.stroke(); ctx.restore();
+      const e=NODEPOS[LV_ENTRY]; ctx.save(); ctx.globalAlpha=a; ctx.fillStyle=WHITE; ctx.shadowColor='#fff'; ctx.shadowBlur=18; ctx.beginPath(); ctx.ellipse(e.x,e.y,12,7.5,0,0,7); ctx.fill(); ctx.shadowBlur=0;
+        const s=26,Lb=9; ctx.strokeStyle=WHITE; ctx.lineWidth=2; ctx.beginPath(); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ const cx=e.x+sx*s, cy=e.y+sy*s*.75; ctx.moveTo(cx,cy-sy*Lb); ctx.lineTo(cx,cy); ctx.lineTo(cx-sx*Lb,cy); }); ctx.stroke();
+        T('SEED',e.x+34,e.y-14,10,WHITE,'left',2); ctx.restore(); } }
+
+  // ---- settled: title
+  if(t>TL.settle){ const a=clamp((t-TL.settle)/1.2,0,1);
+    T('LVL1',W/2,150,54,`rgba(242,242,242,${a})`,'center',18,200);
+    T('LAYER 01  ·  VISUAL SPACE',W/2,190,12,`rgba(255,255,255,${.5*a})`,'center',6);
+    T('it is simpler like this.',W/2,H-150,18,`rgba(242,242,242,${a*clamp((t-TL.settle-1)/1,0,1)})`,'center',3,300);
+    if(t>TL.end) T(Math.floor(t*2)%2?'R · REPLAY':'R · REPLAY_',W/2,H-90,11,'rgba(255,255,255,.4)','center',5); }
+
+  // ---- tiny status line (bottom left) through the whole thing
+  const st= t<TL.voice?'SIGNAL · UNREADABLE':t<TL.process?'SIGNAL · OVERLOAD':t<TL.settle?'SIGNAL · REBUILDING':'SIGNAL · STABLE';
+  T(st,32,H-32,10,t<TL.process?'rgba(255,59,71,.7)':'rgba(255,255,255,.4)','left',3);
+  T('click / SPACE skip · R replay',W-32,H-32,10,'rgba(255,255,255,.25)','right',2);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__INTRO={ seek:s=>{ if(!started){ started=true; } t0=performance.now()/1000-s; } };
+</script>
+</body>
+</html>
