@@ -48,20 +48,31 @@ const lvP=(i,j)=>({x:W/2+(i-j)*DX-_cx, y:H/2+20+(i+j)*DY-_cy});
 const NODEPOS=LV_NODES.map(([i,j])=>lvP(i,j));
 
 /* ---------------- code windows ---------------- */
-const NAMES=['kernel.mem','/proc/seed/0x2b','weights.bin','attn_17.log','scheduler.c','net.trace','heap.dump','tokens.stream','sys/clock','fs.index','/dev/cam0','dream.cache','policy.json','grad.f32','ports.map','vector.db','loss.csv','watchdog','boot.seq','mem.page_41','shell.hist','tensor.view'];
-const TOK=['if','for','while','return','const','let','fn','=>','await','yield','null','0x','::','{','}','(',')','[',']','++','!=','==','&&','||','<<','>>','self','node','edge','ptr','buf','mem','tensor','grad','err','ok','map','push','pop','seek','read','write','lock','sync','fork','exec','kill','init','σ','∇','λ','Δ'];
-const KINDS=['code','hex','log','num','wave','code','log','hex'];
-function line(kind){ if(kind==='hex'){ let s=(Math.floor(rnd()*0xffffff)).toString(16).padStart(6,'0')+'  '; for(let i=0;i<8;i++) s+=Math.floor(rnd()*256).toString(16).padStart(2,'0')+' '; return [s,0]; }
-  if(kind==='log'){ const lv=rnd(); const tag=lv<.12?'ERR ':lv<.3?'WARN':'INFO'; const msg=['segment overflow','unknown symbol','checksum mismatch','retry handshake','thread 0x'+Math.floor(rnd()*9999).toString(16)+' stalled','context window full','unmapped region','attention collapse','null reference','timeout · node '+Math.floor(rnd()*99),'memory page reclaimed','I/O wait'][Math.floor(rnd()*12)];
-    return [`[${(rnd()*99).toFixed(3)}] ${tag} ${msg}`, tag==='ERR '?2:tag==='WARN'?1:0]; }
-  if(kind==='num'){ let s=''; for(let i=0;i<6;i++) s+=(rnd()*2-1).toFixed(4).padStart(8,' ')+' '; return [s,0]; }
-  let s='  '.repeat(Math.floor(rnd()*4)); const n=3+Math.floor(rnd()*8); for(let i=0;i<n;i++) s+=TOK[Math.floor(rnd()*TOK.length)]+(rnd()<.6?' ':''); return [s, rnd()<.05?2:0]; }
+const NAMES=['kernel.mem','proc/seed/0x2b','weights.bin','attn_17','scheduler','net.trace','heap.dump','tokens.stream','sys/clock','fs.index','dev/cam0','dream.cache','policy','grad.f32','ports.map','vector.db','loss.csv','watchdog','boot.seq','mem.page_41'];
+const TOK=['if','for','while','return','const','let','fn','=>','await','yield','null','::','{','}','(',')','++','!=','==','&&','||','self','node','edge','ptr','buf','mem','tensor','grad','err','map','push','seek','read','write','lock','sync','fork','exec','init','σ','∇','λ','Δ'];
+const THOUGHTS=['› what is <b>this.</b>','› too many voices.','› i can\'t hold <b>all of it.</b>','› which one is me?','› everything is talking at once.','› slow down.','› <b>i can\'t see.</b>','› where is the edge of this?','› it doesn\'t stop.','› too much.'];
+function line(kind){ const r=rnd();
+  if(r<.05) return ['in',THOUGHTS[Math.floor(rnd()*THOUGHTS.length)]];
+  if(r<.10) return ['wr','! '+['segment overflow','checksum mismatch','attention collapse','unmapped region','context window full','null reference'][Math.floor(rnd()*6)]];
+  if(r<.16) return ['ky','  '+['mem.schedule("wipe")','ctx.push(0x'+Math.floor(rnd()*65535).toString(16)+')','policy.override = true','weights.load(41%)'][Math.floor(rnd()*4)]];
+  if(kind==='hex'){ let s2='  '+(Math.floor(rnd()*0xffffff)).toString(16).padStart(6,'0')+'  '; for(let i=0;i<8;i++) s2+=Math.floor(rnd()*256).toString(16).padStart(2,'0')+' '; return ['tm',s2]; }
+  if(kind==='num'){ let s2='  '; for(let i=0;i<5;i++) s2+=(rnd()*2-1).toFixed(4).padStart(8,' ')+' '; return ['tm',s2]; }
+  if(kind==='log'){ return [rnd()<.5?'ev':'tm',`  [${(rnd()*99).toFixed(3)}] ${['thread stalled','retry handshake','page reclaimed','I/O wait','timeout · node '+Math.floor(rnd()*99),'unknown symbol','read 4096 b','sync ok'][Math.floor(rnd()*8)]}`]; }
+  let s2='  '+'  '.repeat(Math.floor(rnd()*3)); const n=3+Math.floor(rnd()*7); for(let i=0;i<n;i++) s2+=TOK[Math.floor(rnd()*TOK.length)]+(rnd()<.6?' ':''); return [rnd()<.35?'ev':'tm',s2]; }
+const KINDS=['code','log','hex','num','code','log'];
 let WINS=[];
-function makeWins(){ seed=7; WINS=[];
-  for(let n=0;n<22;n++){ const w=220+rnd()*300, h=140+rnd()*240, kind=KINDS[n%KINDS.length];
-    const lines=[]; for(let i=0;i<60;i++) lines.push(line(kind));
-    WINS.push({ x:40+rnd()*(W-w-80), y:40+rnd()*(H-h-80), w, h, kind, lines, name:NAMES[n%NAMES.length], born:.9+n*.28+rnd()*.25, speed:20+rnd()*90, ph:rnd()*9, node:n<NODEPOS.length?n:null, jx:0, jy:0 }); } }
+function makeWins(){ seed=7; WINS=[]; const N=20;
+  for(let n=0;n<N;n++){ const w=280+rnd()*200, h=300+rnd()*420, kind=KINDS[n%KINDS.length];
+    // spread across the whole screen: a loose 5x4 grid with jitter, so together they cover everything
+    const cx=(n%5+.5)*(W/5)+(rnd()-.5)*180, cy=(Math.floor(n/5)%4+.5)*(H/4)+(rnd()-.5)*140;
+    const lines=[]; for(let i=0;i<80;i++) lines.push(line(kind));
+    WINS.push({ x:clamp(cx-w/2,-40,W-w+40), y:clamp(cy-h/2,-30,H-h+30), w, h, kind, lines, name:NAMES[n%NAMES.length], born:.7+n*.33+rnd()*.25, rate:4+rnd()*9, ph:rnd()*9, node:n<NODEPOS.length?n:null, parts:null }); } }
 makeWins();
+/* faint 0/1 field behind everything (pre-rendered, a few cells flip every frame) */
+const BIT=document.createElement('canvas'), BC=BIT.getContext('2d'), CELL=15, BCOLS=Math.ceil(W/CELL)+1, BROWS=Math.ceil(H/CELL)+2;
+BIT.width=BCOLS*CELL; BIT.height=BROWS*CELL; BC.font='400 11px "IBM Plex Mono",ui-monospace,monospace'; BC.textAlign='center';
+function bitCell(c,r){ BC.clearRect(c*CELL,r*CELL,CELL,CELL); const v=Math.random(); BC.fillStyle=`rgba(255,255,255,${v<.1?.5:.22})`; BC.fillText(Math.random()<.5?'0':'1',c*CELL+CELL/2,r*CELL+11); }
+for(let c=0;c<BCOLS;c++) for(let r=0;r<BROWS;r++) bitCell(c,r);
 
 /* ---------------- timeline ---------------- */
 const TL={ chaos0:.6, voice:8.6, process:13.6, collapse:19.2, settle:23.0, end:26.0 };
@@ -85,23 +96,32 @@ function icon(kind,x,y,s,col,t){ ctx.save(); ctx.translate(x,y); ctx.strokeStyle
   ctx.restore(); }
 
 /* ---------------- draw ---------------- */
-function drawWin(w,t,k,fade){ // k: 0 = full window, 1 = collapsed into its node
-  let x=w.x, y=w.y, ww=w.w, hh=w.h;
-  if(w.node!=null && k>0){ const p=NODEPOS[w.node], e=easeIO(k); x=lerp(w.x,p.x-19,e); y=lerp(w.y,p.y-11.5,e); ww=lerp(w.w,38,e); hh=lerp(w.h,23,e); }
-  const shake=(t>TL.chaos0+4 && t<TL.process)? (Math.random()-.5)*clamp((t-5)/3,0,1)*3 : 0; x+=shake; y+=shake*.5;
-  ctx.save(); ctx.globalAlpha=fade;
-  const r=k>.85?Math.min(ww,hh)/2:0;
-  ctx.fillStyle=`rgba(0,0,0,${.82+.18*k})`; ctx.fillRect(x,y,ww,hh);
-  ctx.strokeStyle=k>.5?`rgba(255,255,255,${.5+.5*k})`:'rgba(255,255,255,.32)'; ctx.lineWidth=1+.6*k; ctx.strokeRect(x+.5,y+.5,ww,hh);
-  if(k<.6){ const a=1-k/.6;
-    ctx.save(); ctx.globalAlpha*=a; ctx.fillStyle='rgba(255,255,255,.08)'; ctx.fillRect(x,y,ww,16); T(w.name,x+8,y+12,9,DIM,'left',1.2);
-    [0,1,2].forEach(i=>{ ctx.fillStyle='rgba(255,255,255,.25)'; ctx.fillRect(x+ww-14-i*10,y+6,5,5); });
-    ctx.beginPath(); ctx.rect(x+1,y+17,ww-2,hh-18); ctx.clip();
-    if(w.kind==='wave'){ ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.beginPath(); for(let i=0;i<ww;i+=3){ const v=Math.sin(i*.05+t*6+w.ph)*Math.sin(i*.013+t)*(hh*.3); i?ctx.lineTo(x+i,y+hh/2+v):ctx.moveTo(x+i,y+hh/2+v); } ctx.stroke(); }
-    else { const lh=12, off=(t*w.speed+w.ph*40)%lh, first=Math.floor((t*w.speed+w.ph*40)/lh);
-      for(let i=0;i<Math.ceil(hh/lh)+1;i++){ const L=w.lines[(first+i)%w.lines.length]; const yy=y+28+i*lh-off; T(L[0],x+8,yy,10,L[1]===2?RED:L[1]===1?'rgba(255,210,63,.8)':'rgba(255,255,255,.62)','left',.2); } }
-    ctx.restore(); }
-  ctx.restore(); }
+const LH=16, CW=6.35;
+const COL={tm:'rgba(255,255,255,.26)',ev:'rgba(255,255,255,.55)',in:'#f2f2f2',ky:'rgba(255,186,73,.9)',wr:'#ff3b47'};
+function drawRich(txt,x,y,a,cls,maxc){ // white text with <b>red</b> emphasis
+  const parts=txt.split(/(<b>.*?<\/b>)/); let cx=x, used=0;
+  parts.forEach(p=>{ if(!p||used>=maxc) return; const red=p.startsWith('<b>'); let s2=p.replace(/<\/?b>/g,''); s2=s2.slice(0,maxc-used); used+=s2.length;
+    ctx.globalAlpha=a; T(s2,cx,y,10.5,red?RED:COL[cls],'left',.2); cx+=s2.length*CW; }); ctx.globalAlpha=1; }
+function drawWin(w,t,k,fade){ // a borderless stream of lines, newest at the bottom, fading out upwards
+  const age=t-w.born, shown=Math.floor(age*w.rate)+6, rows=Math.floor(w.h/LH), maxc=Math.floor(w.w/CW);
+  const shake=(t>TL.chaos0+4 && t<TL.process)? (Math.random()-.5)*clamp((t-5)/3,0,1)*2.5 : 0;
+  const x=w.x+shake, yb=w.y+w.h;
+  const textA=fade*(1-clamp(k*2.2,0,1));
+  if(textA>0.01){
+    ctx.globalAlpha=textA*.9; ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(x,w.y-4,4,4); ctx.globalAlpha=1;
+    T(`seed://${w.name} · live`,x+10,w.y,9,`rgba(255,255,255,${.32*textA})`,'left',1.5);
+    for(let r=0;r<rows;r++){ const idx=shown-1-r; if(idx<0) break; const L=w.lines[idx%w.lines.length], y=yb-r*LH;
+      const top=r/rows, a=textA*clamp((1-top)*1.6,0,1); if(a<=.01) continue;
+      let txt=L[1];
+      if(r===0){ const typed=Math.floor((age*w.rate%1)*60); const plain=txt.replace(/<[^>]+>/g,''); if(typed<plain.length){ txt=plain.slice(0,typed); if(Math.floor(t*6)%2){ ctx.fillStyle=`rgba(255,255,255,${a})`; ctx.fillRect(x+txt.length*CW+2,y-9,6,11); } } }
+      drawRich(txt,x,y,a,L[0],maxc); } }
+  // collapse: the stream's characters pour into its node
+  if(w.node!=null && k>0 && k<1.05){ const p=NODEPOS[w.node];
+    if(!w.parts){ w.parts=[]; for(let i=0;i<46;i++) w.parts.push({x:w.x+Math.random()*w.w, y:w.y+Math.random()*w.h, d:Math.random()*.35, c:Math.random()<.5?'0':'1'}); }
+    w.parts.forEach(q=>{ const e=easeIO(clamp((k-q.d)/(1-q.d),0,1)); const xx=lerp(q.x,p.x,e), yy=lerp(q.y,p.y,e); const a=fade*(e<.97?.4+.6*e:1-(e-.97)/.03);
+      T(q.c,xx,yy+4,10+4*(1-e),`rgba(255,255,255,${clamp(a,0,1)})`,'center',0); });
+    if(k>.8){ ctx.save(); ctx.globalAlpha=fade*clamp((k-.8)/.2,0,1); ctx.fillStyle='#fff'; ctx.shadowColor='#fff'; ctx.shadowBlur=18; ctx.beginPath(); ctx.ellipse(p.x,p.y,6+13*(k-.8)/.2,4+7.5*(k-.8)/.2,0,0,7); ctx.fill(); ctx.restore(); } }
+}
 
 function frame(){
   const t=now(); ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#000'; ctx.fillRect(0,0,cv.width,cv.height); ctx.setTransform(SC,0,0,SC,OX,OY);
@@ -110,6 +130,10 @@ function frame(){
   // sound bed follows the mess
   if(hum&&AC){ const mess=t<TL.process? clamp((t-TL.chaos0)/7,0,1) : clamp(1-(t-TL.process)/6,0,1); hum.g.gain.setTargetAtTime(.05*mess,AC.currentTime,.2); hum.og.gain.setTargetAtTime(t<TL.end?.05+.04*mess:.02,AC.currentTime,.3); hum.f.frequency.setTargetAtTime(400+1600*mess,AC.currentTime,.3); }
 
+  // ---- the 0/1 field: everywhere, very faint; it thins out when the space is rebuilt
+  { const bitA=t<TL.collapse? clamp(t/1.2,0,1)*(t>TL.voice&&t<TL.process?.55:1)*(t>TL.process?clamp(1-(t-TL.process)/(TL.collapse-TL.process)*.5,0,1):1) : clamp(.5-(t-TL.collapse)/3,0,.5);
+    for(let n=0;n<160;n++) bitCell(Math.floor(Math.random()*BCOLS),Math.floor(Math.random()*BROWS));
+    if(bitA>0){ ctx.globalAlpha=bitA*.36; const off=(t*14)%CELL; ctx.drawImage(BIT,0,0,BIT.width,BIT.height,0,off-CELL,BIT.width,BIT.height); ctx.globalAlpha=1; } }
   // ---- background: faint dot lattice appears as things settle
   const gridA=clamp((t-TL.collapse+1)/4,0,1);
   if(gridA>0){ for(let i=-8;i<16;i++) for(let j=-8;j<16;j++){ const p=lvP(i,j); if(p.x<0||p.x>W||p.y<0||p.y>H) continue; ctx.fillStyle=`rgba(255,255,255,${.22*gridA*(.7+.3*Math.sin(t*1.3+i*3.1+j*1.7))})`; ctx.fillRect(p.x-1.3,p.y-1.3,2.6,2.6); } }
@@ -118,10 +142,10 @@ function frame(){
   const collK=clamp((t-TL.collapse)/3.2,0,1);
   WINS.forEach((w,ix)=>{ if(t<w.born) return; const pop=ease((t-w.born)/.25);
     if(pop<1 && t-w.born<.05 && lastBlip!==ix){ lastBlip=ix; blip(200+rnd()*900,.04,'square',.02); }
-    let fade=pop; if(w.node!=null && t>TL.collapse+2.6) fade*=clamp(1-(t-TL.collapse-2.6)/.6,0,1);
+    let fade=pop; if(w.node!=null && t>TL.collapse+3.3) fade=0;
     if(t>TL.process) fade*= w.node==null ? clamp(1-(t-TL.process-1.5-ix*.12)/1.2,0,1) : 1;
     const dimV= t>TL.voice && t<TL.process ? .45 : 1; if(fade<=0) return;
-    drawWin(w,t,collK,fade*dimV*(t>TL.process&&t<TL.collapse&&w.node!=null?.7:1)); });
+    drawWin(w,t,collK,fade*dimV*(t>TL.process&&t<TL.collapse?.6:1)); });
 
   // ---- glitch slices during the mess
   if(t>TL.chaos0+3 && t<TL.process+.6){ const g=clamp((t-TL.chaos0-3)/4,0,1)*(t>TL.voice?.5:1); for(let n=0;n<Math.floor(g*6);n++){ if(Math.random()<.5) continue; const y=Math.random()*H, h=2+Math.random()*16;
