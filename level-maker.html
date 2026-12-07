@@ -796,7 +796,7 @@ function loop(now){
     T('SEED',x+32,y-14,9,'#fff');
     // collected items: two rows per column, a new column to the right after that
     const items=[]; const fg=G.frags.filter(f=>f.got).length, kg=G.keyItems.filter(q=>q.got).length;
-    if(fg) items.push(['frag',`${fg}/${NEED()}`,'#ffd23f']); if(kg) items.push(['key',`${kg}/${G.keyItems.length}`,KEYC]);
+    if(fg) items.push(['frag',`${fg}/${NEED()}`,'#ffd23f']); if(kg) items.push(['key',String(G.keys),G.keys?KEYC:'rgba(93,255,176,.4)']);   // keys in hand right now
     ['video','file','folder'].forEach(t=>{ const all=G.pieces.filter(q=>q.o.type===t), got=all.filter(q=>q.got).length; if(got) items.push([t,`${got}/${all.length}`,OBJC]); });
     items.forEach(([t,txt2,col],n)=>{ const cx=x+34+Math.floor(n/2)*52, ry=y+2+(n%2)*16;
       if(t==='frag'){ g.save(); g.translate(cx+3,ry-3); g.rotate(Math.PI/4); g.shadowColor='#ffd23f'; g.shadowBlur=6; g.fillStyle='#ffd23f'; g.fillRect(-2.6,-2.6,5.2,5.2); g.restore(); }
