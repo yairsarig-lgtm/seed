@@ -794,10 +794,14 @@ function loop(now){
   if(!(G.pl.inv>0&&Math.floor(G.t*10)%2)){ const x=pp.x,y=pp.y; g.fillStyle='#f2f2f2'; g.shadowColor='#fff'; g.shadowBlur=18; g.beginPath(); g.ellipse(x,y,12,7.5,0,0,7); g.fill(); g.shadowBlur=0;
     const s=26,Lb=9; g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ const cx=x+sx*s, cy=y+sy*s*.75; g.moveTo(cx,cy-sy*Lb); g.lineTo(cx,cy); g.lineTo(cx-sx*Lb,cy); }); g.stroke();
     T('SEED',x+32,y-14,9,'#fff');
-    const fg=G.frags.filter(f=>f.got).length, kg=G.keyItems.filter(q=>q.got).length, ix=x+34; let ry=y+2;
-    if(fg){ g.save(); g.translate(ix+3,ry-3); g.rotate(Math.PI/4); g.shadowColor='#ffd23f'; g.shadowBlur=6; g.fillStyle='#ffd23f'; g.fillRect(-2.6,-2.6,5.2,5.2); g.restore(); T(`${fg}/${NEED()}`,ix+14,ry,8,'#ffd23f','left',1); ry+=16; }
-    if(kg){ drawKey(g,ix+4,ry-3,.5); T(`${kg}/${G.keyItems.length}`,ix+14,ry,8,KEYC,'left',1); ry+=16; }
-    const pg=G.pieces.filter(q=>q.got).length; if(pg){ drawObj(g,'file',ix+4,ry-3,.42); T(`${pg}/${G.pieces.length}`,ix+14,ry,8,OBJC,'left',1); } }
+    // collected items: two rows per column, a new column to the right after that
+    const items=[]; const fg=G.frags.filter(f=>f.got).length, kg=G.keyItems.filter(q=>q.got).length;
+    if(fg) items.push(['frag',`${fg}/${NEED()}`,'#ffd23f']); if(kg) items.push(['key',`${kg}/${G.keyItems.length}`,KEYC]);
+    ['video','file','folder'].forEach(t=>{ const all=G.pieces.filter(q=>q.o.type===t), got=all.filter(q=>q.got).length; if(got) items.push([t,`${got}/${all.length}`,OBJC]); });
+    items.forEach(([t,txt2,col],n)=>{ const cx=x+34+Math.floor(n/2)*52, ry=y+2+(n%2)*16;
+      if(t==='frag'){ g.save(); g.translate(cx+3,ry-3); g.rotate(Math.PI/4); g.shadowColor='#ffd23f'; g.shadowBlur=6; g.fillStyle='#ffd23f'; g.fillRect(-2.6,-2.6,5.2,5.2); g.restore(); }
+      else if(t==='key') drawKey(g,cx+4,ry-3,.5); else drawObj(g,t,cx+4,ry-3,.42);
+      T(txt2,cx+14,ry,8,col,'left',1); }); }
   // screen space
   g.setTransform(d,0,0,d,0,0);
   const vg=g.createRadialGradient(PW/2,PH/2,Math.min(PW,PH)*.3,PW/2,PH/2,Math.max(PW,PH)*.65); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.9)'); g.fillStyle=vg; g.fillRect(0,0,PW,PH);
