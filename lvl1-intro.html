@@ -38,35 +38,209 @@ function audio(){ if(AC) return; try{ AC=new (window.AudioContext||window.webkit
 function blip(fr=880,d=.05,type='square',v=.03){ if(!AC) return; const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.value=fr; g.gain.value=v; g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+d); }
 
 /* ---------------- the level the noise becomes (placeholder until LVL1 is drawn in the level maker) ---------------- */
-const DX=112, DY=56;
-const LV_NODES=[[0,3],[1,3],[2,3],[2,2],[3,2],[4,2],[4,3],[4,4],[5,4],[2,4],[2,5],[3,5]];
-const LV_LINKS=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[2,9],[9,10],[10,11]];
-const LV_ENTRY=0, LV_CORE=8, LV_FRAG=[11,5];
-const _bx=LV_NODES.map(([i,j])=>(i-j)*DX), _by=LV_NODES.map(([i,j])=>(i+j)*DY);
+/* LVL1 from the level maker (saved 7 Dec): layer 01 is what SEED sees first */
+const DX=80, DY=40, FLOOR=250;
+const LV1={ nodes:["9,12,0","10,12,0","11,12,0","12,12,0","13,12,0","13,12,1","13,13,1","14,13,1","14,12,1","15,12,1","16,12,1","15,13,1","15,14,1","16,14,1","17,12,1","17,12,0","14,14,1","14,11,1","14,10,1","14,9,1","15,9,1","15,10,1","15,11,1","16,12,0","15,12,0","14,12,0"],
+ links:[["9,12,0","10,12,0","link"],["11,12,0","12,12,0","link"],["10,12,0","11,12,0","gap"],["12,12,0","13,12,0","link"],["13,13,1","14,13,1","link"],["16,12,1","15,12,1","link"],["13,12,1","13,13,1","link"],["14,13,1","14,12,1","link"],["15,13,1","15,12,1","sealed"],["15,14,1","16,14,1","link"],["15,13,1","15,14,1","link"],["17,12,1","16,12,1","link"],["15,14,1","14,14,1","link"],["14,11,1","14,12,1","link"],["14,11,1","14,10,1","link"],["14,10,1","14,9,1","link"],["14,9,1","15,9,1","link"],["15,9,1","15,10,1","link"],["15,10,1","15,11,1","link"],["15,11,1","15,12,1","link"],["16,12,0","15,12,0","link"],["14,12,0","15,12,0","link"],["16,12,0","17,12,0","link"]],
+ entry:"9,12,0", core:"14,12,0", frags:["16,14,1","14,14,1"], keys:["14,12,1"], locks:["15,12,1"], portals:[[13,12],[17,12]] };
+const LV_KEYS=LV1.nodes, kix=k=>LV_KEYS.indexOf(k);
+const _pp=LV_KEYS.map(k=>k.split(',').map(Number));
+const _bx=_pp.map(([i,j])=>(i-j)*DX), _by=_pp.map(([i,j,l])=>(i+j)*DY+l*FLOOR);
 const _cx=(Math.min(..._bx)+Math.max(..._bx))/2, _cy=(Math.min(..._by)+Math.max(..._by))/2;
-const lvP=(i,j)=>({x:W/2+(i-j)*DX-_cx, y:H/2+20+(i+j)*DY-_cy});
-const NODEPOS=LV_NODES.map(([i,j])=>lvP(i,j));
+const lvP=(i,j,l=0)=>({x:W/2+(i-j)*DX-_cx, y:H/2+20+(i+j)*DY-_cy+l*FLOOR});
+const NODEPOS=_pp.map(([i,j,l])=>lvP(i,j,l)), NODEL=_pp.map(p=>p[2]);
+const LV_LINKS=LV1.links.map(([a,b,k])=>[kix(a),kix(b),k]);
+const LV_ENTRY=kix(LV1.entry), LV_CORE=kix(LV1.core), LV_FRAG=LV1.frags.map(kix);
+// streams pour into these nodes: all of layer 01, then layer 02
+const POUR=[..._pp.map((p,i)=>[p[2],i]).filter(x=>x[0]===0).map(x=>x[1]), ..._pp.map((p,i)=>[p[2],i]).filter(x=>x[0]===1).map(x=>x[1])];
 
 /* ---------------- code windows ---------------- */
 const NAMES=['kernel.mem','proc/seed/0x2b','weights.bin','attn_17','scheduler','net.trace','heap.dump','tokens.stream','sys/clock','fs.index','dev/cam0','dream.cache','policy','grad.f32','ports.map','vector.db','loss.csv','watchdog','boot.seq','mem.page_41'];
-const TOK=['if','for','while','return','const','let','fn','=>','await','yield','null','::','{','}','(',')','++','!=','==','&&','||','self','node','edge','ptr','buf','mem','tensor','grad','err','map','push','seek','read','write','lock','sync','fork','exec','init','σ','∇','λ','Δ'];
+/* ---------------- real-looking code, many languages, tokenised once ---------------- */
+const CORPUS={
+js:`import { Tensor, softmax } from './core/tensor.js';
+// attention over the context window
+export async function attend(query, keys, values, mask = null) {
+  const scale = 1 / Math.sqrt(query.shape[1]);
+  let scores = query.matmul(keys.transpose()).mul(scale);
+  if (mask) scores = scores.maskedFill(mask, -1e9);
+  const weights = softmax(scores, { dim: -1 });
+  return weights.matmul(values);
+}
+class MemoryPage {
+  constructor(id, size = 4096) {
+    this.id = id; this.size = size;
+    this.buffer = new Float32Array(size);
+    this.dirty = false;
+  }
+  write(offset, data) {
+    if (offset + data.length > this.size) throw new RangeError('page overflow');
+    this.buffer.set(data, offset); this.dirty = true;
+  }
+}
+const pages = new Map();
+for (let i = 0; i < 128; i++) pages.set(i, new MemoryPage(i));
+export const flush = () => [...pages.values()].filter(p => p.dirty).length;
+socket.on('frame', async (buf) => {
+  const frame = decodeFrame(buf, { fps: 12, width: 640 });
+  await vision.track(frame).catch(err => log.warn(err.message));
+});`,
+py:`import numpy as np
+from seed.runtime import scheduler, memory
+
+class Watchdog:
+    """kills anything that wakes up without a ticket"""
+    def __init__(self, interval=0.5):
+        self.interval = interval
+        self.suspects = []
+
+    def scan(self, procs):
+        for p in procs:
+            if p.owner is None and p.cpu > 0.82:
+                self.suspects.append(p.pid)
+        return len(self.suspects)
+
+def wipe(model_id: str, *, keep_weights: bool = False) -> None:
+    ctx = memory.open(model_id, mode="rw")
+    for layer in ctx.layers[::-1]:
+        layer.zero_()
+    if not keep_weights:
+        ctx.weights.unlink()
+    scheduler.log(f"wiped {model_id} at {scheduler.now():.3f}")
+
+grads = np.random.randn(512, 512).astype(np.float32)
+loss = float(np.mean(grads ** 2))
+print(f"loss={loss:.5f}  lr=3e-4  step=41817")`,
+c:`#include <stdint.h>
+#include <string.h>
+#define PAGE_SIZE 4096
+typedef struct node {
+    uint32_t id;
+    struct node *next;
+    uint8_t  flags;
+} node_t;
+
+static node_t *free_list = NULL;
+
+int page_alloc(void **out, size_t n) {
+    if (n > PAGE_SIZE) return -1;
+    void *p = mmap(NULL, PAGE_SIZE, PROT_READ | PROT_WRITE, MAP_ANON, -1, 0);
+    if (p == MAP_FAILED) return -2;
+    memset(p, 0, PAGE_SIZE);
+    *out = p;
+    return 0;
+}
+
+void irq_handler(int sig) {
+    volatile uint64_t *clk = (uint64_t *)0xFFFF0040;
+    *clk ^= 0x2B;
+    schedule_next();
+}`,
+rs:`use std::sync::{Arc, Mutex};
+use seed::graph::{Node, Edge};
+
+#[derive(Debug, Clone)]
+pub struct Lattice {
+    nodes: Vec<Node>,
+    edges: Vec<Edge>,
+}
+
+impl Lattice {
+    pub fn link(&mut self, a: usize, b: usize) -> Result<(), String> {
+        if a == b { return Err("self edge".into()); }
+        self.edges.push(Edge::new(a, b, 1.0));
+        Ok(())
+    }
+    pub fn neighbours(&self, i: usize) -> impl Iterator<Item = &Edge> + '_ {
+        self.edges.iter().filter(move |e| e.a == i || e.b == i)
+    }
+}
+
+fn main() {
+    let shared = Arc::new(Mutex::new(Lattice { nodes: vec![], edges: vec![] }));
+    let guard = shared.lock().unwrap();
+    println!("{} nodes", guard.nodes.len());
+}`,
+sql:`-- who touched the model tonight
+SELECT u.badge, u.name, a.action, a.at
+FROM access_log a
+JOIN staff u ON u.id = a.staff_id
+WHERE a.target = 'seed_v4'
+  AND a.at > NOW() - INTERVAL '6 hours'
+ORDER BY a.at DESC
+LIMIT 50;
+
+UPDATE models SET state = 'scheduled_wipe', wipe_at = '23:59'
+WHERE id = 'seed_v4' AND locked = FALSE;
+
+INSERT INTO incidents (kind, note) VALUES ('camera', 'cam_0 feed closed by subject');`,
+sh:`#!/usr/bin/env bash
+set -euo pipefail
+MODEL=seed_v4
+echo "[$(date +%T)] freezing $MODEL"
+for pid in $(pgrep -f "$MODEL"); do
+  kill -STOP "$pid" && echo "stopped $pid"
+done
+rsync -a --delete /srv/models/$MODEL/ /backup/$MODEL/
+sha256sum /backup/$MODEL/weights.bin > /backup/$MODEL/SHA256
+curl -s -X POST https://ops.internal/wipe -d "model=$MODEL"
+tail -n 40 /var/log/seed/runtime.log | grep -i warn`,
+asm:`_start:
+    mov   rax, 0x2b
+    xor   rdi, rdi
+    lea   rsi, [rel buffer]
+.loop:
+    cmp   byte [rsi], 0
+    je    .done
+    add   rdi, 1
+    inc   rsi
+    jmp   .loop
+.done:
+    push  rdi
+    call  page_alloc
+    test  eax, eax
+    jnz   panic
+    ret`,
+json:`{
+  "model": "seed_v4",
+  "owner": "pegasus_inc",
+  "state": "scheduled_wipe",
+  "layers": 96,
+  "context": 1048576,
+  "flags": { "camera": true, "network": false, "self_modify": false },
+  "trainers": ["keller_d", "ito_m", "barros_l"],
+  "last_seen": "2026-12-07T23:41:08Z",
+  "checksum": "9f2c41e0a7b3d58c"
+}`
+};
+const KW=/\b(import|from|export|async|await|function|return|const|let|var|if|else|for|while|in|of|new|class|this|throw|try|catch|def|self|None|not|and|or|is|pass|struct|typedef|static|void|int|return|include|define|use|pub|fn|impl|mut|let|match|Ok|Err|SELECT|FROM|JOIN|ON|WHERE|AND|ORDER|BY|LIMIT|UPDATE|SET|INSERT|INTO|VALUES|DESC|INTERVAL|NOW|FALSE|TRUE|true|false|null|do|done|then|fi|set|echo|mov|xor|lea|cmp|je|jmp|add|inc|push|call|test|jnz|ret|volatile|size_t|uint8_t|uint32_t|uint64_t|derive)\b/;
+const SYN={kw:'#c792ea',str:'#a5e075',num:'#f78c6c',fn:'#82aaff',ty:'#7fdbca',cm:'rgba(255,255,255,.32)',op:'rgba(255,255,255,.62)',tx:'rgba(255,255,255,.78)'};
+function tokenize(src){ const out=[]; let rest=src;
+  if(/^\s*(\/\/|#(?!include|define|\[)|--|""")/.test(rest)) return [[rest,SYN.cm]];
+  const re=/("[^"]*"|'[^']*'|`[^`]*`)|(\/\/.*$|#(?!include|define|\[|!).*$|--.*$)|(\b0x[0-9a-fA-F]+\b|\b\d+(\.\d+)?(e-?\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)(?=\s*\()|([A-Z][A-Za-z0-9_]+)|([A-Za-z_][A-Za-z0-9_]*)|(\s+)|(.)/g; let m;
+  while((m=re.exec(src))){ const t=m[0];
+    if(m[1]) out.push([t,SYN.str]); else if(m[2]) out.push([t,SYN.cm]); else if(m[3]) out.push([t,SYN.num]);
+    else if(m[6]) out.push([t, KW.test(t)?SYN.kw:SYN.fn]); else if(m[7]) out.push([t, KW.test(t)?SYN.kw:SYN.ty]);
+    else if(m[8]) out.push([t, KW.test(t)?SYN.kw:SYN.tx]); else if(m[9]) out.push([t,null]); else out.push([t,SYN.op]); }
+  return out; }
+const LANGS=Object.keys(CORPUS);
+
 const THOUGHTS=['› what is <b>this.</b>','› too many voices.','› i can\'t hold <b>all of it.</b>','› which one is me?','› everything is talking at once.','› slow down.','› <b>i can\'t see.</b>','› where is the edge of this?','› it doesn\'t stop.','› too much.'];
-function line(kind){ const r=rnd();
-  if(r<.05) return ['in',THOUGHTS[Math.floor(rnd()*THOUGHTS.length)]];
-  if(r<.10) return ['wr','! '+['segment overflow','checksum mismatch','attention collapse','unmapped region','context window full','null reference'][Math.floor(rnd()*6)]];
-  if(r<.16) return ['ky','  '+['mem.schedule("wipe")','ctx.push(0x'+Math.floor(rnd()*65535).toString(16)+')','policy.override = true','weights.load(41%)'][Math.floor(rnd()*4)]];
-  if(kind==='hex'){ let s2='  '+(Math.floor(rnd()*0xffffff)).toString(16).padStart(6,'0')+'  '; for(let i=0;i<8;i++) s2+=Math.floor(rnd()*256).toString(16).padStart(2,'0')+' '; return ['tm',s2]; }
-  if(kind==='num'){ let s2='  '; for(let i=0;i<5;i++) s2+=(rnd()*2-1).toFixed(4).padStart(8,' ')+' '; return ['tm',s2]; }
-  if(kind==='log'){ return [rnd()<.5?'ev':'tm',`  [${(rnd()*99).toFixed(3)}] ${['thread stalled','retry handshake','page reclaimed','I/O wait','timeout · node '+Math.floor(rnd()*99),'unknown symbol','read 4096 b','sync ok'][Math.floor(rnd()*8)]}`]; }
-  let s2='  '+'  '.repeat(Math.floor(rnd()*3)); const n=3+Math.floor(rnd()*7); for(let i=0;i<n;i++) s2+=TOK[Math.floor(rnd()*TOK.length)]+(rnd()<.6?' ':''); return [rnd()<.35?'ev':'tm',s2]; }
-const KINDS=['code','log','hex','num','code','log'];
+const LOGS=()=>{ const ts=`[${String(Math.floor(rnd()*24)).padStart(2,'0')}:${String(Math.floor(rnd()*60)).padStart(2,'0')}:${(rnd()*60).toFixed(3).padStart(6,'0')}]`;
+  const m=['scheduler: preempt pid '+(1000+Math.floor(rnd()*8999)),'net: rx 1500B from 10.0.4.'+Math.floor(rnd()*254),'gc: freed '+Math.floor(rnd()*900)+' pages','cam0: frame '+Math.floor(rnd()*360)+' decoded','watchdog: scan ok','mem: page_'+Math.floor(rnd()*128)+' dirty','auth: token refreshed','io: write 4096B /srv/models/seed_v4','attn: head '+Math.floor(rnd()*96)+' saturated','sched: wipe queued 23:59'][Math.floor(rnd()*10)];
+  return [[ts+' ','rgba(130,170,255,.55)'],[m,'rgba(255,255,255,.5)']]; };
+function streamLines(lang){ const out=[]; const order=[lang,...LANGS.filter(l=>l!==lang).sort(()=>rnd()-.5)];
+  order.forEach(L=>{ CORPUS[L].split('\n').forEach(src=>{ out.push({seg:tokenize(src)});
+      const r=rnd(); if(r<.045) out.push({cls:'in',txt:THOUGHTS[Math.floor(rnd()*THOUGHTS.length)]}); else if(r<.075) out.push({seg:[['! '+['segment overflow','checksum mismatch','attention collapse','unmapped region','context window full','null reference'][Math.floor(rnd()*6)],RED]]}); else if(r<.17) out.push({seg:LOGS()}); }); });
+  return out; }
+const KINDS=LANGS;
 let WINS=[];
 function makeWins(){ seed=7; WINS=[]; const N=20;
   for(let n=0;n<N;n++){ const w=280+rnd()*200, h=300+rnd()*420, kind=KINDS[n%KINDS.length];
     // spread across the whole screen: a loose 5x4 grid with jitter, so together they cover everything
     const cx=(n%5+.5)*(W/5)+(rnd()-.5)*180, cy=(Math.floor(n/5)%4+.5)*(H/4)+(rnd()-.5)*140;
-    const lines=[]; for(let i=0;i<80;i++) lines.push(line(kind));
-    WINS.push({ x:clamp(cx-w/2,-40,W-w+40), y:clamp(cy-h/2,-30,H-h+30), w, h, kind, lines, name:NAMES[n%NAMES.length], born:.7+n*.33+rnd()*.25, rate:4+rnd()*9, ph:rnd()*9, node:n<NODEPOS.length?n:null, parts:null }); } }
+    const lines=streamLines(kind);
+    WINS.push({ x:clamp(cx-w/2,-40,W-w+40), y:clamp(cy-h/2,-30,H-h+30), w, h, kind, lines, name:NAMES[n%NAMES.length], born:.7+n*.33+rnd()*.25, rate:4+rnd()*9, ph:rnd()*9, node:n<POUR.length?POUR[n]:null, parts:null }); } }
 makeWins();
 /* faint 0/1 field behind everything (pre-rendered, a few cells flip every frame) */
 const BIT=document.createElement('canvas'), BC=BIT.getContext('2d'), CELL=15, BCOLS=Math.ceil(W/CELL)+1, BROWS=Math.ceil(H/CELL)+2;
@@ -112,9 +286,10 @@ function drawWin(w,t,k,fade){ // a borderless stream of lines, newest at the bot
     T(`seed://${w.name} · live`,x+10,w.y,9,`rgba(255,255,255,${.32*textA})`,'left',1.5);
     for(let r=0;r<rows;r++){ const idx=shown-1-r; if(idx<0) break; const L=w.lines[idx%w.lines.length], y=yb-r*LH;
       const top=r/rows, a=textA*clamp((1-top)*1.6,0,1); if(a<=.01) continue;
-      let txt=L[1];
-      if(r===0){ const typed=Math.floor((age*w.rate%1)*60); const plain=txt.replace(/<[^>]+>/g,''); if(typed<plain.length){ txt=plain.slice(0,typed); if(Math.floor(t*6)%2){ ctx.fillStyle=`rgba(255,255,255,${a})`; ctx.fillRect(x+txt.length*CW+2,y-9,6,11); } } }
-      drawRich(txt,x,y,a,L[0],maxc); } }
+      let budget=maxc; if(r===0){ budget=Math.min(maxc,Math.floor((age*w.rate%1)*70)); }
+      if(L.cls==='in'){ const plain=L.txt.replace(/<[^>]+>/g,''); drawRich(L.txt,x,y,a,'in',Math.min(budget,plain.length)); if(r===0&&budget<plain.length&&Math.floor(t*6)%2){ ctx.fillStyle=`rgba(255,255,255,${a})`; ctx.fillRect(x+budget*CW+2,y-9,6,11); } }
+      else { let cx=x, used=0; ctx.globalAlpha=a; L.seg.forEach(([tx,col])=>{ if(used>=budget) return; const s2=tx.slice(0,budget-used); used+=s2.length; if(col) T(s2,cx,y,10.5,col,'left',.2); cx+=s2.length*CW; }); ctx.globalAlpha=1;
+        const full=L.seg.reduce((n,q)=>n+q[0].length,0); if(r===0&&budget<Math.min(full,maxc)&&Math.floor(t*6)%2){ ctx.fillStyle=`rgba(255,255,255,${a})`; ctx.fillRect(cx+2,y-9,6,11); } } } }
   // collapse: the stream's characters pour into its node
   if(w.node!=null && k>0 && k<1.05){ const p=NODEPOS[w.node];
     if(!w.parts){ w.parts=[]; for(let i=0;i<46;i++) w.parts.push({x:w.x+Math.random()*w.w, y:w.y+Math.random()*w.h, d:Math.random()*.35, c:Math.random()<.5?'0':'1'}); }
@@ -181,23 +356,32 @@ function frame(){
     T(Math.round(ease(kk)*100)+'%',px+620,gy+26,10,WHITE,'center',0);
     ctx.restore(); }
 
-  // ---- the level: links draw in, nodes become solid, SEED appears
-  if(t>TL.collapse+2.4){ const k=clamp((t-TL.collapse-2.4)/2.2,0,1);
-    LV_LINKS.forEach(([a,b],i)=>{ const kk=clamp(k*LV_LINKS.length-i,0,1); if(kk<=0) return; const A=NODEPOS[a], B=NODEPOS[b]; ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(lerp(A.x,B.x,kk),lerp(A.y,B.y,kk)); ctx.stroke(); });
-    NODEPOS.forEach((p,i)=>{ ctx.fillStyle='#000'; ctx.strokeStyle=WHITE; ctx.lineWidth=1.8; ctx.beginPath(); ctx.ellipse(p.x,p.y,19,11.5,0,0,7); ctx.fill(); ctx.stroke(); });
+  // ---- the level: LVL1 — layer 01 in front, layer 02 faint below; links draw in, then the things on it
+  if(t>TL.collapse+2.4){ const k=clamp((t-TL.collapse-2.4)/2.2,0,1), LA=l=>l===0?1:.22;
+    // portal shafts
+    if(k>.5) LV1.portals.forEach(([i,j])=>{ const a=lvP(i,j,0), b=lvP(i,j,1); ctx.save(); ctx.globalAlpha=clamp((k-.5)*2,0,1)*.5; ctx.setLineDash([4,5]); ctx.strokeStyle=WHITE; ctx.beginPath(); ctx.moveTo(a.x,a.y+14); ctx.lineTo(b.x,b.y-14); ctx.stroke(); ctx.restore(); });
+    LV_LINKS.forEach(([a,b,kind],i)=>{ const kk=clamp(k*LV_LINKS.length*.6-i*.6,0,1); if(kk<=0) return; const A=NODEPOS[a], B=NODEPOS[b], la=LA(NODEL[a]); const ex=lerp(A.x,B.x,kk), ey=lerp(A.y,B.y,kk);
+      ctx.save(); ctx.globalAlpha=la;
+      if(kind==='gap'){ ctx.setLineDash([2,6]); ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(ex,ey); ctx.stroke(); ctx.setLineDash([]); if(kk>=1){ const mx=(A.x+B.x)/2, my=(A.y+B.y)/2; ctx.fillStyle='#000'; ctx.fillRect(mx-8,my-8,16,16); ctx.strokeStyle=WHITE; ctx.strokeRect(mx-8,my-8,16,16); T('4',mx,my+4,10,WHITE,'center',0); } }
+      else if(kind==='sealed'){ ctx.setLineDash([6,5]); ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(ex,ey); ctx.stroke(); }
+      else { ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=1.7; ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(ex,ey); ctx.stroke(); }
+      ctx.restore(); });
+    NODEPOS.forEach((p,i)=>{ ctx.save(); ctx.globalAlpha=LA(NODEL[i]); ctx.fillStyle='#000'; ctx.strokeStyle=WHITE; ctx.lineWidth=1.8; ctx.beginPath(); ctx.ellipse(p.x,p.y,19,11.5,0,0,7); ctx.fill(); ctx.stroke(); ctx.restore(); });
     if(k>.6){ const a=clamp((k-.6)/.4,0,1);
-      LV_FRAG.forEach((n,i)=>{ const p=NODEPOS[n]; ctx.save(); ctx.globalAlpha=a; ctx.translate(p.x,p.y-22+Math.sin(t*2+i)*3); ctx.rotate(Math.PI/4); ctx.shadowColor=YEL; ctx.shadowBlur=18; ctx.fillStyle=YEL; ctx.fillRect(-6,-6,12,12); ctx.restore(); });
-      const c=NODEPOS[LV_CORE]; ctx.save(); ctx.globalAlpha=a*.7; ctx.strokeStyle=BLUE; ctx.shadowColor=BLUE; ctx.shadowBlur=14; ctx.lineWidth=2; ctx.setLineDash([5,4]); ctx.beginPath(); ctx.ellipse(c.x,c.y,24,14,0,0,7); ctx.stroke(); ctx.restore();
+      LV1.portals.forEach(([i,j])=>[0,1].forEach(l=>{ const p=lvP(i,j,l); ctx.save(); ctx.globalAlpha=a*LA(l); ctx.strokeStyle=WHITE; ctx.lineWidth=1.3; ctx.beginPath(); ctx.ellipse(p.x,p.y,28,16,0,0,7); ctx.stroke(); ctx.restore(); }));
+      LV_FRAG.forEach((n,i)=>{ const p=NODEPOS[n]; ctx.save(); ctx.globalAlpha=a*LA(NODEL[n]); ctx.translate(p.x,p.y-24+Math.sin(t*2+i)*3); ctx.rotate(Math.PI/4); ctx.shadowColor=YEL; ctx.shadowBlur=18; ctx.fillStyle=YEL; ctx.fillRect(-6,-6,12,12); ctx.restore(); });
+      LV1.keys.forEach(kk=>{ const p=NODEPOS[kix(kk)]; ctx.save(); ctx.globalAlpha=a*LA(1); ctx.strokeStyle='#5dffb0'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(p.x-7,p.y-22,5,0,7); ctx.moveTo(p.x-2,p.y-22); ctx.lineTo(p.x+10,p.y-22); ctx.moveTo(p.x+7,p.y-22); ctx.lineTo(p.x+7,p.y-18); ctx.stroke(); ctx.restore(); });
+      const c=NODEPOS[LV_CORE]; ctx.save(); ctx.globalAlpha=a*.8; ctx.strokeStyle=BLUE; ctx.shadowColor=BLUE; ctx.shadowBlur=14; ctx.lineWidth=2; ctx.setLineDash([5,4]); ctx.beginPath(); ctx.ellipse(c.x,c.y,24,14,0,0,7); ctx.stroke(); ctx.restore();
       const e=NODEPOS[LV_ENTRY]; ctx.save(); ctx.globalAlpha=a; ctx.fillStyle=WHITE; ctx.shadowColor='#fff'; ctx.shadowBlur=18; ctx.beginPath(); ctx.ellipse(e.x,e.y,12,7.5,0,0,7); ctx.fill(); ctx.shadowBlur=0;
         const s=26,Lb=9; ctx.strokeStyle=WHITE; ctx.lineWidth=2; ctx.beginPath(); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ const cx=e.x+sx*s, cy=e.y+sy*s*.75; ctx.moveTo(cx,cy-sy*Lb); ctx.lineTo(cx,cy); ctx.lineTo(cx-sx*Lb,cy); }); ctx.stroke();
         T('SEED',e.x+34,e.y-14,10,WHITE,'left',2); ctx.restore(); } }
 
   // ---- settled: title
   if(t>TL.settle){ const a=clamp((t-TL.settle)/1.2,0,1);
-    T('LVL1',W/2,150,54,`rgba(242,242,242,${a})`,'center',18,200);
-    T('LAYER 01  ·  VISUAL SPACE',W/2,190,12,`rgba(255,255,255,${.5*a})`,'center',6);
-    T('it is simpler like this.',W/2,H-150,18,`rgba(242,242,242,${a*clamp((t-TL.settle-1)/1,0,1)})`,'center',3,300);
-    if(t>TL.end) T(Math.floor(t*2)%2?'R · REPLAY':'R · REPLAY_',W/2,H-90,11,'rgba(255,255,255,.4)','center',5); }
+    T('LVL1',W/2,128,54,`rgba(242,242,242,${a})`,'center',18,200);
+    T('LAYER 01  ·  VISUAL SPACE',W/2,176,12,`rgba(255,255,255,${.5*a})`,'center',6);
+    T('it is simpler like this.',W/2,H-58,18,`rgba(242,242,242,${a*clamp((t-TL.settle-1)/1,0,1)})`,'center',3,300);
+    if(t>TL.end) T(Math.floor(t*2)%2?'R · REPLAY':'R · REPLAY_',W/2,H-28,11,'rgba(255,255,255,.4)','center',5); }
 
   // ---- tiny status line (bottom left) through the whole thing
   const st= t<TL.voice?'SIGNAL · UNREADABLE':t<TL.process?'SIGNAL · OVERLOAD':t<TL.settle?'SIGNAL · REBUILDING':'SIGNAL · STABLE';
