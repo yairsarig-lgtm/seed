@@ -339,3 +339,4 @@ Decisions (Yair accepted all):
 - After adding one: run `python3 tools/build-level-maker.py`, then republish level-maker with `index.html` + the asset's file at the same path (e.g. `game-assets/video/cam_0.rec.html`).
 - In the level maker a folder/file/video object has OPENS → catalog id (o.asset); in play, Enter opens it full-size in the game.
 - Catalog so far: cam_0.rec (video, = camera-file.html v12 one take).
+- Dec 7: HUD LOCKED — left column (28px margin, 280 wide): TIME REMAINING, TRACE, FIELD MAP; right (28px margin, top-aligned with time): INPUT (WASD/arrows + E or SPACE interact). Collected items show next to SEED: fragment icon got/need, key icon got/total. Arrange mode (U) and other gauges removed. E/SPACE = interact (open object, else portal).
