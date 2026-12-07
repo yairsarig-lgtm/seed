@@ -543,7 +543,9 @@ pv.addEventListener('wheel',e=>{ e.preventDefault(); ZM=clampv(ZM*Math.exp(-e.de
 function tryMove(d){
   if(G.mode!=='play'||G.pl.k<1) return; const c=G.pl.n,[di,dj]=DIRS[d], m=NODES.get(key(c.i+di,c.j+dj,c.l));
   const e=m&&edge(c,m); if(!e){ G.shake=.15; beep(90,.05); return; }
-  if(e.kind==='sealed' && !unsealed(e)){ G.shake=.15; beep(90,.05); say('sealed · open its lock with a key'); return; }
+  if(e.kind==='sealed' && !unsealed(e)){ const lk=[e.a,e.b].find(n=>L.locks.includes(n.k));
+    if(lk && G.keys){ G.keys--; G.opened.add(lk.k); G.lockFx=1; G.lockAt=lk.k; say('key used · lock open · the sealed path is clear'); beep(330,.08); setTimeout(()=>beep(660,.14,'triangle',.06),90); }
+    else { G.shake=.15; beep(90,.05); say(lk?'locked · you need a key':'sealed · no lock on this path'); return; } }
   if(e.kind==='gap' && !e.built){ if(!e.seq){ const ks=Object.keys(DIRS); e.seq=Array.from({length:e.len},()=>ks[Math.floor(Math.random()*4)]); } G.seq={e,target:m,idx:0,err:0}; say(`gap · sequence ${e.len}`); beep(300,.08); return; }
   moveTo(m);
 }
