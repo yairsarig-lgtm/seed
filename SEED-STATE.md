@@ -332,3 +332,4 @@ Decisions (Yair accepted all):
 - level-maker.html → artifact https://claude.ai/artifact/PY2CyJsVMXYc2W7FidqGtm (slug b67dd9d1-b6dd-4b90-a7de-cd00f2a916b6)
 - Levels saved in its db, collection "levels" (read with db_list). Format: nodes ["i,j,layer"], links {a,b,kind link|gap|sealed,len}, entry, core, frags, locks, portals {i,j,a,b}, avs {route}, hunters, layers, time, notes.
 - Dec 7: KEY tool (keys[]), lock needs a key and opens the sealed links touching it; fragments open the core (need = fragments to open core, 0 = all); stepping on the open core wins.
+- Dec 7: play HUD = all Core Binding gauges + INVENTORY as movable/resizable boxes; U arranges; layout saved to db settings/hud (same for all levels). Folders/files/videos: L.objs [{at,type,name,does}], Enter opens a placeholder window in play.
