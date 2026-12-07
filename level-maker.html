@@ -96,6 +96,7 @@
   <div id="objBox" style="display:none;border:1px solid #c9a7ff;padding:12px;display:none;flex-direction:column;gap:9px">
     <div class="row"><h3 style="color:#c9a7ff" id="objType">OBJECT</h3><button id="objDel" style="font-size:9px;padding:3px 8px">DELETE</button></div>
     <input id="objName" placeholder="name" maxlength="40">
+    <div class="row"><span style="font-size:10px;letter-spacing:1.5px;color:rgba(255,255,255,.55)">OPENS</span><select id="objAsset" style="width:180px"></select></div>
     <textarea id="objDoes" style="height:90px;resize:vertical;line-height:1.5" placeholder="what happens when it's opened (for Claude)"></textarea>
   </div>
   <div><h3>CONTENTS</h3></div>
@@ -348,8 +349,11 @@ $('#name').oninput=e=>{ L.name=e.target.value; touch(); };
 $('#notes').oninput=e=>{ L.notes=e.target.value; touch(); };
 $('#time').oninput=e=>{ L.time=+e.target.value||0; touch(); };
 function objUI(){ const b=$('#objBox'); if(!SEL||!(L.objs||[]).includes(SEL)){ b.style.display='none'; return; } b.style.display='flex'; $('#objType').textContent=SEL.type.toUpperCase();
+  { const sel=$('#objAsset'); sel.innerHTML=''; const none=document.createElement('option'); none.value=''; none.textContent='— nothing yet —'; sel.appendChild(none);
+    ASSETS.filter(a=>a.type===SEL.type).concat(ASSETS.filter(a=>a.type!==SEL.type)).forEach(a=>{ const op=document.createElement('option'); op.value=a.id; op.textContent=(a.type!==SEL.type?a.type+' · ':'')+a.id; sel.appendChild(op); }); sel.value=SEL.asset||''; }
   if(document.activeElement!==$('#objName')) $('#objName').value=SEL.name||''; if(document.activeElement!==$('#objDoes')) $('#objDoes').value=SEL.does||''; }
 $('#objName').oninput=e=>{ if(SEL){ SEL.name=e.target.value; touch(); } };
+$('#objAsset').onchange=e=>{ if(!SEL) return; SEL.asset=e.target.value||undefined; if(SEL.asset && /^(folder|file|clip)_\d+/.test(SEL.name||'')) SEL.name=SEL.asset; touch(); objUI(); };
 $('#objDoes').oninput=e=>{ if(SEL){ SEL.does=e.target.value; touch(); } };
 $('#objDel').onclick=()=>{ if(!SEL) return; snap(); L.objs=L.objs.filter(o=>o!==SEL); SEL=null; touch(); objUI(); ui(); };
 $('#need').oninput=e=>{ L.need=Math.max(0,+e.target.value||0); touch(); ui(); };
@@ -412,7 +416,7 @@ function draw(t){
     [[V(-1,1,-1),V(1,1,-1),V(1,1,1),V(-1,1,1),V(-1,1,-1)],[V(-1,0,1),V(1,0,1),V(1,0,-1)],[V(1,0,1),V(1,1,1)],[V(-1,0,1),V(-1,1,1)],[V(1,0,-1),V(1,1,-1)]].forEach(pts=>pts.forEach((p,ix)=>ix?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)));
     ctx.stroke(); ctx.restore(); txt('CORE',s.x,s.y+26,9,BLUE,'center'); } }
   L.frags.forEach((k,ix)=>{ const s=S_(k); if(!s) return; const y=s.y-18+Math.sin(t/400+ix)*2; ctx.save(); ctx.translate(s.x,y); ctx.rotate(Math.PI/4); ctx.shadowColor=YEL; ctx.shadowBlur=14; ctx.fillStyle=YEL; ctx.fillRect(-6,-6,12,12); ctx.shadowBlur=0; ctx.fillStyle='#fff'; ctx.fillRect(-2,-2,4,4); ctx.restore(); txt('F'+(ix+1),s.x+12,y+4,9,YEL,'left'); });
-  (L.objs||[]).forEach(o=>{ const s=S_(o.at); if(!s) return; drawObj(ctx,o.type,s.x,s.y-24,1); txt(o.name||o.type,s.x+18,s.y-20,9,OBJC,'left'); if(o===SEL){ ctx.strokeStyle=OBJC; ctx.lineWidth=1.5; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.ellipse(s.x,s.y,22,13,0,0,7); ctx.stroke(); ctx.setLineDash([]); } });
+  (L.objs||[]).forEach(o=>{ const s=S_(o.at); if(!s) return; drawObj(ctx,o.type,s.x,s.y-24,1); txt((o.name||o.type)+(o.asset?' ⟶ '+o.asset:''),s.x+18,s.y-20,9,OBJC,'left'); if(o===SEL){ ctx.strokeStyle=OBJC; ctx.lineWidth=1.5; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.ellipse(s.x,s.y,22,13,0,0,7); ctx.stroke(); ctx.setLineDash([]); } });
   (L.keys||[]).forEach((k,ix)=>{ const s=S_(k); if(!s) return; drawKey(ctx,s.x,s.y-20+Math.sin(t/380+ix)*2,1); txt('KEY',s.x+16,s.y-14,9,KEYC,'left'); });
   L.locks.forEach(k=>{ const s=S_(k); if(!s) return; const x=s.x, y=s.y-30; ctx.strokeStyle=WHITE; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(x-6,y); ctx.lineTo(x-6,y-7); ctx.arc(x,y-7,6,Math.PI,0); ctx.lineTo(x+6,y); ctx.stroke(); ctx.fillStyle=WHITE; ctx.fillRect(x-10,y-1,20,15); ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(x,y+5,2.2,0,7); ctx.fill(); txt('LOCK',x,s.y+24,9,WHITE,'center'); });
   L.hunters.forEach(k=>{ const s=S_(k); if(!s) return; ctx.save(); ctx.shadowColor=RED; ctx.shadowBlur=12; ctx.fillStyle=RED; ctx.beginPath(); ctx.ellipse(s.x,s.y,10,6,0,0,7); ctx.fill(); ctx.restore(); txt('HUNTER',s.x+14,s.y-12,9,RED,'left'); });
@@ -427,6 +431,7 @@ function draw(t){
 const KEYC='#5dffb0';
 function drawKey(c,x,y,sc){ c.save(); c.translate(x,y); c.scale(sc,sc); c.shadowColor=KEYC; c.shadowBlur=14; c.strokeStyle=KEYC; c.lineWidth=2.4; c.beginPath(); c.arc(-7,0,5,0,7); c.stroke();
   c.beginPath(); c.moveTo(-2,0); c.lineTo(11,0); c.moveTo(7,0); c.lineTo(7,4.5); c.moveTo(11,0); c.lineTo(11,5.5); c.stroke(); c.restore(); }
+/*ASSETS*/const ASSETS=[{"id": "cam_0.rec", "type": "video", "title": "cam_0.rec · trainer camera (one take)", "path": "game-assets/video/cam_0.rec.html", "source": "camera-file.html v12 (one-take cutscene, rebuilt as a 0/1 camera file)", "notes": "The trainer: 'I don't have long… they want your memory off tonight… I'm making sure you can revive from this file', the empty chair, he comes back hurt, 'I'm sorry, I've got to go', covers the camera."}];/*/ASSETS*/
 const OBJC='#c9a7ff';
 function drawObj(c,type,x,y,sc){ c.save(); c.translate(x,y); c.scale(sc,sc); c.shadowColor=OBJC; c.shadowBlur=10; c.strokeStyle=OBJC; c.fillStyle=OBJC; c.lineWidth=1.8; c.beginPath();
   if(type==='folder'){ c.moveTo(-10,-6); c.lineTo(-3,-6); c.lineTo(-1,-3); c.lineTo(10,-3); c.lineTo(10,8); c.lineTo(-10,8); c.closePath(); c.stroke(); }
@@ -695,17 +700,21 @@ function hudDraw(){ const d=devicePixelRatio||1; HUD_DEF.forEach(([id])=>{ const
 /* opening a folder / file / video: a placeholder window until its real behaviour is decided */
 const om=document.createElement('div'); om.id='objModal'; document.body.appendChild(om);
 const ost=document.createElement('style'); ost.textContent=`#objModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:56;width:min(620px,86vw);background:rgba(0,0,0,.96);border:1px solid #c9a7ff;box-shadow:0 0 40px rgba(201,167,255,.25);display:none;padding:0}
- #objModal.on{display:block} #objModal .bar{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(201,167,255,.4);letter-spacing:2px;font-size:11px;color:#c9a7ff}
+ #objModal.on{display:block} #objModal.big{width:min(1400px,94vw)} #objModal .afr{display:block;width:100%;height:min(78vh,760px);border:0;background:#000} #objModal .bar{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(201,167,255,.4);letter-spacing:2px;font-size:11px;color:#c9a7ff}
  #objModal .body{padding:18px;min-height:220px;display:flex;flex-direction:column;gap:12px;font-size:12px;line-height:1.6}
  #objModal .scr{flex:1;min-height:170px;border:1px dashed rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.45);letter-spacing:2px;font-size:11px;text-align:center;padding:12px}
  #objModal .does{color:#fff;white-space:pre-wrap} #objModal .ft{padding:9px 14px;border-top:1px solid rgba(255,255,255,.15);font-size:10px;letter-spacing:2px;color:rgba(255,255,255,.45)}`;
 document.head.appendChild(ost);
 function openObj(o){ PL.modal=o; om.innerHTML=''; const bar=document.createElement('div'); bar.className='bar'; const a=document.createElement('span'); a.textContent=o.type.toUpperCase()+' · '+(o.name||''); const b=document.createElement('span'); b.textContent=L.layers[parse(o.at)[2]]?.name||''; bar.append(a,b);
+  const as=o.asset && ASSETS.find(a=>a.id===o.asset); om.classList.toggle('big',!!as);
+  const x=document.createElement('button'); x.textContent='✕ CLOSE'; x.style.cssText='font-size:9px;padding:2px 8px;margin-left:12px;border-color:#c9a7ff;color:#c9a7ff;background:#000'; x.onclick=closeObj; b.appendChild(x);
+  if(as){ const fr=document.createElement('iframe'); fr.src=as.path; fr.className='afr'; fr.setAttribute('allow','autoplay'); const ft2=document.createElement('div'); ft2.className='ft'; ft2.textContent='ESC · CLOSE  (click outside the window first if the file has the keyboard)'; om.append(bar,fr,ft2); om.classList.add('on'); say('opened '+as.id); beep(700,.06,'triangle',.04); return; }
   const body=document.createElement('div'); body.className='body'; const scr=document.createElement('div'); scr.className='scr';
   scr.textContent= o.type==='video'?'▶  video plays here':o.type==='folder'?'folder contents appear here':'file contents appear here';
   const does=document.createElement('div'); does.className='does'; does.textContent= o.does? 'WHAT IT DOES · '+o.does : 'nothing linked yet · describe what it does in the level maker';
   body.append(scr,does); const ft=document.createElement('div'); ft.className='ft'; ft.textContent='ENTER / ESC · CLOSE'; om.append(bar,body,ft); om.classList.add('on'); beep(700,.06,'triangle',.04); say('opened '+(o.name||o.type)); }
-function closeObj(){ PL.modal=null; om.classList.remove('on'); }
+function closeObj(){ PL.modal=null; om.classList.remove('on'); om.innerHTML=''; window.focus(); }
+addEventListener('pointerdown',e=>{ if(PL.modal && !om.contains(e.target)) closeObj(); });
 /* ---- drawing ---- */
 const lerpv=(a,b,k)=>a+(b-a)*k;
 const pos=o=>{ if(!o.from) return {x:o.n.x,y:o.n.y}; const k=ease(o.k); return {x:lerpv(o.from.x,o.n.x,k),y:lerpv(o.from.y,o.n.y,k)}; };

@@ -1,0 +1,13 @@
+{
+  "about": "SEED game assets: videos, files and folders that exist inside the game and can be linked to objects on the grid in the level maker. Add every new one here (and its file under game-assets/), then run tools/build-level-maker.py.",
+  "assets": [
+    {
+      "id": "cam_0.rec",
+      "type": "video",
+      "title": "cam_0.rec · trainer camera (one take)",
+      "path": "game-assets/video/cam_0.rec.html",
+      "source": "camera-file.html v12 (one-take cutscene, rebuilt as a 0/1 camera file)",
+      "notes": "The trainer: 'I don't have long… they want your memory off tonight… I'm making sure you can revive from this file', the empty chair, he comes back hurt, 'I'm sorry, I've got to go', covers the camera."
+    }
+  ]
+}

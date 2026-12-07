@@ -333,3 +333,9 @@ Decisions (Yair accepted all):
 - Levels saved in its db, collection "levels" (read with db_list). Format: nodes ["i,j,layer"], links {a,b,kind link|gap|sealed,len}, entry, core, frags, locks, portals {i,j,a,b}, avs {route}, hunters, layers, time, notes.
 - Dec 7: KEY tool (keys[]), lock needs a key and opens the sealed links touching it; fragments open the core (need = fragments to open core, 0 = all); stepping on the open core wins.
 - Dec 7: play HUD = all Core Binding gauges + INVENTORY as movable/resizable boxes; U arranges; layout saved to db settings/hud (same for all levels). Folders/files/videos: L.objs [{at,type,name,does}], Enter opens a placeholder window in play.
+
+## Game asset library (Dec 7) — RULE
+- Every video / file / folder that exists inside the game lives in `game-assets/` and is listed in `game-assets/catalog.json` (id, type, title, path, source, notes).
+- After adding one: run `python3 tools/build-level-maker.py`, then republish level-maker with `index.html` + the asset's file at the same path (e.g. `game-assets/video/cam_0.rec.html`).
+- In the level maker a folder/file/video object has OPENS → catalog id (o.asset); in play, Enter opens it full-size in the game.
+- Catalog so far: cam_0.rec (video, = camera-file.html v12 one take).
