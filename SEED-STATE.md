@@ -331,3 +331,4 @@ Decisions (Yair accepted all):
 ## Level Maker (Dec 6)
 - level-maker.html → artifact https://claude.ai/artifact/PY2CyJsVMXYc2W7FidqGtm (slug b67dd9d1-b6dd-4b90-a7de-cd00f2a916b6)
 - Levels saved in its db, collection "levels" (read with db_list). Format: nodes ["i,j,layer"], links {a,b,kind link|gap|sealed,len}, entry, core, frags, locks, portals {i,j,a,b}, avs {route}, hunters, layers, time, notes.
+- Dec 7: KEY tool (keys[]), lock needs a key and opens the sealed links touching it; fragments open the core (need = fragments to open core, 0 = all); stepping on the open core wins.

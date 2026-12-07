@@ -90,6 +90,7 @@
 <div id="side">
   <div><h3>LEVEL</h3></div>
   <div class="row"><span>time limit (s)</span><input id="time" type="number" min="10" max="999" style="width:80px"></div>
+  <div class="row"><span>fragments to open core</span><input id="need" type="number" min="0" max="20" placeholder="all" style="width:80px"></div>
   <div class="row"><span>layer name</span><input id="lname" style="width:140px" maxlength="20"></div>
   <div class="row"><span></span><button id="btnDelLayer" style="font-size:10px">DELETE LAYER</button></div>
   <div><h3>CONTENTS</h3></div>
@@ -125,7 +126,7 @@ const adj=(a,b)=>{ const [i1,j1,l1]=parse(a),[i2,j2,l2]=parse(b); return l1===l2
 const lkey=(a,b)=>[a,b].sort().join('|');
 
 /* ---------------- level data ---------------- */
-function blank(){ return { id:null, name:'', notes:'', time:180, layers:[{name:'LAYER 01'}], nodes:[], links:[], entry:null, core:null, frags:[], locks:[], portals:[], avs:[], hunters:[], v:1 }; }
+function blank(){ return { id:null, name:'', notes:'', time:180, layers:[{name:'LAYER 01'}], nodes:[], links:[], entry:null, core:null, frags:[], keys:[], need:0, locks:[], portals:[], avs:[], hunters:[], v:1 }; }
 let L=blank(), cur=0, dirty=false, savedAt=null;
 const S=()=>({nodes:new Set(L.nodes)});
 let NODESET=new Set();
@@ -144,7 +145,7 @@ function removeNode(k){
   L.nodes=L.nodes.filter(n=>n!==k); NODESET.delete(k);
   L.links=L.links.filter(x=>x.a!==k&&x.b!==k);
   if(L.entry===k) L.entry=null; if(L.core===k) L.core=null;
-  L.frags=L.frags.filter(f=>f!==k); L.locks=L.locks.filter(f=>f!==k); L.hunters=L.hunters.filter(f=>f!==k);
+  L.frags=L.frags.filter(f=>f!==k); L.keys=(L.keys||[]).filter(f=>f!==k); L.locks=L.locks.filter(f=>f!==k); L.hunters=L.hunters.filter(f=>f!==k);
   const [i,j,l]=parse(k); L.portals=L.portals.filter(p=>!(p.i===i&&p.j===j&&(p.a===l||p.b===l)));
   L.avs=L.avs.filter(a=>!a.route.includes(k));
 }
@@ -178,6 +179,7 @@ const ICON={
  entry:'<path d="M4 12h12M12 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M20 5v14" stroke="currentColor" stroke-width="1.7"/>',
  core:'<path d="M12 3 20 7.5v9L12 21 4 16.5v-9z M4 7.5 12 12l8-4.5M12 12v9" fill="none" stroke="#4fb3ff" stroke-width="1.5"/>',
  frag:'<path d="M12 4 19 12 12 20 5 12z" fill="#ffd23f"/><path d="M12 10 14 12 12 14 10 12z" fill="#fff"/>',
+ key:'<circle cx="7.5" cy="12" r="4.2" fill="none" stroke="#5dffb0" stroke-width="2"/><path d="M11.7 12H21M18 12v3.5M21 12v4.5" fill="none" stroke="#5dffb0" stroke-width="2"/>',
  lock:'<rect x="5.5" y="11" width="13" height="9" fill="currentColor"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="2"/>',
  portal:'<ellipse cx="12" cy="12" rx="9" ry="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="4.5" ry="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/>',
  av:'<path d="M12 3 21 19H3z" fill="none" stroke="#ff3b47" stroke-width="1.8"/><path d="M12 9v5M12 16v1.5" stroke="#ff3b47" stroke-width="1.8"/>',
@@ -189,12 +191,13 @@ const TOOLS=[
  ['dot','DOT','N','click a dot to add or remove a node · drag to paint many'],
  ['link','LINK','L','drag from node to node to draw links · click two dots in a straight line for a long run'],
  ['gap','GAP','G','click a link (or drag between two nodes) to make a gap · the player types its arrow sequence'],
- ['sealed','SEALED','X','click a link (or drag) to seal it · a sealed link opens when the player walks into a LOCK'],
+ ['sealed','SEALED','X','click a link (or drag) to seal it · put a LOCK on one of its ends · a key opens it'],
  '|',
  ['entry','ENTRY','E','click a node: where the player starts (one per level)'],
  ['core','CORE','C','click a node: the goal, the core cube floats above it (one per level)'],
- ['frag','FRAGMENT','F','click a node to place / remove a fragment'],
- ['lock','LOCK','K','click a node to place / remove a lock · walking into it opens every sealed link'],
+ ['frag','FRAGMENT','F','click a node to place / remove a fragment · collected fragments open the core'],
+ ['key','KEY','Q','click a node to place / remove a key · one key opens one lock'],
+ ['lock','LOCK','K','click a node to place / remove a lock · with a key it opens the sealed links touching it'],
  ['portal','PORTAL','P','click a node: a hole to another layer · the same spot is made on the target layer'],
  '|',
  ['av','ANTIVIRUS','A','click nodes in order to draw a patrol route · ENTER or click the first node to finish · ESC cancels'],
@@ -271,6 +274,7 @@ function place(p){
   if(tool==='entry'){ addNode(k); L.entry= L.entry===k?null:k; }
   if(tool==='core'){ addNode(k); L.core= L.core===k?null:k; }
   if(tool==='frag'){ addNode(k); L.frags= L.frags.includes(k)? L.frags.filter(x=>x!==k) : [...L.frags,k]; }
+  if(tool==='key'){ addNode(k); L.keys=L.keys||[]; L.keys= L.keys.includes(k)? L.keys.filter(x=>x!==k) : [...L.keys,k]; }
   if(tool==='lock'){ addNode(k); L.locks= L.locks.includes(k)? L.locks.filter(x=>x!==k) : [...L.locks,k]; }
   if(tool==='hunter'){ addNode(k); L.hunters= L.hunters.includes(k)? L.hunters.filter(x=>x!==k) : [...L.hunters,k]; }
   if(tool==='portal'){
@@ -320,7 +324,7 @@ $('#btnDelLayer').onclick=()=>{ if(L.layers.length<2) return; const b=$('#btnDel
   L.nodes.filter(k=>parse(k)[2]===dl).forEach(removeNode);
   const shift=k=>{ const [i,j,l]=parse(k); return l>dl?key(i,j,l-1):k; };
   L.nodes=L.nodes.map(shift); L.links.forEach(x=>{ x.a=shift(x.a); x.b=shift(x.b); }); ['entry','core'].forEach(f=>{ if(L[f]) L[f]=shift(L[f]); });
-  ['frags','locks','hunters'].forEach(f=>L[f]=L[f].map(shift)); L.avs.forEach(a=>a.route=a.route.map(shift));
+  ['frags','keys','locks','hunters'].forEach(f=>L[f]=(L[f]||[]).map(shift)); L.avs.forEach(a=>a.route=a.route.map(shift));
   L.portals=L.portals.filter(p=>p.a!==dl&&p.b!==dl).map(p=>({...p,a:p.a>dl?p.a-1:p.a,b:p.b>dl?p.b-1:p.b}));
   L.layers.splice(dl,1); sync(); touch(); setLayer(Math.max(0,dl-1)); };
 
@@ -328,21 +332,23 @@ $('#btnDelLayer').onclick=()=>{ if(L.layers.length<2) return; const b=$('#btnDel
 $('#name').oninput=e=>{ L.name=e.target.value; touch(); };
 $('#notes').oninput=e=>{ L.notes=e.target.value; touch(); };
 $('#time').oninput=e=>{ L.time=+e.target.value||0; touch(); };
+$('#need').oninput=e=>{ L.need=Math.max(0,+e.target.value||0); touch(); ui(); };
 function reachable(){ if(!L.entry) return new Set(); const nb=new Map(); const add=(a,b)=>{ (nb.get(a)||nb.set(a,[]).get(a)).push(b); };
   L.links.forEach(x=>{ add(x.a,x.b); add(x.b,x.a); }); L.portals.forEach(p=>{ const a=key(p.i,p.j,p.a), b=key(p.i,p.j,p.b); add(a,b); add(b,a); });
   const seen=new Set([L.entry]), q=[L.entry]; while(q.length){ const n=q.shift(); (nb.get(n)||[]).forEach(m=>{ if(!seen.has(m)){ seen.add(m); q.push(m); } }); } return seen; }
 function ui(){
   const c=$('#cnt'); c.innerHTML='';
   const gaps=L.links.filter(x=>x.kind==='gap').length, seal=L.links.filter(x=>x.kind==='sealed').length;
-  [['nodes',L.nodes.length],['links',L.links.length-gaps-seal],['gaps',gaps],['sealed links',seal],['fragments',L.frags.length],['locks',L.locks.length],['portals',L.portals.length],['antivirus',L.avs.length],['hunters',L.hunters.length],['layers',L.layers.length]]
+  [['nodes',L.nodes.length],['links',L.links.length-gaps-seal],['gaps',gaps],['sealed links',seal],['fragments',L.frags.length],['keys',(L.keys||[]).length],['locks',L.locks.length],['portals',L.portals.length],['antivirus',L.avs.length],['hunters',L.hunters.length],['layers',L.layers.length]]
     .forEach(([k,v])=>{ const a=document.createElement('span'); a.textContent=k; const b=document.createElement('span'); b.textContent=v; c.append(a,b); });
   const ch=$('#checks'); ch.innerHTML=''; const R=reachable();
   const add=(ok,s)=>{ const d=document.createElement('div'); d.className=ok?'ok':'warn'; d.textContent=(ok?'✓ ':'! ')+s; ch.appendChild(d); };
-  add(!!L.entry,'entry placed'); add(!!L.core,'core placed'); add(L.frags.length===2, L.frags.length===2?'2 fragments':`${L.frags.length} fragments (the game binds 2)`);
-  if(L.entry){ const lost=[L.core,...L.frags].filter(k=>k&&!R.has(k)); add(!lost.length, lost.length? `${lost.length} target(s) not reachable from the entry`:'core and fragments reachable'); }
-  if(seal) add(L.locks.length>0, L.locks.length?'sealed links have a lock':'sealed links but no lock to open them');
+  add(!!L.entry,'entry placed'); add(!!L.core,'core placed'); const need=L.need||L.frags.length; add(L.frags.length>0 && need<=L.frags.length, !L.frags.length?'no fragments · the core opens right away':need>L.frags.length?`core needs ${need} but only ${L.frags.length} placed`:`core opens with ${need} of ${L.frags.length} fragments`);
+  if(L.entry){ const lost=[L.core,...L.frags,...(L.keys||[])].filter(k=>k&&!R.has(k)); add(!lost.length, lost.length? `${lost.length} target(s) not reachable from the entry`:'core and fragments reachable'); }
+  if(seal){ const loose=L.links.filter(x=>x.kind==='sealed' && !L.locks.includes(x.a) && !L.locks.includes(x.b)).length; add(!loose, loose?`${loose} sealed link(s) with no lock at either end`:'every sealed link has a lock'); }
+  if(L.locks.length){ const idle=L.locks.filter(k=>!L.links.some(x=>x.kind==='sealed'&&(x.a===k||x.b===k))).length; if(idle) add(false,`${idle} lock(s) not touching a sealed link`); const nk=(L.keys||[]).length; add(nk>=L.locks.length, nk>=L.locks.length?`${nk} key(s) for ${L.locks.length} lock(s)`:`${L.locks.length} lock(s) but only ${nk} key(s)`); }
   const bad=L.avs.filter(a=>a.route.some((k,ix)=>{ const n=a.route[(ix+1)%a.route.length]; return !linkAt(k,n); })); if(L.avs.length) add(!bad.length, bad.length?`${bad.length} antivirus route(s) walk where there is no link`:'antivirus routes follow links');
-  $('#name').value=L.name; $('#notes').value=L.notes; $('#time').value=L.time;
+  $('#name').value=L.name; $('#notes').value=L.notes; $('#time').value=L.time; if(document.activeElement!==$('#need')) $('#need').value=L.need||'';
 }
 function status(){ const s=$('#status'); s.className=dirty?'dirty':''; s.textContent= dirty? '● unsaved changes' : (savedAt?`saved ${savedAt}`:'new level · not saved'); }
 function toast(t){ const d=$('#toast'); d.textContent=t; d.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>d.style.display='none',2200); }
@@ -385,6 +391,7 @@ function draw(t){
     [[V(-1,1,-1),V(1,1,-1),V(1,1,1),V(-1,1,1),V(-1,1,-1)],[V(-1,0,1),V(1,0,1),V(1,0,-1)],[V(1,0,1),V(1,1,1)],[V(-1,0,1),V(-1,1,1)],[V(1,0,-1),V(1,1,-1)]].forEach(pts=>pts.forEach((p,ix)=>ix?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)));
     ctx.stroke(); ctx.restore(); txt('CORE',s.x,s.y+26,9,BLUE,'center'); } }
   L.frags.forEach((k,ix)=>{ const s=S_(k); if(!s) return; const y=s.y-18+Math.sin(t/400+ix)*2; ctx.save(); ctx.translate(s.x,y); ctx.rotate(Math.PI/4); ctx.shadowColor=YEL; ctx.shadowBlur=14; ctx.fillStyle=YEL; ctx.fillRect(-6,-6,12,12); ctx.shadowBlur=0; ctx.fillStyle='#fff'; ctx.fillRect(-2,-2,4,4); ctx.restore(); txt('F'+(ix+1),s.x+12,y+4,9,YEL,'left'); });
+  (L.keys||[]).forEach((k,ix)=>{ const s=S_(k); if(!s) return; drawKey(ctx,s.x,s.y-20+Math.sin(t/380+ix)*2,1); txt('KEY',s.x+16,s.y-14,9,KEYC,'left'); });
   L.locks.forEach(k=>{ const s=S_(k); if(!s) return; const x=s.x, y=s.y-30; ctx.strokeStyle=WHITE; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(x-6,y); ctx.lineTo(x-6,y-7); ctx.arc(x,y-7,6,Math.PI,0); ctx.lineTo(x+6,y); ctx.stroke(); ctx.fillStyle=WHITE; ctx.fillRect(x-10,y-1,20,15); ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(x,y+5,2.2,0,7); ctx.fill(); txt('LOCK',x,s.y+24,9,WHITE,'center'); });
   L.hunters.forEach(k=>{ const s=S_(k); if(!s) return; ctx.save(); ctx.shadowColor=RED; ctx.shadowBlur=12; ctx.fillStyle=RED; ctx.beginPath(); ctx.ellipse(s.x,s.y,10,6,0,0,7); ctx.fill(); ctx.restore(); txt('HUNTER',s.x+14,s.y-12,9,RED,'left'); });
   L.avs.forEach((a,ix)=>{ const s=S_(a.route[0]); if(!s) return; ctx.fillStyle=RED; ctx.beginPath(); ctx.ellipse(s.x,s.y,10,6,0,0,7); ctx.fill(); const ty=s.y-38; ctx.strokeStyle=RED; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(s.x,ty-12); ctx.lineTo(s.x+11,ty+7); ctx.lineTo(s.x-11,ty+7); ctx.closePath(); ctx.stroke(); txt('AV-'+String(ix+1).padStart(2,'0'),s.x+15,ty+5,9,RED,'left'); });
@@ -395,6 +402,9 @@ function draw(t){
   if(!L.nodes.length){ txt('click the dots to start drawing · N dots · L links · scroll to zoom · right-drag to move',W/2-112,H-80,11,'rgba(255,255,255,.5)','center'); }
   requestAnimationFrame(draw);
 }
+const KEYC='#5dffb0';
+function drawKey(c,x,y,sc){ c.save(); c.translate(x,y); c.scale(sc,sc); c.shadowColor=KEYC; c.shadowBlur=14; c.strokeStyle=KEYC; c.lineWidth=2.4; c.beginPath(); c.arc(-7,0,5,0,7); c.stroke();
+  c.beginPath(); c.moveTo(-2,0); c.lineTo(11,0); c.moveTo(7,0); c.lineTo(7,4.5); c.moveTo(11,0); c.lineTo(11,5.5); c.stroke(); c.restore(); }
 function txt(s,x,y,size,col,align){ ctx.font=`400 ${size}px "IBM Plex Mono",ui-monospace,monospace`; ctx.fillStyle=col; ctx.textAlign=align; try{ ctx.letterSpacing='1.5px'; }catch(e){} ctx.fillText(s,x,y); try{ ctx.letterSpacing='0px'; }catch(e){} }
 
 /* ---------------- saving: this page's database, collection "levels" ---------------- */
@@ -458,16 +468,18 @@ function build(){
   E=L.links.filter(x=>NODES.has(x.a)&&NODES.has(x.b)).map(x=>({a:NODES.get(x.a),b:NODES.get(x.b),kind:x.kind,len:x.len||4,built:x.kind!=='gap',bt:0,seq:null}));
 }
 const edge=(a,b)=>E.find(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a));
-const pass=e=>e && (e.kind!=='sealed' || G.open) && (e.kind!=='gap' || e.built);
+const unsealed=e=>G.opened.has(e.a.k)||G.opened.has(e.b.k);
+const pass=e=>e && (e.kind!=='sealed' || unsealed(e)) && (e.kind!=='gap' || e.built);
+const NEED=()=>Math.min(G.frags.length, L.need||G.frags.length);
 const portalsAt=n=>L.portals.filter(p=>p.i===n.i&&p.j===n.j&&(p.a===n.l||p.b===n.l)).map(p=>NODES.get(key(n.i,n.j,p.a===n.l?p.b:p.a))).filter(Boolean);
 function start(){
   build(); const st=NODES.get(L.entry);
-  G={t:0,mode:'play',time:L.time||180,trace:0,open:false,lockFx:0,flash:0,shake:0,seq:null,log:[],steps:0,caught:0,winT:0,
+  G={t:0,mode:'play',time:L.time||180,trace:0,opened:new Set(),keys:0,keyItems:(L.keys||[]).filter(k=>NODES.has(k)).map(k=>({n:NODES.get(k),got:false,pickT:-9})),coreOpenT:-1,lockFx:0,flash:0,shake:0,seq:null,log:[],steps:0,caught:0,winT:0,
      pl:{n:st,from:st,k:1,inv:0}, frags:L.frags.filter(k=>NODES.has(k)).map((k,id)=>({id,n:NODES.get(k),got:false,done:false,pickT:-9})),
      delivered:0, tick:0, trail:new Set([st.k]),
      av:[...L.avs.map(a=>({route:a.route.filter(k=>NODES.has(k)).map(k=>NODES.get(k)),idx:0})).filter(a=>a.route.length).map(a=>({...a,n:a.route[0],from:null,k:1})),
          ...L.hunters.filter(k=>NODES.has(k)).map(k=>({hunter:true,awake:false,n:NODES.get(k),from:null,k:1,skip:0}))] };
-  CAMp={x:st.x,y:st.y}; say(`${(L.name||'level').toLowerCase()} · core/ ${G.frags.length}:1`);
+  CAMp={x:st.x,y:st.y}; say(`${(L.name||'level').toLowerCase()} · the core opens with ${NEED()} fragment${NEED()===1?'':'s'}`); if(!NEED()) G.coreOpenT=0;
 }
 function say(s){ G.log.push({s,t:G.t}); if(G.log.length>5) G.log.shift(); }
 PL.defZoom=window.__defz||null;
@@ -492,7 +504,7 @@ pv.addEventListener('wheel',e=>{ e.preventDefault(); ZM=clampv(ZM*Math.exp(-e.de
 function tryMove(d){
   if(G.mode!=='play'||G.pl.k<1) return; const c=G.pl.n,[di,dj]=DIRS[d], m=NODES.get(key(c.i+di,c.j+dj,c.l));
   const e=m&&edge(c,m); if(!e){ G.shake=.15; beep(90,.05); return; }
-  if(e.kind==='sealed' && !G.open){ G.shake=.15; beep(90,.05); say('sealed · find the lock'); return; }
+  if(e.kind==='sealed' && !unsealed(e)){ G.shake=.15; beep(90,.05); say('sealed · open its lock with a key'); return; }
   if(e.kind==='gap' && !e.built){ if(!e.seq){ const ks=Object.keys(DIRS); e.seq=Array.from({length:e.len},()=>ks[Math.floor(Math.random()*4)]); } G.seq={e,target:m,idx:0,err:0}; say(`gap · sequence ${e.len}`); beep(300,.08); return; }
   moveTo(m);
 }
@@ -500,10 +512,12 @@ function shift(){ if(G.mode!=='play'||G.seq||G.pl.k<1) return; const o=portalsAt
   const to=o[0]; say(`portal · ${L.layers[to.l]?.name.toLowerCase()||'layer'}`); beep(to.l>G.pl.n.l?220:440,.18,'triangle',.05); moveTo(to); }
 function moveTo(m){
   G.pl.from=G.pl.n; G.pl.n=m; G.pl.k=0; G.steps++; G.trail.add(m.k); beep(520+Math.random()*80,.03,'sine',.03);
-  G.frags.forEach(f=>{ if(!f.got&&f.n===m){ f.got=true; f.pickT=G.t; say(`fragment ${f.id+1} collected`); beep(880,.09,'triangle',.05); } });
-  if(L.locks.includes(m.k) && !G.open){ G.open=true; G.lockFx=1; say('lock opened · sealed links are open'); beep(330,.08); setTimeout(()=>beep(660,.14,'triangle',.06),90); }
-  if(m.k===L.core){ const c=G.frags.filter(f=>f.got&&!f.done); if(c.length){ c.forEach(f=>f.done=true); G.delivered+=c.length; say(`${c.length} bound into core`); beep(990,.2,'triangle',.06); }
-    if(G.delivered>=G.frags.length){ G.mode='won'; G.winT=0; say('bound'); } }
+  G.frags.forEach(f=>{ if(!f.got&&f.n===m){ f.got=true; f.pickT=G.t; const n=G.frags.filter(q=>q.got).length; say(`fragment ${n}/${NEED()}`); beep(880,.09,'triangle',.05);
+    if(n===NEED()){ G.coreOpenT=G.t; say('the core is open'); setTimeout(()=>beep(523,.12,'triangle',.06),120); setTimeout(()=>beep(784,.2,'triangle',.06),260); } } });
+  G.keyItems.forEach(q=>{ if(!q.got&&q.n===m){ q.got=true; q.pickT=G.t; G.keys++; say(`key picked up · ${G.keys} in hand`); beep(1046,.08,'triangle',.05); } });
+  if(L.locks.includes(m.k) && !G.opened.has(m.k) && !G.keys) say('locked · you need a key');
+  if(L.locks.includes(m.k) && !G.opened.has(m.k) && G.keys){ G.keys--; G.opened.add(m.k); G.lockFx=1; G.lockAt=m.k; say('key used · lock open · the sealed path is clear'); beep(330,.08); setTimeout(()=>beep(660,.14,'triangle',.06),90); }
+  if(m.k===L.core){ const n=G.frags.filter(f=>f.got).length; if(n>=NEED()){ G.delivered=n; G.mode='won'; G.winT=0; say('bound'); beep(990,.2,'triangle',.06); } else { say(`the core is sealed · ${n}/${NEED()} fragments`); beep(140,.1); } }
   checkCaught();
 }
 function seqKey(d){ const s=G.seq; if(s.e.seq[s.idx]===d){ s.idx++; beep(600+s.idx*90,.05); if(s.idx>=s.e.seq.length){ s.e.built=true; s.e.bt=0; const t=s.target; G.seq=null; say('bridge built'); setTimeout(()=>{ if(PL.on&&G.mode==='play') moveTo(t); },220); } }
@@ -557,7 +571,7 @@ function loop(now){
     E.forEach(e=>{ if(e.a.l!==l) return; const a=e.a,b=e.b, mx=(a.x+b.x)/2, my=(a.y+b.y)/2, walked=G.trail.has(a.k)&&G.trail.has(b.k);
       if(e.kind==='gap'){ if(e.built){ const k=ease(e.bt); g.strokeStyle='#f2f2f2'; g.lineWidth=2; g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(lerpv(a.x,b.x,k),lerpv(a.y,b.y,k)); g.stroke(); }
         else { dline(a.x,a.y,b.x,b.y,[2,6],'rgba(255,255,255,.55)',1.2); g.fillStyle='#000'; g.fillRect(mx-6,my-6,12,12); g.strokeStyle='#fff'; g.lineWidth=1; g.strokeRect(mx-6,my-6,12,12); T(String(e.len),mx,my+3.5,8,'#fff','center',0); } return; }
-      if(e.kind==='sealed' && !G.open){ dline(a.x,a.y,b.x,b.y,[6,5],'rgba(255,255,255,.35)',1.4); g.strokeStyle='#fff'; g.lineWidth=1.6; g.beginPath(); g.moveTo(mx-5,my-5); g.lineTo(mx+5,my+5); g.moveTo(mx+5,my-5); g.lineTo(mx-5,my+5); g.stroke(); return; }
+      if(e.kind==='sealed' && !unsealed(e)){ dline(a.x,a.y,b.x,b.y,[6,5],'rgba(255,255,255,.35)',1.4); g.strokeStyle='#fff'; g.lineWidth=1.6; g.beginPath(); g.moveTo(mx-5,my-5); g.lineTo(mx+5,my+5); g.moveTo(mx+5,my-5); g.lineTo(mx-5,my+5); g.stroke(); return; }
       g.strokeStyle=walked?'rgba(255,255,255,.95)':'rgba(255,255,255,.55)'; g.lineWidth=walked?2.2:1.1; g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); });
     NODES.forEach(n=>{ if(n.l!==l) return; const v=G.trail.has(n.k); g.fillStyle='#000'; g.strokeStyle=v?'#fff':'rgba(255,255,255,.75)'; g.lineWidth=1.6; g.beginPath(); g.ellipse(n.x,n.y,13,8,0,0,7); g.fill(); g.stroke();
       if(v){ g.fillStyle='rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(n.x,n.y,4,2.5,0,0,7); g.fill(); }
@@ -565,19 +579,26 @@ function loop(now){
     g.restore(); });
   const st=NODES.get(L.entry); g.save(); g.globalAlpha=al(st.l); T('ENTRY',st.x,st.y+26,9,'rgba(255,255,255,.4)','center'); g.restore();
   // locks
-  L.locks.forEach(k=>{ const n=NODES.get(k); if(!n) return; g.save(); g.globalAlpha=al(n.l); const x=n.x, y=n.y-30, op=G.open, lift=op?7*(1-G.lockFx):0;
+  L.locks.forEach(k=>{ const n=NODES.get(k); if(!n) return; g.save(); g.globalAlpha=al(n.l); const x=n.x, y=n.y-30, op=G.opened.has(n.k), lift=op?7*(1-(G.lockAt===n.k?G.lockFx:0)):0;
     g.strokeStyle='#fff'; g.lineWidth=2.4; g.beginPath(); g.moveTo(x-7,y-lift); g.lineTo(x-7,y-9-lift); g.arc(x,y-9-lift,7,Math.PI,0); g.lineTo(x+7,y-(op?4:0)-lift); g.stroke();
     g.fillStyle=op?'#000':'#fff'; g.strokeStyle='#fff'; g.lineWidth=1.6; g.fillRect(x-11,y-1,22,17); g.strokeRect(x-11,y-1,22,17); g.fillStyle=op?'#fff':'#000'; g.beginPath(); g.arc(x,y+6,2.4,0,7); g.fill();
     T(op?'OPEN':'LOCK',n.x,n.y+30,9,op?'rgba(255,255,255,.4)':'#fff','center'); g.restore(); });
+  // keys
+  G.keyItems.forEach((q,ix)=>{ const n=q.n; if(q.got){ const k=(G.t-q.pickT)/.5; if(k<1){ g.strokeStyle=`rgba(93,255,176,${1-k})`; g.lineWidth=2; g.beginPath(); g.arc(n.x,n.y-18,8+k*30,0,7); g.stroke(); } return; }
+    g.save(); g.globalAlpha=al(n.l); const ph=(G.t*.9+ix*.4)%1; g.strokeStyle=`rgba(93,255,176,${.6*(1-ph)})`; g.lineWidth=1.4; g.beginPath(); g.ellipse(n.x,n.y,14+ph*24,8+ph*13,0,0,7); g.stroke();
+    drawKey(g,n.x,n.y-20+Math.sin(G.t*2+ix)*3,1.3); T('KEY',n.x+22,n.y-14,9,KEYC); g.restore(); });
   // core: glass cube over a blue ring
   { const c=NODES.get(L.core); g.save(); g.globalAlpha=al(c.l); const BL='#4fb3ff';
     const gr=g.createRadialGradient(c.x,c.y,2,c.x,c.y,40); gr.addColorStop(0,'rgba(79,179,255,.45)'); gr.addColorStop(1,'rgba(79,179,255,0)'); g.save(); g.scale(1,.58); g.fillStyle=gr; g.beginPath(); g.arc(c.x,c.y/.58,40,0,7); g.fill(); g.restore();
-    g.shadowColor=BL; g.shadowBlur=14; g.strokeStyle=BL; g.lineWidth=2; g.beginPath(); g.ellipse(c.x,c.y,22+3*Math.sin(G.t*3),13+2*Math.sin(G.t*3),0,0,7); g.stroke(); g.shadowBlur=0;
+    const isOpen=G.coreOpenT>=0, flare=isOpen?Math.max(0,1-(G.t-G.coreOpenT)/1.2):0;
+    if(!isOpen){ g.globalAlpha*=.55; }
+    g.shadowColor=BL; g.shadowBlur=isOpen?14+30*flare:0; g.strokeStyle=BL; g.lineWidth=2; if(!isOpen){ g.setLineDash([5,4]); g.lineDashOffset=-G.t*8; } g.beginPath(); g.ellipse(c.x,c.y,22+3*Math.sin(G.t*3),13+2*Math.sin(G.t*3),0,0,7); g.stroke(); g.setLineDash([]); g.shadowBlur=0;
+    if(flare>0){ g.strokeStyle=`rgba(79,179,255,${flare})`; g.lineWidth=2.5; g.beginPath(); g.ellipse(c.x,c.y,22+(1-flare)*80,13+(1-flare)*46,0,0,7); g.stroke(); }
     const by=c.y-12+Math.sin(G.t*1.6)*2.5, s=15, h=26, V=(x,y,z)=>({x:c.x+(x-z)*s,y:by-y*h+(x+z)*s*.5}), poly=(pts,fs)=>{ g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.closePath(); g.fillStyle=fs; g.fill(); };
-    const fl=G.frags.length?G.delivered/G.frags.length:0;
+    const fl=NEED()?Math.min(1,G.frags.filter(f=>f.got).length/NEED()):1;
     poly([V(-1,0,1),V(1,0,1),V(1,1,1),V(-1,1,1)],'rgba(79,179,255,.10)'); if(fl>0){ poly([V(-1,0,1),V(1,0,1),V(1,fl,1),V(-1,fl,1)],'rgba(79,179,255,.5)'); poly([V(1,0,-1),V(1,0,1),V(1,fl,1),V(1,fl,-1)],'rgba(79,179,255,.35)'); }
     g.shadowColor=BL; g.shadowBlur=16; g.strokeStyle=BL; g.lineWidth=1.6; g.beginPath(); [[V(-1,1,-1),V(1,1,-1),V(1,1,1),V(-1,1,1),V(-1,1,-1)],[V(-1,0,1),V(1,0,1),V(1,0,-1)],[V(1,0,1),V(1,1,1)],[V(-1,0,1),V(-1,1,1)],[V(1,0,-1),V(1,1,-1)]].forEach(ps=>ps.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y))); g.stroke();
-    g.shadowBlur=0; T('CORE',c.x,c.y+34,9,BL,'center'); g.restore(); }
+    g.shadowBlur=0; T(isOpen?'CORE · OPEN':`CORE · SEALED ${G.frags.filter(f=>f.got).length}/${NEED()}`,c.x,c.y+34,9,BL,'center'); g.restore(); }
   // fragments
   G.frags.forEach(f=>{ const n=f.n; if(f.got){ const k=(G.t-f.pickT)/.5; if(k<1){ g.strokeStyle=`rgba(255,210,63,${1-k})`; g.lineWidth=2; g.beginPath(); g.arc(n.x,n.y-16,8+k*30,0,7); g.stroke(); } return; }
     g.save(); g.globalAlpha=al(n.l); const y=n.y-16+Math.sin(G.t*2+f.id)*3, ph=(G.t*.9+f.id*.5)%1;
@@ -594,19 +615,19 @@ function loop(now){
   // player
   if(!(G.pl.inv>0&&Math.floor(G.t*10)%2)){ const x=pp.x,y=pp.y; g.fillStyle='#f2f2f2'; g.shadowColor='#fff'; g.shadowBlur=18; g.beginPath(); g.ellipse(x,y,12,7.5,0,0,7); g.fill(); g.shadowBlur=0;
     const s=26,Lb=9; g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ const cx=x+sx*s, cy=y+sy*s*.75; g.moveTo(cx,cy-sy*Lb); g.lineTo(cx,cy); g.lineTo(cx-sx*Lb,cy); }); g.stroke();
-    T('SEED',x+32,y-14,9,'#fff'); const c=G.frags.filter(f=>f.got&&!f.done).length; if(c) T('◆'.repeat(c)+' carried',x+32,y+2,9,'rgba(255,255,255,.4)'); }
+    T('SEED',x+32,y-14,9,'#fff'); if(G.keys) T('KEY ×'+G.keys,x+32,y+2,9,KEYC); }
   // screen space
   g.setTransform(d,0,0,d,0,0);
   const vg=g.createRadialGradient(PW/2,PH/2,Math.min(PW,PH)*.3,PW/2,PH/2,Math.max(PW,PH)*.65); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.9)'); g.fillStyle=vg; g.fillRect(0,0,PW,PH);
   // tiny readout
   T('TEST PLAY · '+(L.name||'untitled').toUpperCase(),24,32,11,'#fff','left',2.5);
-  T(`${L.layers[G.pl.n.l]?.name||''}   ·   FRAGMENTS ${G.delivered}/${G.frags.length}   ·   TRACE ${G.trace.toFixed(0)}%   ·   ${Math.floor(Math.max(0,G.time)/60)}:${String(Math.floor(Math.max(0,G.time)%60)).padStart(2,'0')}`,24,54,10,'rgba(255,255,255,.6)','left',1.5);
+  T(`${L.layers[G.pl.n.l]?.name||''}   ·   FRAGMENTS ${G.frags.filter(f=>f.got).length}/${NEED()}   ·   KEYS ${G.keys}   ·   TRACE ${G.trace.toFixed(0)}%   ·   ${Math.floor(Math.max(0,G.time)/60)}:${String(Math.floor(Math.max(0,G.time)%60)).padStart(2,'0')}`,24,54,10,'rgba(255,255,255,.6)','left',1.5);
   T('arrows / WASD move  ·  SPACE portal  ·  R restart  ·  wheel zoom  ·  Z zoom bar  ·  ESC back to editor',PW-24,32,10,'rgba(255,255,255,.45)','right',1);
   G.log.forEach((l,i)=>T('› '+l.s,24,PH-24-(G.log.length-1-i)*17,10,`rgba(255,255,255,${clampv(1-(G.t-l.t)/9,.25,1)})`,'left',.5));
   if(G.seq) drawSeq();
   if(G.flash>0){ g.fillStyle=`rgba(255,59,71,${G.flash*.28})`; g.fillRect(0,0,PW,PH); }
   if(G.mode!=='play'){ g.fillStyle=`rgba(0,0,0,${G.mode==='won'?Math.min(.85,G.winT):.82})`; g.fillRect(0,0,PW,PH);
-    const won=G.mode==='won'; T(won?`BOUND · ${G.frags.length}:1`:(G.trace>=100?'TRACED':'TIME OUT'),PW/2,PH/2-10,won?28:56,won?'#fff':'#ff3b47','center',5);
+    const won=G.mode==='won'; T(won?`BOUND · ${G.frags.filter(f=>f.got).length}:1`:(G.trace>=100?'TRACED':'TIME OUT'),PW/2,PH/2-10,won?28:56,won?'#fff':'#ff3b47','center',5);
     if(won) T(`time ${Math.floor(((L.time||180)-G.time))}s  ·  trace ${G.trace.toFixed(0)}%  ·  caught ${G.caught}  ·  steps ${G.steps}`,PW/2,PH/2+26,10,'rgba(255,255,255,.5)','center',2);
     T('ENTER · PLAY AGAIN   ·   ESC · BACK TO EDITOR',PW/2,PH/2+66,12,Math.floor(G.t*2)%2?'#fff':'rgba(255,255,255,.4)','center',4); }
   requestAnimationFrame(loop);
