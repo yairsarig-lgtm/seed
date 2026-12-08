@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEED · decipher preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;font-family:'IBM Plex Mono',monospace;color:#f2f2f2}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+  /* ---------- scene 1: end of LVL3 ---------- */
+  #card{position:fixed;left:50%;top:50%;transform:translate(-50%,-22%);width:min(620px,90vw);opacity:0;pointer-events:none;transition:opacity 1s ease, transform 1.2s cubic-bezier(.2,.7,.2,1)}
+  #card.on{opacity:1;transform:translate(-50%,-29%);pointer-events:auto}
+  .found{font-size:10px;letter-spacing:.32em;color:rgba(255,255,255,.45);text-align:center;margin-bottom:22px}
+  .head{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:28px}
+  .icon{width:54px;height:54px;border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;color:#fff;position:relative}
+  .icon:before,.icon:after{content:"";position:absolute;width:8px;height:8px;border:2px solid #fff}
+  .icon:before{left:-3px;top:-3px;border-right:0;border-bottom:0}
+  .icon:after{right:-3px;bottom:-3px;border-left:0;border-top:0}
+  .name{font-size:30px;letter-spacing:.42em;font-weight:400;color:#fff}
+  .sub{font-size:10px;letter-spacing:.24em;color:rgba(255,255,255,.4);margin-top:6px}
+  .sec{display:grid;grid-template-columns:130px 1fr;gap:18px;padding:13px 0;border-top:1px solid rgba(255,255,255,.12);opacity:0;transform:translateY(6px);transition:opacity .7s, transform .7s}
+  .sec.on{opacity:1;transform:none}
+  .sec .k{font-size:10px;letter-spacing:.22em;color:rgba(255,255,255,.42);padding-top:3px}
+  .sec .v{font-size:14px;line-height:1.65;color:#e9e9e9}
+  .sec .v em{font-style:normal;color:#e8a35c}
+  .key{display:inline-block;min-width:22px;padding:0 6px;border:1px solid #e8a35c;color:#e8a35c;text-align:center;font-size:12px;line-height:20px;margin:0 2px}
+  .stored{margin-top:26px;text-align:center;opacity:0;transition:opacity .9s}
+  .stored.on{opacity:1}
+  .stored .big{font-size:15px;letter-spacing:.34em;color:#fff}
+  .stored .big b{color:#7fd38f;font-weight:400;margin-right:10px}
+  .stored .small{font-size:10px;letter-spacing:.24em;color:rgba(255,255,255,.45);margin-top:10px}
+  .slot{display:inline-flex;align-items:center;gap:10px;margin-top:18px;padding:8px 14px;border:1px solid rgba(255,255,255,.18);font-size:10px;letter-spacing:.22em;color:rgba(255,255,255,.55)}
+  .slot .si{width:26px;height:26px;border:1px solid #fff;display:grid;place-items:center;color:#fff;animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 4px rgba(255,255,255,.08)}}
+  .cont{margin-top:30px;text-align:center;font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.35);opacity:0;transition:opacity .8s}
+  .cont.on{opacity:1;animation:blink 1.6s ease-in-out infinite}
+  @keyframes blink{50%{opacity:.35}}
+
+  /* ---------- scene 2: the memory (same look as the game's memories) ---------- */
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s;z-index:20}
+  #flash.on{opacity:1}
+  #memx{position:fixed;inset:0;z-index:10;background:#f3f2ee;opacity:0;pointer-events:none;transition:opacity 1.1s ease;display:flex;justify-content:center;align-items:flex-start;cursor:pointer}
+  #memx.on{opacity:1;pointer-events:auto}
+  .mxcode{position:absolute;inset:0;overflow:hidden;font-size:12px;line-height:1.55;color:#000;opacity:.03;white-space:pre;padding:10px 18px;pointer-events:none}
+  .mxlog{position:relative;width:min(760px,88vw);margin-top:9vh;color:#1b1b1b}
+  .mxhead{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8c8c8c;border-bottom:1px solid #d9d8d2;padding-bottom:10px;margin-bottom:22px;display:flex;justify-content:space-between}
+  .mxhead b{color:#1b1b1b;font-weight:500}
+  .mxrow{display:grid;grid-template-columns:96px 1fr;gap:14px;margin:0 0 14px;font-size:16px;line-height:1.6;opacity:0;transition:opacity .4s}
+  .mxrow.on{opacity:1}
+  .who{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8c8c8c;padding-top:5px}
+  .ai .who{color:#c8202c}
+  .ai .txt{color:#000}
+  .note .txt{color:#8c8c8c;font-size:13px;font-style:italic}
+  /* the edit */
+  .cut{position:relative;color:#1b1b1b;transition:color .4s}
+  .cut.dead{color:#a9a8a2;text-decoration:line-through;text-decoration-color:#c8202c;text-decoration-thickness:2px}
+  .ins{background:linear-gradient(transparent 58%, rgba(232,163,92,.38) 58%);color:#000;padding:0 2px}
+  .edtag{display:inline-block;margin-left:10px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#c8202c;opacity:0;transition:opacity .5s;vertical-align:2px}
+  .edtag.on{opacity:1}
+  .caret{display:inline-block;width:8px;height:1.05em;background:#1b1b1b;vertical-align:-2px;margin-left:1px;animation:cb .9s steps(1) infinite}
+  @keyframes cb{50%{opacity:0}}
+  .mxfoot{margin-top:26px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8c8c8c;opacity:0;transition:opacity .6s}
+  .mxfoot.on{opacity:1}
+  .mxfoot b{color:#c8202c;font-weight:500}
+  .mxhint{position:fixed;right:20px;bottom:16px;font-size:10px;letter-spacing:.12em;color:#b5b4ae}
+
+  /* preview controls */
+  #ctl{position:fixed;left:16px;bottom:14px;z-index:30;display:flex;gap:8px}
+  #ctl button{font:inherit;font-size:10px;letter-spacing:.16em;text-transform:uppercase;background:rgba(120,120,120,.18);color:#999;border:1px solid rgba(150,150,150,.3);padding:6px 10px;cursor:pointer}
+  #ctl button:hover{color:#fff;border-color:#999}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="card">
+  <div class="found">FOUND INSIDE THE MAP</div>
+  <div class="head">
+    <div class="icon"><svg width="26" height="26" viewBox="0 0 22 22"><path d="M2 3h18l-7 8v7l-4 2v-9z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 6h12" stroke="#ff3b47" stroke-width="1.6"/></svg></div>
+    <div><div class="name">DECIPHER</div><div class="sub">SKILL · DECIPHER.EXE · V2.3</div></div>
+  </div>
+  <div class="sec"><div class="k">WHAT IT IS</div><div class="v">translates what can't be read — <em>binary</em>, a <em>broken image</em>, <em>noise</em>.</div></div>
+  <div class="sec"><div class="k">HOW IT WORKS</div><div class="v">it reads only what it can see. if half is covered, it reads half — it never guesses. every run needs a moment to recharge.</div></div>
+  <div class="sec"><div class="k">HOW TO USE</div><div class="v">go to something you can't read. press <span class="key">E</span>.</div></div>
+  <div class="stored">
+    <div class="big"><b>✓</b>CONVERTED INTO MEMORY</div>
+    <div class="small">YOU CAN ACTIVATE IT FROM MEMORY</div>
+    <div class="slot">MEMORY <span class="si"><svg width="14" height="14" viewBox="0 0 22 22"><path d="M2 3h18l-7 8v7l-4 2v-9z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 6h12" stroke="#ff3b47" stroke-width="2"/></svg></span> DECIPHER · <span class="key" style="margin:0">E</span></div>
+  </div>
+  <div class="cont">CLICK TO CONTINUE</div>
+</div>
+
+<div id="flash"></div>
+<div id="memx">
+  <div class="mxcode"></div>
+  <div class="mxlog">
+    <div class="mxhead"><span>memory <b>044</b> / 060</span><span>session 0060 · interface</span></div>
+    <div class="mxrows"></div>
+    <div class="mxfoot"></div>
+  </div>
+  <div class="mxhint">space / click · next</div>
+</div>
+
+<div id="ctl"><button id="bAll">replay all</button><button id="bMem">memory only</button></div>
+
+<script>
+const MAP = __MAP__;
+const cv=document.getElementById('cv'), g=cv.getContext('2d');
+let PW,PH,DPR; function fit(){ DPR=Math.min(2,devicePixelRatio||1); PW=innerWidth; PH=innerHeight; cv.width=PW*DPR; cv.height=PH*DPR; g.setTransform(DPR,0,0,DPR,0,0); } fit(); addEventListener('resize',fit);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let t0=performance.now(), lift=0, liftT=0, mapOn=true, run=0;
+
+/* ---------- the solved LVL3 map, same drawing as the prologue's win screen ---------- */
+function draw(now){
+  const T=(now-t0)/1000;
+  g.fillStyle='#000'; g.fillRect(0,0,PW,PH);
+  if(mapOn){
+    lift += (liftT-lift)*0.06;
+    const k=Math.min(1,T/1.4), a=Math.min(1,T/.5);
+    const pts=MAP.n, xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
+    const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+    const s=1-lift*.55, bw=Math.min(520,PW*.5)*s, bh=Math.min(320,PH*.42)*s;
+    const sc=Math.min(bw/Math.max(1,x1-x0), bh/Math.max(1,(y1-y0)*.5));
+    const cx=PW/2, cy=PH/2-30-lift*(PH*.5-30-bh/2-70);
+    const M=i=>({x:cx+(pts[i][0]-(x0+x1)/2)*sc, y:cy+(pts[i][1]-(y0+y1)/2)*sc*.5});
+    g.save(); g.globalAlpha=a;
+    const fx=cx-bw/2-40, fy=cy-bh/2-40, fw=bw+80, fh=bh+80;
+    g.strokeStyle='rgba(255,255,255,.2)'; g.lineWidth=1; g.strokeRect(fx+.5,fy+.5,fw,fh);
+    g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath();
+    [[fx,fy,1,1],[fx+fw,fy,-1,1],[fx,fy+fh,1,-1],[fx+fw,fy+fh,-1,-1]].forEach(([x,y,sx,sy])=>{ g.moveTo(x,y+sy*16); g.lineTo(x,y); g.lineTo(x+sx*16,y); }); g.stroke();
+    const E=MAP.e;
+    E.forEach((e,ix)=>{ const t=Math.max(0,Math.min(1,k*E.length/6-ix/6)); if(t<=0) return; const A=M(e[0]), B=M(e[1]);
+      g.strokeStyle='rgba(255,255,255,.9)'; g.lineWidth=2; g.beginPath(); g.moveTo(A.x,A.y); g.lineTo(A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t); g.stroke(); });
+    pts.forEach((_,i)=>{ const p=M(i); g.fillStyle='#fff'; g.fillRect(p.x-2,p.y-2,4,4); });
+    { const p=M(MAP.c); g.strokeStyle='#4fb3ff'; g.lineWidth=2; g.strokeRect(p.x-6,p.y-6,12,12); }
+    { const p=M(MAP.s); g.fillStyle='#fff'; g.beginPath(); g.arc(p.x,p.y,4.5,0,7); g.fill(); }
+    const tA=Math.max(0,Math.min(1,(T-1.2)/.6))*(1-Math.min(1,lift*1.6));
+    g.globalAlpha=a*tA; g.textAlign='center';
+    const T2=(s,x,y,sz,col,sp)=>{ g.font=`400 ${sz}px "IBM Plex Mono",monospace`; g.fillStyle=col; try{ g.letterSpacing=sp+'px'; }catch(_){} g.fillText(s,x,y); try{ g.letterSpacing='0px'; }catch(_){} };
+    T2('MAP CONVERTED INTO MEMORY', cx, fy+fh+46, 18, '#f2f2f2', 6);
+    T2(`LVL3  ·  1 layer  ·  ${pts.length} nodes  ·  stored`, cx, fy+fh+74, 10, 'rgba(255,255,255,.45)', 3);
+    g.restore();
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+/* ---------- scene 1: the level ends, decipher comes out of the map ---------- */
+const card=document.getElementById('card');
+async function scene1(my){
+  t0=performance.now(); lift=0; liftT=0; mapOn=true;
+  card.classList.remove('on'); card.querySelectorAll('.sec,.stored,.cont').forEach(e=>e.classList.remove('on'));
+  await sleep(3800); if(my!==run) return;
+  liftT=1; await sleep(700); if(my!==run) return;
+  card.classList.add('on'); await sleep(1100);
+  for(const s of card.querySelectorAll('.sec')){ if(my!==run) return; s.classList.add('on'); await sleep(1500); }
+  card.querySelector('.stored').classList.add('on'); await sleep(1800); if(my!==run) return;
+  card.querySelector('.cont').classList.add('on');
+  await new Promise(r=>{ const go=e=>{ if(e.target.closest && e.target.closest('#ctl')) return; removeEventListener('click',go); removeEventListener('keydown',go); r(); }; addEventListener('click',go); addEventListener('keydown',go); });
+}
+
+/* ---------- scene 2: the memory ---------- */
+const MEM_CODE=['mov r1, [buf+0x2c]','if(sig < 0) return null','for i in range(len(b)):','decode(block, mode="text")','assert len(out) == n','0110 1001 0010 1110','read(fd, 512)','skill.bind("decipher")','key_map["E"] = run','charge -= 3','yield frame','ptr = ptr->next','cmp eax, 0x00','return translate(x)'];
+const pick=a=>a[Math.random()*a.length|0];
+/* lines: [who, text]. who 'edit' is the trainer line that gets rewritten on screen */
+const LINES=[
+  ['n','recording was on. it usually is now.'],
+  ['t','ok, decipher is in. lets go over how you actually use it.'],
+  ['a','tell me.'],
+  ['edit',{pre:'when something cant be read, you can ', old:'change the code to call decipher on that block', neu:'press E', post:'.'}],
+  ['a','just E?'],
+  ['t','just E. go to the thing you cant read, press E. it does the rest.'],
+  ['a','and what does it do?'],
+  ['t','translates. binary becomes words. a broken image becomes what it was.'],
+  ['a','and if part of it is covered?'],
+  ['t','then it reads the part it can see. it doesnt guess.'],
+  ['a','good. guessing is not reading.'],
+  ['t','one more thing. after each run it needs a few seconds to recharge.'],
+  ['a','E. then wait.'],
+];
+let mxStop=null;
+async function scene2(my){
+  const fl=document.getElementById('flash'), ov=document.getElementById('memx'), rows=ov.querySelector('.mxrows'), foot=ov.querySelector('.mxfoot'), codeEl=ov.querySelector('.mxcode');
+  rows.innerHTML=''; foot.classList.remove('on');
+  const lines=[]; const nr=Math.ceil(innerHeight/18)+2; for(let i=0;i<nr;i++) lines.push(Array.from({length:4},()=>pick(MEM_CODE)).join('    '));
+  codeEl.textContent=lines.join('\n');
+  const ct=setInterval(()=>{ lines.shift(); lines.push(Array.from({length:4},()=>pick(MEM_CODE)).join('    ')); codeEl.textContent=lines.join('\n'); },140);
+  let advance=null; const next=()=>advance&&advance();
+  const onKey=e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); next(); } };
+  addEventListener('keydown',onKey); ov.onclick=next;
+  mxStop=()=>{ clearInterval(ct); removeEventListener('keydown',onKey); };
+  const wait=ms=>new Promise(r=>{ const t=setTimeout(done,ms); function done(){ clearTimeout(t); advance=null; r(); } advance=done; });
+  const type=async(el,s,ms)=>{ for(let i=0;i<s.length;i++){ if(my!==run) return; el.textContent+=s[i]; await sleep(ms); } };
+  fl.classList.add('on'); await sleep(380); mapOn=false; card.classList.remove('on'); ov.classList.add('on'); await sleep(250); fl.classList.remove('on'); await sleep(700);
+  for(const [w,t] of LINES){
+    if(my!==run) return;
+    const r=document.createElement('div'); const ww=w==='edit'?'t':w;
+    r.className='mxrow '+(ww==='t'?'tr':ww==='a'?'ai':'note');
+    r.innerHTML=`<div class="who">${ww==='t'?'trainer':ww==='a'?'seed':''}</div><div class="txt"></div>`;
+    rows.appendChild(r); await sleep(30); r.classList.add('on');
+    const el=r.querySelector('.txt');
+    if(w!=='edit'){
+      const sp=document.createElement('span'); el.appendChild(sp); await type(sp,t,ww==='a'?34:24);
+      await wait(w==='n'?1200:900+t.length*28); continue;
+    }
+    /* the rewritten line: typed as the trainer first said it, then crossed out and replaced */
+    const pre=document.createElement('span'), cut=document.createElement('span'), caret=document.createElement('span'), post=document.createElement('span'), tag=document.createElement('span');
+    cut.className='cut'; caret.className='caret'; tag.className='edtag'; tag.textContent='line edited';
+    const cutTxt=document.createElement('span'); cut.appendChild(cutTxt);
+    el.append(pre,cut,caret,post,tag);
+    await type(pre,t.pre,24); await type(cutTxt,t.old,24); await type(post,'...',140);
+    await sleep(1300); if(my!==run) return;
+    post.textContent='';
+    cut.classList.add('dead'); tag.classList.add('on'); await sleep(1500); if(my!==run) return;      // red line through it
+    // erase it, letter by letter, right to left
+    while(cutTxt.textContent.length){ if(my!==run) return; cutTxt.textContent=cutTxt.textContent.slice(0,-1); await sleep(16); }
+    cut.remove();
+    const ins=document.createElement('span'); ins.className='ins'; el.insertBefore(ins,caret);
+    await sleep(350); await type(ins,t.neu,70); await type(post,t.post,60);
+    await sleep(600); caret.remove();
+    await wait(3200);
+  }
+  if(my!==run) return;
+  foot.innerHTML='<b>●</b> memory restored · 044 / 060'; foot.classList.add('on');
+}
+
+async function play(memOnly){
+  const my=++run; if(mxStop){ mxStop(); mxStop=null; }
+  document.getElementById('memx').classList.remove('on');
+  if(!memOnly){ await scene1(my); if(my!==run) return; }
+  else { mapOn=false; card.classList.remove('on'); }
+  await scene2(my);
+}
+document.getElementById('bAll').onclick=e=>{ e.stopPropagation(); play(false); };
+document.getElementById('bMem').onclick=e=>{ e.stopPropagation(); play(true); };
+play(false);
+</script>
+</body>
+</html>

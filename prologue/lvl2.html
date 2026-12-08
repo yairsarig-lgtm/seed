@@ -909,7 +909,7 @@ window.__LM={get L(){return L}, PL, load:x=>open_(x), setTool, place:(i,j)=>plac
     g.fillStyle=`rgba(0,0,0,${Math.min(1,G.winT*1.4)})`; g.fillRect(0,0,PW,PH); const hd=document.getElementById('hud'); if(hd && hd.style.opacity!=='0') hd.style.opacity=0;
     const LS=(LEVEL1.layers||[]).length||1, P=n=>({x:(n.i-n.j), y:(n.i+n.j)+n.l*7});
     const pts=ns.map(P), x0=Math.min(...pts.map(p=>p.x)), x1=Math.max(...pts.map(p=>p.x)), y0=Math.min(...pts.map(p=>p.y)), y1=Math.max(...pts.map(p=>p.y));
-    const bw=Math.min(560,PW*.5), bh=Math.min(360,PH*.45), sc=Math.min(bw/Math.max(1,x1-x0), bh/Math.max(1,(y1-y0)*.5)), cx=PW/2, cy=PH/2-30;
+    const wl=(window.__wl=(window.__wl||0)+((window.__wlT||0)-(window.__wl||0))*.06), bw=Math.min(560,PW*.5)*(1-wl*.45), bh=Math.min(360,PH*.45)*(1-wl*.45), sc=Math.min(bw/Math.max(1,x1-x0), bh/Math.max(1,(y1-y0)*.5)), cx=PW/2, cy=PH/2-30-wl*(PH/2-30-bh/2-70);
     const M=n=>{ const p=P(n); return {x:cx+(p.x-(x0+x1)/2)*sc, y:cy+(p.y-(y0+y1)/2)*sc*.5}; };
     g.save(); g.globalAlpha=a;
     const fx=cx-bw/2-40, fy=cy-bh/2-40, fw=bw+80, fh=bh+80; g.strokeStyle='rgba(255,255,255,.2)'; g.lineWidth=1; g.strokeRect(fx+.5,fy+.5,fw,fh);
@@ -919,7 +919,7 @@ window.__LM={get L(){return L}, PL, load:x=>open_(x), setTool, place:(i,j)=>plac
     ns.forEach(n=>{ const p=M(n), v=G.trail.has(n.k); g.fillStyle= v?'#fff':'rgba(255,255,255,.4)'; g.fillRect(p.x-2,p.y-2,4,4); });
     const c=ns.find(n=>n.k===LEVEL1.core); if(c){ const p=M(c); g.strokeStyle='#4fb3ff'; g.lineWidth=2; g.strokeRect(p.x-6,p.y-6,12,12); }
     const e0=ns.find(n=>n.k===LEVEL1.entry); if(e0){ const p=M(e0); g.fillStyle='#fff'; g.beginPath(); g.arc(p.x,p.y,4.5,0,7); g.fill(); }
-    const tA=Math.max(0,Math.min(1,(G.winT-1.2)/.6));
+    const tA=Math.max(0,Math.min(1,(G.winT-1.2)/.6))*(1-Math.min(1,wl*1.6));
     g.globalAlpha=a*tA; const T2=(s,x,y,sz,col,sp)=>{ g.font=`400 ${sz}px "IBM Plex Mono",monospace`; g.fillStyle=col; g.textAlign='center'; try{ g.letterSpacing=sp+'px'; }catch(_){} g.fillText(s,x,y); try{ g.letterSpacing='0px'; }catch(_){} };
     T2('MAP CONVERTED INTO MEMORY', cx, fy+fh+46, 18, '#f2f2f2', 6);
     T2(`${(LEVEL1.name||'level').toUpperCase()}  ·  ${LS} layer${LS>1?'s':''}  ·  ${ns.length} nodes  ·  stored`, cx, fy+fh+74, 10, 'rgba(255,255,255,.45)', 3);
