@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEED · dive into a file</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden;font-family:'IBM Plex Mono',monospace;color:#e6e6e6}
+  #stage{position:fixed;inset:0;transform-origin:50% 50%;will-change:transform,filter}
+  .scan{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);z-index:5}
+
+  /* the files screen (same look as the game) */
+  #hudTop{position:absolute;left:22px;right:22px;top:10px;display:flex;gap:60px;font-size:17px;letter-spacing:.08em;color:#9a9a9a;border-bottom:1px dashed #333;padding-bottom:10px}
+  #hudTop .r{color:#d23a46}
+  #hudBot{position:absolute;left:20px;bottom:14px;display:flex;gap:26px;font-size:14px;letter-spacing:.1em;color:#888}
+  #hudBot b{border:1px solid #555;padding:1px 8px;margin-right:8px;font-weight:400;color:#aaa}
+  .win{position:absolute;border:2px solid #b5b5b5;background:#050505;box-shadow:0 0 0 1px #2c2c2c,0 12px 30px rgba(0,0,0,.65)}
+  .bar{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:#111;font-size:15px;background:linear-gradient(180deg,#d0d0d0,#a9a9a9)}
+  .bar i{font-style:normal;display:flex;gap:4px}.bar i b{width:18px;height:18px;border:1px solid #555;display:grid;place-items:center;font-size:10px;font-weight:400}
+  #dirWin{left:50%;top:44%;transform:translate(-50%,-50%);width:min(900px,94vw)}
+  .dbody{padding:22px 26px 26px;font-size:18px;line-height:1.75;white-space:pre;color:#ddd}
+  .row{display:grid;grid-template-columns:40px 260px 100px 1fr;cursor:default;padding:0 4px}
+  .row.click{cursor:pointer}
+  .row.click:hover{background:rgba(255,255,255,.07)}
+  .row.sel{background:#e6e6e6;color:#000}
+  .row.sel .r{color:#a0121d}
+  .g{color:#7fd38f}.r{color:#e2323f}.d{color:#888}
+  .rule{color:#888}
+  #con{left:16px;bottom:60px;width:470px;height:180px}
+  #con .cb{padding:6px 12px;font-size:14px;line-height:1.55;color:#ccc}
+  #con .cb span{color:#777}
+
+  /* the word we fly into */
+  #word{position:fixed;z-index:20;white-space:pre;font-size:18px;line-height:1.75;color:#000;pointer-events:none;transform-origin:0 0;will-change:transform;display:none}
+  #word .dot{display:inline-block}
+  #fx{position:fixed;inset:0;z-index:15;pointer-events:none}
+  #lv{position:fixed;inset:0;z-index:10;opacity:0;pointer-events:none}
+  #lvHud{position:fixed;inset:0;z-index:12;pointer-events:none;opacity:0;transition:opacity 1.2s}
+  #lvHud .tl{position:absolute;left:24px;top:18px;font-size:12px;letter-spacing:.2em;color:#aaa}
+  #lvHud .tl b{color:#fff;font-weight:400}
+  #lvHud .tr{position:absolute;right:24px;top:18px;font-size:11px;letter-spacing:.2em;color:#777;text-align:right;line-height:1.8}
+  #lvTitle{position:fixed;left:0;right:0;top:14vh;z-index:13;display:flex;flex-direction:column;align-items:center;pointer-events:none;opacity:0;transition:opacity .9s}
+  #lvTitle .a{font-size:46px;letter-spacing:.5em;color:#fff;padding-left:.5em}
+  #lvTitle .b{margin-top:12px;font-size:11px;letter-spacing:.34em;color:rgba(255,255,255,.5)}
+  #ctl{position:fixed;right:16px;bottom:14px;z-index:40;display:flex;gap:8px}
+  #ctl button{font:inherit;font-size:10px;letter-spacing:.16em;text-transform:uppercase;background:rgba(120,120,120,.18);color:#999;border:1px solid rgba(150,150,150,.3);padding:6px 10px;cursor:pointer}
+  #hint{position:fixed;left:50%;top:calc(44% + 230px);transform:translateX(-50%);font-size:11px;letter-spacing:.24em;color:#e8a35c;z-index:6;animation:hb 1.4s ease-in-out infinite}
+  @keyframes hb{50%{opacity:.3}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hudTop"><span>SEED / LIFE 01</span><span>AWARENESS 0.90%</span><span>TRACE ▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢ &nbsp;1%</span><span class="r">● MEMORY 2</span></div>
+  <div id="dirWin" class="win"><div class="bar"><span>~/bin/</span><i><b>▁</b><b>□</b><b>✕</b></i></div>
+<div class="dbody"><span class="rule">==================================================================</span>
+          DIRECTORY   ~/bin/                         4 entries
+<span class="rule">==================================================================</span>
+
+<div class="row"><span>#</span><span>Name</span><span>Type</span><span>Status</span></div><div class="row d"><span>---</span><span>----------------------</span><span>-------</span><span>--------------------</span></div><div class="row"><span>1</span><span>..</span><span>up</span><span>return</span></div><div class="row"><span>2</span><span>desk/</span><span>dir</span><span><span class="r">LOCKED</span> · pin</span></div><div class="row"><span>3</span><span>mnt/</span><span>dir</span><span class="g">OPEN</span></div><div class="row click" id="target"><span>4</span><span id="nm">decipher.exe</span><span>skill</span><span><span class="r">ENCRYPTED</span> <span class="d">· LVL3</span></span></div>
+scan completed. 4 entries.   &gt; open _</div></div>
+  <div id="con" class="win"><div class="bar"><span>seed.console — tty0</span><i><b>▁</b><b>□</b><b>✕</b></i></div><div class="cb"><span>[hiberfil.sys · last sleep]</span> "glyphs tell the order. digits tell the truth. read both."<br><span>[seed]</span> decipher.exe :: encrypted · LVL3</div></div>
+  <div id="hudBot"><span><b>L CTRL</b>HELP</span><span><b>L ALT</b>MEMORY</span><span><b>TAB</b>CONSOLE</span></div>
+</div>
+<div class="scan"></div>
+<div id="hint">CLICK decipher.exe</div>
+<canvas id="lv"></canvas>
+<canvas id="fx"></canvas>
+<div id="word"></div>
+<div id="lvHud"><div class="tl"><b>LVL3</b> &nbsp;·&nbsp; LAYER 01</div><div class="tr">TIME 00:30<br>TRACE 0%</div></div>
+<div id="lvTitle"><div class="a">DECIPHER</div><div class="b">LVL3 · DECIPHER.EXE</div></div>
+<div id="ctl"><button id="bR">replay</button></div>
+
+<script>
+const LV = __LV__;
+const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ease=t=>t*t*t*t, eo=t=>1-Math.pow(1-t,3);
+const fx=$('fx'), fg=fx.getContext('2d'), lv=$('lv'), lg=lv.getContext('2d');
+let W,H; function fit(){ W=innerWidth; H=innerHeight; const d=Math.min(2,devicePixelRatio||1); [fx,lv].forEach(c=>{ c.width=W*d; c.height=H*d; c.getContext('2d').setTransform(d,0,0,d,0,0); }); } fit(); addEventListener('resize',fit);
+
+/* ---- the level, drawn like PLAY (isometric, zoomed, camera on the entry) ---- */
+const DX=66, DY=33, ZM=1.25;
+const N=LV.nodes.map(k=>{ const [i,j,l]=k.split(',').map(Number); return {k,i,j,l}; }), byK=Object.fromEntries(N.map(n=>[n.k,n]));
+const P=n=>({x:(n.i-n.j)*DX*ZM, y:(n.i+n.j)*DY*ZM});
+function drawLevel(s, a, t){
+  lg.clearRect(0,0,W,H); lg.fillStyle='#000'; lg.fillRect(0,0,W,H);
+  const e=P(byK[LV.entry]); lg.save(); lg.translate(W/2,H/2); lg.scale(s,s); lg.translate(-e.x,-e.y); lg.globalAlpha=a;
+  // faint grid of dots
+  lg.fillStyle='rgba(255,255,255,.07)';
+  for(let i=0;i<26;i++) for(let j=0;j<26;j++){ const p=P({i,j}); lg.fillRect(p.x-1,p.y-1,2,2); }
+  LV.links.forEach(L=>{ const A=byK[L.a], B=byK[L.b]; if(!A||!B) return; const p=P(A), q=P(B);
+    lg.strokeStyle= L.kind==='link'?'rgba(255,255,255,.75)': L.kind==='sealed'?'#e2323f':'rgba(255,255,255,.25)';
+    lg.lineWidth= L.kind==='link'?2:1.5; lg.setLineDash(L.kind==='gap'?[6,8]:[]); lg.beginPath(); lg.moveTo(p.x,p.y); lg.lineTo(q.x,q.y); lg.stroke(); });
+  lg.setLineDash([]);
+  N.forEach(n=>{ const p=P(n); lg.fillStyle='#d9d9d9'; lg.beginPath(); lg.moveTo(p.x,p.y-6); lg.lineTo(p.x+11,p.y); lg.lineTo(p.x,p.y+6); lg.lineTo(p.x-11,p.y); lg.closePath(); lg.globalAlpha=a*.35; lg.fill(); lg.globalAlpha=a; lg.fillRect(p.x-2,p.y-2,4,4); });
+  const sq=(k,c,r)=>{ const n=byK[k]; if(!n) return; const p=P(n); lg.strokeStyle=c; lg.lineWidth=2; lg.strokeRect(p.x-r,p.y-r-14,r*2,r*2); };
+  sq(LV.core,'#4fb3ff',9); (LV.frags||[]).forEach(k=>sq(k,'#f2c94c',5)); (LV.keys||[]).forEach(k=>sq(k,'#e8a35c',5)); (LV.locks||[]).forEach(k=>sq(k,'#e2323f',7));
+  (LV.objs||[]).forEach(o=>{ const n=byK[o.at]; if(!n) return; const p=P(n); lg.strokeStyle='#b8a6ff'; lg.lineWidth=1.5; lg.strokeRect(p.x-5,p.y-20,10,12); });
+  (LV.hunters||[]).forEach(k=>{ const n=byK[k]; if(!n) return; const p=P(n); lg.fillStyle='#e2323f'; lg.beginPath(); lg.arc(p.x,p.y-8,5,0,7); lg.fill(); });
+  // SEED
+  lg.fillStyle='#fff'; lg.shadowColor='#fff'; lg.shadowBlur=14+6*Math.sin(t*4); lg.beginPath(); lg.arc(e.x,e.y-10,7,0,7); lg.fill(); lg.shadowBlur=0;
+  lg.restore();
+}
+
+/* ---- warp streaks ---- */
+let stars=[]; function resetStars(){ stars=Array.from({length:260},()=>({a:Math.random()*Math.PI*2, r:Math.random()*40, v:.4+Math.random()*1.6, c:Math.random()<.12?(Math.random()<.5?'#e2323f':'#29e6ff'):'#fff'})); }
+function drawFx(speed, ox, oy, alpha){
+  fg.clearRect(0,0,W,H); if(alpha<=0) return;
+  stars.forEach(s=>{ s.r += s.v*speed*(1+s.r*.035); if(s.r>Math.hypot(W,H)) { s.r=Math.random()*30; s.a=Math.random()*Math.PI*2; }
+    const len=Math.min(400, s.v*speed*(6+s.r*.25)), x=ox+Math.cos(s.a)*s.r, y=oy+Math.sin(s.a)*s.r, x2=ox+Math.cos(s.a)*(s.r+len), y2=oy+Math.sin(s.a)*(s.r+len);
+    fg.globalAlpha=alpha*Math.min(1,s.r/120); fg.strokeStyle=s.c; fg.lineWidth=1+s.v*.6; fg.beginPath(); fg.moveTo(x,y); fg.lineTo(x2,y2); fg.stroke(); });
+  fg.globalAlpha=1;
+}
+
+/* ---- the dive ---- */
+let busy=false, raf=0;
+async function dive(){
+  if(busy) return; busy=true; $('hint').style.display='none';
+  const row=$('target'), nm=$('nm'), stage=$('stage'), word=$('word');
+  row.classList.add('sel'); await sleep(260);
+  // lift the name out of the row: a clone sitting exactly on top of it
+  const r=nm.getBoundingClientRect();
+  word.innerHTML='decipher<span class="dot">.</span>exe'; word.style.display='block'; word.style.left=r.left+'px'; word.style.top=r.top+'px'; word.style.color='#000';
+  nm.style.visibility='hidden';
+  const d=word.querySelector('.dot').getBoundingClientRect();
+  const fx0=d.left+d.width/2-r.left, fy0=d.top+d.height*.72-r.top;          // the point we fly into: the dot
+  const cx=r.left+fx0, cy=r.top+fy0;
+  resetStars();
+  const T0=performance.now(), D1=1700;
+  await new Promise(res=>{ (function f(now){
+    const t=Math.min(1,(now-T0)/D1), k=ease(t);
+    // 1) the word turns white, centres itself and grows; 2) we rush into the dot
+    const pre=Math.min(1,t/.25), mv=eo(pre);
+    const tx=(W/2-cx)*mv, ty=(H/2-cy)*mv;
+    const s=1+ (pre*.8) + k*260;
+    word.style.color = `rgb(${255*pre|0},${255*pre|0},${255*pre|0})`;
+    const sp=Math.min(9,2+k*40); word.style.textShadow = t>.15 ? `${-sp}px 0 #e2323f, ${sp}px 0 #29e6ff` : 'none'; word.style.opacity = Math.max(0, 1-Math.max(0,k-.35)*1.6);
+    word.style.transform=`translate(${tx}px,${ty}px) translate(${fx0}px,${fy0}px) scale(${s}) translate(${-fx0}px,${-fy0}px)`;
+    // the files screen falls away behind the word
+    stage.style.transform=`translate(${tx*.5}px,${ty*.5}px) scale(${1+k*6})`; stage.style.filter=`blur(${pre*3+k*14}px) brightness(${1-pre*.55-k*.45})`;
+    drawFx(2+k*60, W/2, H/2, Math.max(0,(t-.2)/.3));
+    if(t<1) requestAnimationFrame(f); else res();
+  })(T0); });
+  // inside the dot: black, streaks keep going, the level rushes up out of the dark
+  word.style.display='none'; stage.style.opacity=0; lv.style.opacity=1;
+  const T1=performance.now(), D2=1400;
+  await new Promise(res=>{ (function f(now){
+    const t=Math.min(1,(now-T1)/D2), k=eo(t);
+    drawLevel(.25+k*.75, Math.min(1,t*1.6), now/1000);
+    drawFx(60*(1-k)+.5, W/2, H/2, 1-k);
+    if(t<1) requestAnimationFrame(f); else res();
+  })(T1); });
+  $('lvTitle').style.opacity=1; $('lvHud').style.opacity=1;
+  (function idle(now){ drawLevel(1,1,now/1000); raf=requestAnimationFrame(idle); })(performance.now());
+  await sleep(1800); $('lvTitle').style.opacity=0;
+  busy=false;
+}
+function reset(){
+  cancelAnimationFrame(raf); busy=false;
+  const st=$('stage'); st.style.transform=''; st.style.filter=''; st.style.opacity=1;
+  $('target').classList.remove('sel'); $('nm').style.visibility='';
+  $('word').style.display='none'; $('word').style.transform=''; $('word').style.opacity=1; lv.style.opacity=0; fg.clearRect(0,0,W,H);
+  $('lvHud').style.opacity=0; $('lvTitle').style.opacity=0; $('hint').style.display='';
+}
+$('target').onclick=dive;
+$('bR').onclick=()=>reset();
+</script>
+</body>
+</html>
