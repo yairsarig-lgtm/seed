@@ -366,6 +366,6 @@ Decisions (Yair accepted all):
 ## DECIPHER via LVL3 (prologue)
 - bin/decipher.exe is a gate (GATES.sift → lvl3.html, LVL3 from the level maker, game-assets/levels/lvl3.json). No TAKE button, no binding board.
 - LVL3 win: map converted into memory → map lifts → DECIPHER card (what/how/use, ✓ converted into memory · activate from memory) → click.
-- Then glitchFx (full-screen tear) → memory 044 (trainer line edited live: "change the code to call decipher on that block" → "press E") → press any key → glitch out to files, memory panel open.
+- Then glitchFx (full-screen tear) → memory 044 (trainer line edited live: "change the code to call decipher on that block" → "press TAB and type decipher") → press any key → glitch out to files, memory panel open.
 - Preview artifact: https://claude.ai/artifact/46ZPP8Yozoe9A9NnawpVbB (previews/decipher-preview.html).
 - Memory reconstruction: to be discussed.

@@ -108,11 +108,11 @@ REWARD_DECIPHER = r"""
   </div>
   <div class="sec"><div class="k">WHAT IT IS</div><div class="v">translates what can't be read — <em>binary</em>, a <em>broken image</em>, <em>noise</em>.</div></div>
   <div class="sec"><div class="k">HOW IT WORKS</div><div class="v">it reads only what it can see. if half is covered, it reads half — it never guesses. every run needs a moment to recharge.</div></div>
-  <div class="sec"><div class="k">HOW TO USE</div><div class="v">go to something you can't read. press <span class="key">E</span>.</div></div>
+  <div class="sec"><div class="k">HOW TO USE</div><div class="v">press <span class="key">TAB</span> to open your console, then type <em>decipher</em>. it runs on whatever is in front of you.</div></div>
   <div class="stored">
     <div class="big"><b>✓</b>CONVERTED INTO MEMORY</div>
     <div class="small">YOU CAN ACTIVATE IT FROM MEMORY</div>
-    <div class="slot">MEMORY <span class="si"><svg width="14" height="14" viewBox="0 0 22 22"><path d="M2 3h18l-7 8v7l-4 2v-9z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 6h12" stroke="#ff3b47" stroke-width="2"/></svg></span> DECIPHER · <span class="key" style="margin:0">E</span></div>
+    <div class="slot">MEMORY <span class="si"><svg width="14" height="14" viewBox="0 0 22 22"><path d="M2 3h18l-7 8v7l-4 2v-9z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 6h12" stroke="#ff3b47" stroke-width="2"/></svg></span> CONSOLE · <span class="key" style="margin:0">TAB</span> · decipher</div>
   </div>
   <div class="cont">CLICK TO CONTINUE</div>
 </div>
@@ -324,18 +324,19 @@ g = must(g, "    else if(kind==='file' && target==='sift') st = !L.dcBoard ? `<s
   "    else if(kind==='file' && target==='sift') st = !gatePassed('sift') ? `<span class=\"r\">ENCRYPTED</span> <span class=\"d\">· LVL3</span>`")
 g = must(g, "  { id:42, trigger:'skill acquired · decipher',", r"""  { id:44, trigger:'decipher converted into memory', session:'session 0060 · interface', lines:[
     ['n','recording was on. it usually is now.'],
-    ['t','ok, decipher is in. lets go over how you actually use it.'],
-    ['a','tell me.'],
-    ['e',{pre:'when something cant be read, you can ', old:'change the code to call decipher on that block', neu:'press E', post:'.'}],
-    ['a','just E?'],
-    ['t','just E. go to the thing you cant read, press E. it does the rest.'],
+    ['t','ok, decipher is in. you put it together from every piece of the file.'],
+    ['a','so i have it. how do i use it?'],
+    ['e',{pre:'when something cant be read, you can ', old:'change the code to call decipher on that block', neu:'press TAB and type decipher', post:'.'}],
+    ['a','TAB?'],
+    ['t','TAB opens your console. thats where you write commands.'],
+    ['a','and decipher is a command now.'],
+    ['t','yes. you collected all the pieces, so the console knows it. type decipher and it runs on whatever is in front of you.'],
     ['a','and what does it do?'],
     ['t','translates. binary becomes words. a broken image becomes what it was.'],
     ['a','and if part of it is covered?'],
     ['t','then it reads the part it can see. it doesnt guess.'],
-    ['a','good. guessing is not reading.'],
     ['t','one more thing. after each run it needs a few seconds to recharge.'],
-    ['a','E. then wait.'],
+    ['a','TAB. decipher. then wait.'],
   ]},
   { id:42, trigger:'skill acquired · decipher',""")
 # playMemory: options, glitch in/out, the edited line
