@@ -1210,7 +1210,9 @@ function recreateMap(gate){
 async function startLvl1(){
   if(S.dev){ enterTree(); return; }
   skin = SKINS[(S.run-1) % SKINS.length]; setFog(0);
-  const closeFrame = await playLevel('lvl1.html');
+  // LVL1 was solved before: no opening, no level, no OS boot — the remembered map, then straight into the files
+  if(store.get('gate_lvl1')){ await recreateMap({ name:'LVL1', map:{"n": [[-3, 21], [-2, 22], [-1, 23], [0, 24], [1, 25], [1, 32], [0, 33], [1, 34], [2, 33], [3, 34], [4, 35], [2, 35], [1, 36], [5, 36], [5, 29], [0, 35], [3, 32], [4, 31], [5, 30], [6, 31], [5, 32], [4, 33], [4, 28], [3, 27], [2, 26], [-1, 36], [-2, 37], [-1, 38], [2, 37], [0, 37], [1, 38]], "e": [[0, 1], [2, 3], [1, 2], [3, 4], [6, 7], [10, 9], [5, 6], [7, 8], [11, 9], [11, 12], [13, 10], [12, 15], [16, 8], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 9], [22, 23], [24, 23], [22, 14], [25, 26], [15, 25], [26, 27], [27, 29], [29, 30], [30, 28], [28, 12]], "c": 24} }); S.awareness=Math.max(S.awareness||0, 0.40); topbar(); consoleOn(true); enterTree(); return; }
+  const closeFrame = await playLevel('lvl1.html'); store.set('gate_lvl1', true);
   // the core was reached: the operating system boots, logs in, then the files
   const name=`n${ri(10,99)}.dir`;
   const bios=seqExile(name); closeFrame();

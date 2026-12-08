@@ -245,7 +245,9 @@ function recreateMap(gate){
 async function startLvl1(){
   if(S.dev){ enterTree(); return; }
   skin = SKINS[(S.run-1) % SKINS.length]; setFog(0);
-  const closeFrame = await playLevel('lvl1.html');
+  // LVL1 was solved before: no opening, no level, no OS boot — the remembered map, then straight into the files
+  if(store.get('gate_lvl1')){ await recreateMap({ name:'LVL1', map:__MAP_LVL1__ }); S.awareness=Math.max(S.awareness||0, 0.40); topbar(); consoleOn(true); enterTree(); return; }
+  const closeFrame = await playLevel('lvl1.html'); store.set('gate_lvl1', true);
   // the core was reached: the operating system boots, logs in, then the files
   const name=`n${ri(10,99)}.dir`;
   const bios=seqExile(name); closeFrame();
@@ -315,7 +317,7 @@ def solved_map(lv):
         i,j,l=map(int,k.split(',')); n.append([i-j,(i+j)+l*7])
     e=[[ix[x['a']],ix[x['b']]] for x in lv['links'] if x['a'] in ix and x['b'] in ix]
     return {'n':n,'e':e,'c':ix.get(lv['core'])}
-g = g.replace('__MAP_LVL2__', json.dumps(solved_map(LV2))).replace('__MAP_LVL3__', json.dumps(solved_map(LV3)))
+g = g.replace('__MAP_LVL1__', json.dumps(solved_map(LV))).replace('__MAP_LVL2__', json.dumps(solved_map(LV2))).replace('__MAP_LVL3__', json.dumps(solved_map(LV3)))
 g = must(g, "    if(!L.dcBoard){ const ok = await linkBoard('decipher.exe', 'encrypted · bind to decrypt'); if(!ok) return; L.dcBoard=true; if(cur==='bin') renderDir('bin'); }",
   "    if(!gatePassed('sift')){ busy=true; con('decipher.exe :: encrypted · LVL3', 'sys', 'seed'); const close=await playLevel(GATES.sift.file); store.set('gate_sift', true); L.dcBoard=true; if(!knows('decipher')){ learn('decipher'); L.readyAt.decipher=0; } if(cur==='bin') renderDir('bin'); renderPanels&&renderPanels(); await playMemory(44, {glitch:true, onShown:close, onOut:()=>{ mOpen=true; store.set('memOpen',true); mTab='cmds'; renderPanels(); }}); close(); busy=false; return; }\n    L.dcBoard=true;")
 g = must(g, "<div style=\"text-align:center;margin-top:14px\">${has?'<span style=\"color:#7fd38f\">it is in your memory.</span>':'<button class=\"btn red\" id=\"takeSift\">TAKE</button>'}</div>`);",
