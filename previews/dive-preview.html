@@ -39,7 +39,7 @@
   #lvf{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:30;background:#000;visibility:hidden}
   #glx{position:fixed;inset:0;z-index:2147483000;pointer-events:none}
   body.glitching #stage, body.glitching #conn, body.glitching #lvf{animation:gjit .08s steps(2) infinite}
-  @keyframes gjit{0%{transform:translate(-6px,0);filter:drop-shadow(3px 0 #ff2a3a) drop-shadow(-3px 0 #29e6ff)}50%{transform:translate(5px,1px);filter:drop-shadow(-3px 0 #ff2a3a) drop-shadow(3px 0 #29e6ff)}100%{transform:none;filter:none}}
+  @keyframes gjit{0%{transform:translate(-6px,0);filter:brightness(1.6) contrast(1.3)}50%{transform:translate(5px,1px);filter:drop-shadow(3px 0 rgba(255,255,255,.6))}100%{transform:none;filter:none}}
   #ctl{position:fixed;right:16px;bottom:14px;z-index:2147483001;display:flex;gap:8px}
   #ctl button{font:inherit;font-size:10px;letter-spacing:.16em;text-transform:uppercase;background:rgba(120,120,120,.25);color:#bbb;border:1px solid rgba(150,150,150,.35);padding:6px 10px;cursor:pointer}
   #hint{position:fixed;left:50%;top:calc(44% + 230px);transform:translateX(-50%);font-size:11px;letter-spacing:.24em;color:#e8a35c;z-index:6;animation:hb 1.4s ease-in-out infinite}
@@ -68,13 +68,13 @@ const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,m
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 async function typeOut(el, text, speed){ el.textContent=''; for(const ch of text){ el.textContent+=ch; await sleep(speed); } }
 /* the same loading screen the game uses when it opens workspace (connect) */
-const LINES=[{t:'> open decipher.exe'},{t:'  handshake ...............', ok:'ok'},{t:'  encrypted ...............', ok:'LVL3'},{t:'  building map ............', ok:'23 nodes'}];
+const TYPE=16; const LINES=[{t:'> open decipher.exe'},{t:'  handshake ...............', ok:'ok'},{t:'  encrypted ...............', ok:'LVL3'},{t:'  building map ............', ok:'23 nodes'}];
 /* a short, light glitch — swaps the screen at its peak, no fade */
 function glitchFx(ms, mid){
   return new Promise(res=>{
     const c=document.createElement('canvas'); c.id='glx'; const W=c.width=innerWidth, H=c.height=innerHeight, g=c.getContext('2d');
     document.body.appendChild(c); document.body.classList.add('glitching');
-    const t0=performance.now(); let sw=false; const col=['#ff2a3a','#29e6ff','#ffffff','#000000'];
+    const t0=performance.now(); let sw=false; const col=['#ffffff','#ffffff','#ffffff','#d8d8d8','#000000'];
     (function f(now){
       const t=(now-t0)/ms, I=Math.sin(Math.min(1,t)*Math.PI)*.7;
       g.clearRect(0,0,W,H);
@@ -94,13 +94,13 @@ async function open(){
   $('target').classList.add('sel'); await sleep(180);
   // the real LVL3 page, loading out of sight while the screen "connects"
   const box=$('connBox'); box.innerHTML=''; $('conn').classList.add('on');
-  for(const ln of LINES){ const d=document.createElement('div'); box.appendChild(d); await typeOut(d, ln.t, 9);
-    if(ln.ok){ await sleep(140); d.innerHTML=esc(ln.t)+` <span class="ok">${esc(ln.ok)}</span>`; } }
+  for(const ln of LINES){ const d=document.createElement('div'); box.appendChild(d); await typeOut(d, ln.t, TYPE);
+    if(ln.ok){ await sleep(260); d.innerHTML=esc(ln.t)+` <span class="ok">${esc(ln.ok)}</span>`; } }
   const fr=document.createElement('iframe'); fr.id='lvf'; fr.src='lvl3.html'; document.body.appendChild(fr);
   const bar=document.createElement('div'); bar.className='w'; box.appendChild(bar);
-  for(let i=0;i<=18;i++){ bar.textContent='['+'▮'.repeat(i)+'▯'.repeat(18-i)+']'; await sleep(24); }
-  await sleep(200);
-  await glitchFx(420, ()=>{ fr.style.visibility='visible'; $('conn').classList.remove('on'); try{ fr.contentWindow.focus(); }catch(e){} });
+  for(let i=0;i<=18;i++){ bar.textContent='['+'▮'.repeat(i)+'▯'.repeat(18-i)+']'; await sleep(45); }
+  await sleep(450);
+  await glitchFx(1100, ()=>{ fr.style.visibility='visible'; $('conn').classList.remove('on'); try{ fr.contentWindow.focus(); }catch(e){} });
 }
 function reset(){ const f=$('lvf'); if(f) f.remove(); $('conn').classList.remove('on'); $('target').classList.remove('sel'); $('hint').style.display=''; busy=false; }
 $('target').onclick=open; $('bR').onclick=reset;
