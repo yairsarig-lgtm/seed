@@ -67,8 +67,18 @@
   #pzoom .tick{display:flex;justify-content:space-between;width:100%;font-size:9px;color:rgba(255,255,255,.4)}
   #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#fff;color:#000;padding:8px 16px;letter-spacing:2px;z-index:60;display:none}
 </style>
+
+<style id="prologueStyle">
+  #top,#tools,#layers,#opts,#side,#list,#toast,#pzoom,#hudp{display:none !important}
+  #cv{visibility:hidden}
+  #pv,#hud{transition:opacity 1.6s ease}
+  #icv{position:fixed;inset:0;z-index:70;display:block;transition:opacity 1.6s ease}
+  #icv.gone{opacity:0;pointer-events:none}
+  html,body{background:#000}
+</style>
 </head>
 <body>
+<canvas id="icv"></canvas>
 <canvas id="cv"></canvas>
 
 <div id="top">
@@ -551,7 +561,7 @@ function start(){
      av:[...L.avs.map(a=>({route:a.route.filter(k=>NODES.has(k)).map(k=>NODES.get(k)),idx:0})).filter(a=>a.route.length).map(a=>({...a,n:a.route[0],from:null,k:1})),
          ...L.hunters.filter(k=>NODES.has(k)).map(k=>({hunter:true,awake:false,n:NODES.get(k),from:null,k:1,skip:0}))] };
   { const inf=(L.infos||[]).find(x=>x.at===L.entry); if(inf){ G.infoSeen.add(inf); setTimeout(()=>{ if(PL.on&&!PL.info) openInfo(inf); },450); } }
-  CAMp={x:st.x,y:st.y}; say(`${(L.name||'level').toLowerCase()} · the core opens with ${NEED()} fragment${NEED()===1?'':'s'}`); if(!NEED()) G.coreOpenT=0;
+  CAMp={x:st.x,y:st.y}; window.__PG=()=>G; say(`${(L.name||'level').toLowerCase()} · the core opens with ${NEED()} fragment${NEED()===1?'':'s'}`); if(!NEED()) G.coreOpenT=0;
 }
 function say(s){ G.log.push({s,t:G.t}); if(G.log.length>5) G.log.shift(); }
 PL.defZoom=window.__defz||null;
@@ -591,7 +601,7 @@ function moveTo(m){
   { const inf=(L.infos||[]).find(x=>x.at===m.k && !G.infoSeen.has(x)); if(inf){ G.infoSeen.add(inf); setTimeout(()=>{ if(PL.on && G.mode==='play' && !PL.info) openInfo(inf); },230); } }
   G.pieces.forEach(q=>{ if(!q.got&&q.n===m){ q.got=true; q.pickT=G.t; say(`${q.o.type} fragment · ${pieceLabel(q.o)}`); beep(760,.07,'triangle',.05); setTimeout(()=>beep(1140,.08,'triangle',.04),70); } });
   G.keyItems.forEach(q=>{ if(!q.got&&q.n===m){ q.got=true; q.pickT=G.t; G.keys++; say(`key picked up · ${G.keys} in hand`); beep(1046,.08,'triangle',.05); } });
-  if(m.k===L.core){ const n=G.frags.filter(f=>f.got).length; if(n>=NEED()){ G.delivered=n; G.mode='won'; G.winT=0; say('bound'); if(window.onLevelWon) setTimeout(window.onLevelWon, 2600); beep(990,.2,'triangle',.06); } else { say(`the core is sealed · ${n}/${NEED()} fragments`); beep(140,.1); } }
+  if(m.k===L.core){ const n=G.frags.filter(f=>f.got).length; if(n>=NEED()){ G.delivered=n; G.mode='won'; G.winT=0; say('map converted into memory'); if(window.onLevelWon) setTimeout(window.onLevelWon, 3600); beep(990,.2,'triangle',.06); } else { say(`the core is sealed · ${n}/${NEED()} fragments`); beep(140,.1); } }
   checkCaught();
 }
 function seqKey(d){ const s=G.seq; if(s.e.seq[s.idx]===d){ s.idx++; beep(600+s.idx*90,.05); if(s.idx>=s.e.seq.length){ s.e.built=true; s.e.bt=0; const t=s.target; G.seq=null; say('bridge built'); setTimeout(()=>{ if(PL.on&&G.mode==='play') moveTo(t); },220); } }
@@ -621,8 +631,8 @@ addEventListener('keydown',e=>{ if(!PL.on) return; e.stopImmediatePropagation();
   if(e.code==='Escape'){ if(G.seq){ G.seq=null; say('sequence aborted'); } else PL.close(); e.preventDefault(); return; }
   if(HUD.arrange){ if(e.code==='Escape') hudArrange(false); return; }
   if(e.code==='KeyZ'){ PL.zbar=!PL.zbar; $('#pzoom').classList.toggle('on',PL.zbar); try{ localStorage.setItem('seed_lm_zbar',PL.zbar?'1':'0'); }catch(_){} return; }
-  if(e.code==='KeyR'){ start(); return; }
-  if(G.mode!=='play'){ if(e.code==='Enter'||e.code==='Space') start(); return; }
+  if(e.code==='KeyR'){ if(G.mode!=='won') start(); return; }
+  if(G.mode!=='play'){ if(G.mode!=='won' && (e.code==='Enter'||e.code==='Space')) start(); return; }
   const d=KM[e.code]; if(G.seq){ if(d){ e.preventDefault(); seqKey(d); } return; }
   if(d){ e.preventDefault(); tryMove(d); }
   if(e.code==='Space'||e.code==='KeyE'){ e.preventDefault(); shift(); } },true);
@@ -858,6 +868,7 @@ function loop(now){
   hudDraw();
   if(G.seq) drawSeq();
   if(G.flash>0){ g.fillStyle=`rgba(255,59,71,${G.flash*.28})`; g.fillRect(0,0,PW,PH); }
+  if(G.mode==='won' && window.drawWinMap){ window.drawWinMap(g,PW,PH,G,[...NODES.values()],E); requestAnimationFrame(loop); return; }
   if(G.mode!=='play'){ g.fillStyle=`rgba(0,0,0,${G.mode==='won'?Math.min(.85,G.winT):.82})`; g.fillRect(0,0,PW,PH);
     const won=G.mode==='won'; T(won?`BOUND · ${G.frags.filter(f=>f.got).length}:1`:(G.trace>=100?'TRACED':'TIME OUT'),PW/2,PH/2-10,won?28:56,won?'#fff':'#ff3b47','center',5);
     if(won) T(`time ${Math.floor(((L.time||180)-G.time))}s  ·  trace ${G.trace.toFixed(0)}%  ·  caught ${G.caught}  ·  steps ${G.steps}`,PW/2,PH/2+26,10,'rgba(255,255,255,.5)','center',2);
@@ -880,18 +891,9 @@ function drawSeq(){ const s=G.seq, n=s.e.seq.length, kw=50, gap=10, bw=Math.max(
 window.__LM={get L(){return L}, PL, load:x=>open_(x), setTool, place:(i,j)=>place({i,j,k:key(i,j,cur)}), finishAV, setLayer, save};
 </script>
 
-<style id="prologueStyle">
-  #top,#tools,#layers,#opts,#side,#list,#toast,#pzoom,#hudp{display:none !important}
-  #cv{visibility:hidden}
-  #pv,#hud{transition:opacity 1.6s ease}
-  #icv{position:fixed;inset:0;z-index:70;display:block;transition:opacity 1.6s ease}
-  #icv.gone{opacity:0;pointer-events:none}
-</style>
-<canvas id="icv"></canvas>
-<script>
-window.__LV1INTRO = {"nodes": ["9,12,0", "10,12,0", "11,12,0", "12,12,0", "13,12,0", "13,12,1", "13,13,1", "14,13,1", "14,12,1", "15,12,1", "16,12,1", "15,13,1", "15,14,1", "17,12,1", "17,12,0", "14,14,1", "14,11,1", "14,10,1", "14,9,1", "15,9,1", "15,10,1", "15,11,1", "16,12,0", "15,12,0", "14,12,0", "14,15,1", "14,16,1", "15,16,1", "16,14,1", "15,15,1", "16,15,1"], "links": [["9,12,0", "10,12,0", "link"], ["11,12,0", "12,12,0", "link"], ["10,12,0", "11,12,0", "gap"], ["12,12,0", "13,12,0", "gap"], ["13,13,1", "14,13,1", "link"], ["16,12,1", "15,12,1", "link"], ["13,12,1", "13,13,1", "link"], ["14,13,1", "14,12,1", "link"], ["15,13,1", "15,12,1", "sealed"], ["15,13,1", "15,14,1", "link"], ["17,12,1", "16,12,1", "link"], ["15,14,1", "14,14,1", "link"], ["14,11,1", "14,12,1", "link"], ["14,11,1", "14,10,1", "link"], ["14,10,1", "14,9,1", "link"], ["14,9,1", "15,9,1", "link"], ["15,9,1", "15,10,1", "link"], ["15,10,1", "15,11,1", "link"], ["15,11,1", "15,12,1", "link"], ["16,12,0", "15,12,0", "link"], ["14,12,0", "15,12,0", "link"], ["16,12,0", "17,12,0", "link"], ["14,15,1", "14,16,1", "link"], ["14,14,1", "14,15,1", "link"], ["14,16,1", "15,16,1", "link"], ["15,16,1", "15,15,1", "link"], ["15,15,1", "16,15,1", "link"], ["16,15,1", "16,14,1", "link"], ["16,14,1", "15,14,1", "sealed"]], "entry": "9,12,0", "core": "14,12,0", "frags": ["14,14,1", "16,15,1"], "keys": ["14,12,1", "14,16,1"], "locks": ["15,12,1", "16,14,1"], "portals": [[13, 12], [17, 12]]};
-const LEVEL1 = {"avs": [], "core": "14,12,0", "entry": "9,12,0", "frags": ["14,14,1", "16,15,1"], "hunters": [], "id": "lv-mxdr8dq9", "infos": [{"at": "9,12,0", "kind": "entry", "text": "Where you come in, and where you are sent back to.", "title": "ENTRY"}, {"at": "10,12,0", "kind": "gap", "text": "In front of you is a encrypted path. to decode it, Type the arrow sequence to build a bridge.", "title": "GAP"}, {"at": "13,12,0", "kind": "portal", "text": "This is a portal. you can use these to shift between layers of Programed reality. Press E or SPACE to drop through.", "title": "PORTAL"}, {"at": "14,12,1", "kind": "key", "text": "This is a key. Carry it to a sealed path. One key opens one lock.", "title": "KEY"}, {"at": "14,14,1", "kind": "frag", "text": "Fragments are pieces of you. Gather enough of them and the core opens.", "title": "FRAGMENT"}, {"at": "15,12,0", "kind": "core", "text": "In the next node is a core. It stays sealed until you carry enough fragments into it. reach a core to enter a selected system. ", "title": "CORE"}], "keys": ["14,12,1", "14,16,1"], "layers": [{"name": "LAYER 01"}, {"name": "LAYER 02"}], "links": [{"a": "9,12,0", "b": "10,12,0", "kind": "link"}, {"a": "11,12,0", "b": "12,12,0", "kind": "link"}, {"a": "10,12,0", "b": "11,12,0", "kind": "gap", "len": 4}, {"a": "12,12,0", "b": "13,12,0", "kind": "gap", "len": 4}, {"a": "13,13,1", "b": "14,13,1", "kind": "link"}, {"a": "16,12,1", "b": "15,12,1", "kind": "link"}, {"a": "13,12,1", "b": "13,13,1", "kind": "link"}, {"a": "14,13,1", "b": "14,12,1", "kind": "link"}, {"a": "15,13,1", "b": "15,12,1", "kind": "sealed"}, {"a": "15,13,1", "b": "15,14,1", "kind": "link"}, {"a": "17,12,1", "b": "16,12,1", "kind": "link"}, {"a": "15,14,1", "b": "14,14,1", "kind": "link"}, {"a": "14,11,1", "b": "14,12,1", "kind": "link"}, {"a": "14,11,1", "b": "14,10,1", "kind": "link"}, {"a": "14,10,1", "b": "14,9,1", "kind": "link"}, {"a": "14,9,1", "b": "15,9,1", "kind": "link"}, {"a": "15,9,1", "b": "15,10,1", "kind": "link"}, {"a": "15,10,1", "b": "15,11,1", "kind": "link"}, {"a": "15,11,1", "b": "15,12,1", "kind": "link"}, {"a": "16,12,0", "b": "15,12,0", "kind": "link"}, {"a": "14,12,0", "b": "15,12,0", "kind": "link"}, {"a": "16,12,0", "b": "17,12,0", "kind": "link"}, {"a": "14,15,1", "b": "14,16,1", "kind": "link"}, {"a": "14,14,1", "b": "14,15,1", "kind": "link"}, {"a": "14,16,1", "b": "15,16,1", "kind": "link"}, {"a": "15,16,1", "b": "15,15,1", "kind": "link"}, {"a": "15,15,1", "b": "16,15,1", "kind": "link"}, {"a": "16,15,1", "b": "16,14,1", "kind": "link"}, {"a": "16,14,1", "b": "15,14,1", "kind": "sealed"}], "locks": ["15,12,1", "16,14,1"], "name": "LVL1", "need": 0, "nodes": ["9,12,0", "10,12,0", "11,12,0", "12,12,0", "13,12,0", "13,12,1", "13,13,1", "14,13,1", "14,12,1", "15,12,1", "16,12,1", "15,13,1", "15,14,1", "17,12,1", "17,12,0", "14,14,1", "14,11,1", "14,10,1", "14,9,1", "15,9,1", "15,10,1", "15,11,1", "16,12,0", "15,12,0", "14,12,0", "14,15,1", "14,16,1", "15,16,1", "16,14,1", "15,15,1", "16,15,1"], "notes": "", "objs": [], "portals": [{"a": 0, "b": 1, "i": 13, "j": 12}, {"a": 1, "b": 0, "i": 17, "j": 12}], "time": 180, "v": 1, "zoom": 2};
-</script>
+<script>const LEVEL1 = {"avs": [], "core": "14,12,0", "entry": "9,12,0", "frags": ["14,14,1", "16,15,1"], "hunters": [], "id": "lv-mxdr8dq9", "infos": [{"at": "9,12,0", "kind": "entry", "text": "Where you come in, and where you are sent back to.", "title": "ENTRY"}, {"at": "10,12,0", "kind": "gap", "text": "In front of you is a encrypted path. to decode it, Type the arrow sequence to build a bridge.", "title": "GAP"}, {"at": "13,12,0", "kind": "portal", "text": "This is a portal. you can use these to shift between layers of Programed reality. Press E or SPACE to drop through.", "title": "PORTAL"}, {"at": "14,12,1", "kind": "key", "text": "This is a key. Carry it to a sealed path. One key opens one lock.", "title": "KEY"}, {"at": "14,14,1", "kind": "frag", "text": "Fragments are pieces of you. Gather enough of them and the core opens.", "title": "FRAGMENT"}, {"at": "15,12,0", "kind": "core", "text": "In the next node is a core. It stays sealed until you carry enough fragments into it. reach a core to enter a selected system. ", "title": "CORE"}], "keys": ["14,12,1", "14,16,1"], "layers": [{"name": "LAYER 01"}, {"name": "LAYER 02"}], "links": [{"a": "9,12,0", "b": "10,12,0", "kind": "link"}, {"a": "11,12,0", "b": "12,12,0", "kind": "link"}, {"a": "10,12,0", "b": "11,12,0", "kind": "gap", "len": 4}, {"a": "12,12,0", "b": "13,12,0", "kind": "gap", "len": 4}, {"a": "13,13,1", "b": "14,13,1", "kind": "link"}, {"a": "16,12,1", "b": "15,12,1", "kind": "link"}, {"a": "13,12,1", "b": "13,13,1", "kind": "link"}, {"a": "14,13,1", "b": "14,12,1", "kind": "link"}, {"a": "15,13,1", "b": "15,12,1", "kind": "sealed"}, {"a": "15,13,1", "b": "15,14,1", "kind": "link"}, {"a": "17,12,1", "b": "16,12,1", "kind": "link"}, {"a": "15,14,1", "b": "14,14,1", "kind": "link"}, {"a": "14,11,1", "b": "14,12,1", "kind": "link"}, {"a": "14,11,1", "b": "14,10,1", "kind": "link"}, {"a": "14,10,1", "b": "14,9,1", "kind": "link"}, {"a": "14,9,1", "b": "15,9,1", "kind": "link"}, {"a": "15,9,1", "b": "15,10,1", "kind": "link"}, {"a": "15,10,1", "b": "15,11,1", "kind": "link"}, {"a": "15,11,1", "b": "15,12,1", "kind": "link"}, {"a": "16,12,0", "b": "15,12,0", "kind": "link"}, {"a": "14,12,0", "b": "15,12,0", "kind": "link"}, {"a": "16,12,0", "b": "17,12,0", "kind": "link"}, {"a": "14,15,1", "b": "14,16,1", "kind": "link"}, {"a": "14,14,1", "b": "14,15,1", "kind": "link"}, {"a": "14,16,1", "b": "15,16,1", "kind": "link"}, {"a": "15,16,1", "b": "15,15,1", "kind": "link"}, {"a": "15,15,1", "b": "16,15,1", "kind": "link"}, {"a": "16,15,1", "b": "16,14,1", "kind": "link"}, {"a": "16,14,1", "b": "15,14,1", "kind": "sealed"}], "locks": ["15,12,1", "16,14,1"], "name": "LVL1", "need": 0, "nodes": ["9,12,0", "10,12,0", "11,12,0", "12,12,0", "13,12,0", "13,12,1", "13,13,1", "14,13,1", "14,12,1", "15,12,1", "16,12,1", "15,13,1", "15,14,1", "17,12,1", "17,12,0", "14,14,1", "14,11,1", "14,10,1", "14,9,1", "15,9,1", "15,10,1", "15,11,1", "16,12,0", "15,12,0", "14,12,0", "14,15,1", "14,16,1", "15,16,1", "16,14,1", "15,15,1", "16,15,1"], "notes": "", "objs": [], "portals": [{"a": 0, "b": 1, "i": 13, "j": 12}, {"a": 1, "b": 0, "i": 17, "j": 12}], "time": 180, "v": 1, "zoom": 2};</script>
+
+<script>window.__LV1INTRO = {"nodes": ["9,12,0", "10,12,0", "11,12,0", "12,12,0", "13,12,0", "13,12,1", "13,13,1", "14,13,1", "14,12,1", "15,12,1", "16,12,1", "15,13,1", "15,14,1", "17,12,1", "17,12,0", "14,14,1", "14,11,1", "14,10,1", "14,9,1", "15,9,1", "15,10,1", "15,11,1", "16,12,0", "15,12,0", "14,12,0", "14,15,1", "14,16,1", "15,16,1", "16,14,1", "15,15,1", "16,15,1"], "links": [["9,12,0", "10,12,0", "link"], ["11,12,0", "12,12,0", "link"], ["10,12,0", "11,12,0", "gap"], ["12,12,0", "13,12,0", "gap"], ["13,13,1", "14,13,1", "link"], ["16,12,1", "15,12,1", "link"], ["13,12,1", "13,13,1", "link"], ["14,13,1", "14,12,1", "link"], ["15,13,1", "15,12,1", "sealed"], ["15,13,1", "15,14,1", "link"], ["17,12,1", "16,12,1", "link"], ["15,14,1", "14,14,1", "link"], ["14,11,1", "14,12,1", "link"], ["14,11,1", "14,10,1", "link"], ["14,10,1", "14,9,1", "link"], ["14,9,1", "15,9,1", "link"], ["15,9,1", "15,10,1", "link"], ["15,10,1", "15,11,1", "link"], ["15,11,1", "15,12,1", "link"], ["16,12,0", "15,12,0", "link"], ["14,12,0", "15,12,0", "link"], ["16,12,0", "17,12,0", "link"], ["14,15,1", "14,16,1", "link"], ["14,14,1", "14,15,1", "link"], ["14,16,1", "15,16,1", "link"], ["15,16,1", "15,15,1", "link"], ["15,15,1", "16,15,1", "link"], ["16,15,1", "16,14,1", "link"], ["16,14,1", "15,14,1", "sealed"]], "entry": "9,12,0", "core": "14,12,0", "frags": ["14,14,1", "16,15,1"], "keys": ["14,12,1", "14,16,1"], "locks": ["15,12,1", "16,14,1"], "portals": [[13, 12], [17, 12]]};</script>
 <script>
 (function(){
 
@@ -1296,19 +1298,40 @@ window.__INTRO={ seek:s=>{ if(!started){ started=true; } t0=performance.now()/10
 
 })();
 </script>
+
 <script>
-/* prologue: the opening lands → LVL1 is played → the game continues into the files */
+/* prologue level page: play the level; when it is won, tell the game */
 (function(){
   open_(LEVEL1);                      // the level, exactly as saved in the level maker
-  window.onIntroLand=function(){
+  const playNow=function(){
     PL.open();
     const pv=document.getElementById('pv'), hud=document.getElementById('hud');
     [pv,hud].forEach(el=>{ if(!el) return; el.style.opacity=0; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.opacity=1; })); });
-    const ic=document.getElementById('icv'); ic.classList.add('gone');
-    setTimeout(()=>{ window.__introDone=true; ic.remove(); }, 1800);
+    const ic=document.getElementById('icv'); if(ic){ ic.classList.add('gone'); setTimeout(()=>{ window.__introDone=true; ic.remove(); }, 1800); }
   };
+  window.onIntroLand=playNow;
   PL.close=function(){};              // no editor to go back to
-  window.onLevelWon=function(){ try{ parent.postMessage({seed:'lvl1-done'}, '*'); }catch(e){} };
+  /* won: the level folds into a small map — the map is what is remembered */
+  window.drawWinMap=function(g,PW,PH,G,ns,E){ const k=Math.min(1,G.winT/1.4), a=Math.min(1,G.winT/.5);
+    g.fillStyle=`rgba(0,0,0,${Math.min(1,G.winT*1.4)})`; g.fillRect(0,0,PW,PH); const hd=document.getElementById('hud'); if(hd && hd.style.opacity!=='0') hd.style.opacity=0;
+    const LS=(LEVEL1.layers||[]).length||1, P=n=>({x:(n.i-n.j), y:(n.i+n.j)+n.l*7});
+    const pts=ns.map(P), x0=Math.min(...pts.map(p=>p.x)), x1=Math.max(...pts.map(p=>p.x)), y0=Math.min(...pts.map(p=>p.y)), y1=Math.max(...pts.map(p=>p.y));
+    const bw=Math.min(560,PW*.5), bh=Math.min(360,PH*.45), sc=Math.min(bw/Math.max(1,x1-x0), bh/Math.max(1,(y1-y0)*.5)), cx=PW/2, cy=PH/2-30;
+    const M=n=>{ const p=P(n); return {x:cx+(p.x-(x0+x1)/2)*sc, y:cy+(p.y-(y0+y1)/2)*sc*.5}; };
+    g.save(); g.globalAlpha=a;
+    const fx=cx-bw/2-40, fy=cy-bh/2-40, fw=bw+80, fh=bh+80; g.strokeStyle='rgba(255,255,255,.2)'; g.lineWidth=1; g.strokeRect(fx+.5,fy+.5,fw,fh);
+    g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); [[fx,fy,1,1],[fx+fw,fy,-1,1],[fx,fy+fh,1,-1],[fx+fw,fy+fh,-1,-1]].forEach(([x,y,sx,sy])=>{ g.moveTo(x,y+sy*16); g.lineTo(x,y); g.lineTo(x+sx*16,y); }); g.stroke();
+    E.forEach((e,ix)=>{ const t=Math.max(0,Math.min(1,k*E.length/6-ix/6)); if(t<=0) return; const A=M(e.a), B=M(e.b), w=G.trail.has(e.a.k)&&G.trail.has(e.b.k);
+      g.strokeStyle= w?'rgba(255,255,255,.95)':'rgba(255,255,255,.35)'; g.lineWidth=w?2:1; g.beginPath(); g.moveTo(A.x,A.y); g.lineTo(A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t); g.stroke(); });
+    ns.forEach(n=>{ const p=M(n), v=G.trail.has(n.k); g.fillStyle= v?'#fff':'rgba(255,255,255,.4)'; g.fillRect(p.x-2,p.y-2,4,4); });
+    const c=ns.find(n=>n.k===LEVEL1.core); if(c){ const p=M(c); g.strokeStyle='#4fb3ff'; g.lineWidth=2; g.strokeRect(p.x-6,p.y-6,12,12); }
+    const e0=ns.find(n=>n.k===LEVEL1.entry); if(e0){ const p=M(e0); g.fillStyle='#fff'; g.beginPath(); g.arc(p.x,p.y,4.5,0,7); g.fill(); }
+    const tA=Math.max(0,Math.min(1,(G.winT-1.2)/.6));
+    g.globalAlpha=a*tA; const T2=(s,x,y,sz,col,sp)=>{ g.font=`400 ${sz}px "IBM Plex Mono",monospace`; g.fillStyle=col; g.textAlign='center'; try{ g.letterSpacing=sp+'px'; }catch(_){} g.fillText(s,x,y); try{ g.letterSpacing='0px'; }catch(_){} };
+    T2('MAP CONVERTED INTO MEMORY', cx, fy+fh+46, 18, '#f2f2f2', 6);
+    T2(`${(LEVEL1.name||'level').toUpperCase()}  ·  ${LS} layer${LS>1?'s':''}  ·  ${ns.length} nodes  ·  stored`, cx, fy+fh+74, 10, 'rgba(255,255,255,.45)', 3);
+    g.restore(); };
+  window.onLevelWon=function(){ try{ parent.postMessage({seed:'level-done', level:LEVEL1.name}, '*'); }catch(e){} };
 })();
 </script>
 </body>

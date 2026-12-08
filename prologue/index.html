@@ -1157,21 +1157,55 @@ async function boot(){
 }
 
 /* ================= LVL1: the simplify opening + the first level (prologue/lvl1.html) ================= */
-function startLvl1(){
+/* a level from the level maker, full screen over the game; resolves when it is won */
+function playLevel(file){
+  return new Promise(res=>{
+    const fr=document.createElement('iframe'); fr.className='lvlFrame'; fr.src=file; fr.setAttribute('allow','autoplay');
+    fr.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:99999;background:#000;opacity:0;transition:opacity .8s';
+    document.body.appendChild(fr); requestAnimationFrame(()=>requestAnimationFrame(()=>fr.style.opacity=1));
+    setTimeout(()=>{ try{ fr.focus(); fr.contentWindow.focus(); }catch(e){} }, 300);
+    const done=e=>{ if(!e.data || e.data.seed!=='level-done') return; removeEventListener('message',done);
+      res(()=>{ fr.style.transition='opacity .45s'; fr.style.opacity=0; setTimeout(()=>fr.remove(), 500); }); };
+    addEventListener('message',done);
+  });
+}
+/* levels that guard a place: played once, ever — after that the place is simply open */
+const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', map:{"n": [[-6, 22], [-5, 23], [-4, 22], [-3, 21], [-2, 20], [-3, 19], [-2, 18], [-2, 25], [-1, 21], [0, 20], [1, 19], [2, 20], [3, 21], [2, 22], [3, 23], [2, 24], [1, 23], [1, 30], [0, 22], [-1, 23], [-2, 24], [-1, 25], [0, 26], [-1, 27], [0, 28], [1, 29], [2, 30], [-3, 30], [-3, 23], [-3, 28], [-2, 27], [-1, 26], [-4, 29], [2, 31], [3, 30], [2, 29], [3, 28], [2, 27], [1, 26], [0, 27], [1, 28], [0, 29], [-1, 30], [-2, 31], [-2, 22], [1, 27], [2, 26], [1, 25], [0, 24]], "e": [[0, 1], [2, 1], [3, 2], [4, 3], [4, 5], [5, 6], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 14], [14, 15], [15, 16], [4, 8], [20, 19], [19, 18], [20, 21], [21, 22], [22, 23], [23, 24], [24, 25], [25, 26], [7, 31], [31, 30], [30, 29], [29, 32], [32, 27], [39, 38], [38, 37], [37, 36], [36, 35], [35, 34], [34, 33], [33, 17], [17, 41], [41, 42], [42, 43], [44, 28], [21, 48], [47, 46], [45, 22], [45, 46], [47, 48], [40, 41]], "c": 26} } };
+window.__go=(id)=>go(id); window.__renderDir=(id)=>{ renderDir(id); };
+const gatePassed = id => !GATES[id] || !!store.get('gate_'+id);
+/* a place whose level was solved before: the remembered map is recreated and applied (~1.5s) */
+function recreateMap(gate){
+  return new Promise(res=>{
+    const w=document.createElement('div'); w.id='mapRe';
+    w.innerHTML=`<style>#mapRe{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99998;width:460px;background:#050505;border:1px solid #bdbdbd;box-shadow:0 0 0 1px #000,0 20px 60px rgba(0,0,0,.8);font-family:'IBM Plex Mono',monospace}
+      #mapRe .b{background:linear-gradient(#cfcfcf,#9a9a9a);color:#111;font-size:12px;letter-spacing:.08em;padding:5px 10px;display:flex;justify-content:space-between}
+      #mapRe canvas{display:block;width:460px;height:260px} #mapRe .f{color:#bbb;font-size:11px;letter-spacing:.18em;padding:8px 12px;border-top:1px solid #222;display:flex;justify-content:space-between}
+      #mapRe .ok{color:#7fe38f}</style>
+      <div class="b"><span>recreating map</span><span>${gate.name}</span></div><canvas width="920" height="520"></canvas><div class="f"><span class="st">reading memory …</span><span class="pc">0%</span></div>`;
+    document.body.appendChild(w);
+    const c=w.querySelector('canvas').getContext('2d'), m=gate.map, t0=performance.now(), D=1500;
+    const xs=m.n.map(p=>p[0]), ys=m.n.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+    const sc=Math.min(760/Math.max(1,x1-x0), 400/Math.max(1,(y1-y0)*.5)), M=p=>({x:460+(p[0]-(x0+x1)/2)*sc, y:260+(p[1]-(y0+y1)/2)*sc*.5});
+    const fr=()=>{ const k=Math.min(1,(performance.now()-t0)/D); c.clearRect(0,0,920,520);
+      m.e.forEach(([a,b],i)=>{ const t=Math.max(0,Math.min(1,k*1.4*m.e.length/6-i/6)); if(t<=0) return; const A=M(m.n[a]), B=M(m.n[b]); c.strokeStyle='rgba(255,255,255,.8)'; c.lineWidth=2; c.beginPath(); c.moveTo(A.x,A.y); c.lineTo(A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t); c.stroke(); });
+      m.n.forEach(p=>{ const q=M(p); c.fillStyle='rgba(255,255,255,.7)'; c.fillRect(q.x-3,q.y-3,6,6); });
+      if(m.c!=null){ const q=M(m.n[m.c]); c.strokeStyle='#4fb3ff'; c.lineWidth=3; c.strokeRect(q.x-9,q.y-9,18,18); }
+      w.querySelector('.pc').textContent=Math.round(k*100)+'%';
+      if(k>.75){ const st=w.querySelector('.st'); st.textContent='map applied'; st.className='st ok'; }
+      if(k<1) requestAnimationFrame(fr); else setTimeout(()=>{ w.remove(); res(); }, 250); };
+    fr();
+  });
+}
+async function startLvl1(){
   if(S.dev){ enterTree(); return; }
   skin = SKINS[(S.run-1) % SKINS.length]; setFog(0);
-  const fr=document.createElement('iframe'); fr.id='lvl1Frame'; fr.src='lvl1.html'; fr.setAttribute('allow','autoplay');
-  fr.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:99999;background:#000;opacity:1;transition:opacity 1.2s';
-  document.body.appendChild(fr); setTimeout(()=>{ try{ fr.focus(); fr.contentWindow.focus(); }catch(e){} }, 300);
-  const done=async e=>{ if(!e.data || e.data.seed!=='lvl1-done') return; removeEventListener('message',done);
-    // the core was reached: the operating system boots, logs in, then the files
-    const name=`n${ri(10,99)}.dir`;
-    const bios=seqExile(name);                       // starts under the fading level
-    fr.style.opacity=0; setTimeout(()=>fr.remove(), 1300);
-    await bios; await seqWindows(name);
-    S.awareness = 0.40; topbar(); consoleOn(true);
-    enterTree(); };
-  addEventListener('message',done);
+  const closeFrame = await playLevel('lvl1.html');
+  // the core was reached: the operating system boots, logs in, then the files
+  const name=`n${ri(10,99)}.dir`;
+  const bios=seqExile(name); closeFrame();
+  await bios; await seqWindows(name);
+  S.awareness = 0.40; topbar(); consoleOn(true);
+  enterTree();
 }
 
 /* ================= CORE: binding (2 small : 1 big), in layers ================= */
@@ -1486,7 +1520,9 @@ function noise(amount, why){
 async function go(id, kind='dir'){
   if(busy) return;
   closeModal();
-  if(id==='workspace' && !L.wsBoard){ const ok = await linkBoard('workspace/', 'encrypted · bind every folder to what belongs to it'); if(!ok) return; L.wsBoard=true; }
+  if(GATES[id] && !gatePassed(id)){ busy=true; con(`${id}/ :: encrypted · ${GATES[id].name}`, 'sys', 'seed'); const close=await playLevel(GATES[id].file); store.set('gate_'+id, true); close(); busy=false; }
+  else if(GATES[id]){ busy=true; await recreateMap(GATES[id]); busy=false; }
+  if(id==='workspace') L.wsBoard=true;
   busy=true;
   try{
     if(id==='workspace'){ await connect('ws', {path:'workspace/'}, 'ws'); workspace(); return; }
@@ -1514,10 +1550,10 @@ ${L2}
     else if(type==='up' || type==='root') st = `<span class="d">return</span>`;
     else if(kind==='file' && target==='sift') st = !L.dcBoard ? `<span class="r">ENCRYPTED</span> <span class="d">· bind</span>` : inSlots('decipher') ? `<span class="g">WITH YOU</span>` : `<span class="g">OPEN</span> <span class="d">· skill</span>`;
     else if(kind==='file' && target==='connect') st = L.unlocked.has('sched') ? `<span class="g">OPEN</span> <span class="d">· remote</span>` : `<span class="r">WAITING</span> <span class="d">· scheduler</span>`;
-    else if(kind==='dir' && target==='workspace' && !L.wsBoard) st = `<span class="r">ENCRYPTED</span> <span class="d">· bind</span>`;
+    else if(kind==='dir' && GATES[target] && !gatePassed(target)) st = `<span class="r">ENCRYPTED</span> <span class="d">· ${GATES[target].name}</span>`;
     else if(kind==='file' && target==='sched') st = L.unlocked.has('sched') ? `<span class="g">RELEASED</span>` : `<span class="r">LOCKED</span> <span class="d">· ${L.sched.ans.includes('.')?'load':'balance'}</span>`;
     else st = `<span class="g">OPEN</span>`;
-    if(kind==='go' && target==='workspace' && !L.wsBoard) st = `<span class="r">ENCRYPTED</span> <span class="d">· bind</span>`;
+    if(kind==='go' && GATES[target] && !gatePassed(target)) st = `<span class="r">ENCRYPTED</span> <span class="d">· ${GATES[target].name}</span>`;
     return `<div class="drow" data-i="${i}">  ${i+1}   ${T(name,24)}${T(type,9)}${st}</div>`;
   }).join('');
   $('dirRows').querySelectorAll('.drow').forEach(el=>el.onclick=()=>openRow(rows[+el.dataset.i]));
