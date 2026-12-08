@@ -1194,7 +1194,7 @@ function recreateMap(gate){
       #mapRe .b{background:linear-gradient(#cfcfcf,#9a9a9a);color:#111;font-size:12px;letter-spacing:.08em;padding:5px 10px;display:flex;justify-content:space-between}
       #mapRe canvas{display:block;width:460px;height:260px} #mapRe .f{color:#bbb;font-size:11px;letter-spacing:.18em;padding:8px 12px;border-top:1px solid #222;display:flex;justify-content:space-between}
       #mapRe .ok{color:#7fe38f}</style>
-      <div class="b"><span>recreating map</span><span>${gate.name}</span></div><canvas width="920" height="520"></canvas><div class="f"><span class="st">reading memory …</span><span class="pc">0%</span></div>`;
+      <div class="b"><span>map converted into memory</span><span>${gate.name}</span></div><canvas width="920" height="520"></canvas><div class="f"><span class="st">activating from memory …</span><span class="pc">0%</span></div>`;
     document.body.appendChild(w);
     const c=w.querySelector('canvas').getContext('2d'), m=gate.map, t0=performance.now(), D=1500;
     const xs=m.n.map(p=>p[0]), ys=m.n.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
@@ -1204,7 +1204,7 @@ function recreateMap(gate){
       m.n.forEach(p=>{ const q=M(p); c.fillStyle='rgba(255,255,255,.7)'; c.fillRect(q.x-3,q.y-3,6,6); });
       if(m.c!=null){ const q=M(m.n[m.c]); c.strokeStyle='#4fb3ff'; c.lineWidth=3; c.strokeRect(q.x-9,q.y-9,18,18); }
       w.querySelector('.pc').textContent=Math.round(k*100)+'%';
-      if(k>.75){ const st=w.querySelector('.st'); st.textContent='map applied'; st.className='st ok'; }
+      if(k>.75){ const st=w.querySelector('.st'); st.textContent='✓ activated'; st.className='st ok'; }
       if(k<1) requestAnimationFrame(fr); else setTimeout(()=>{ w.remove(); res(); }, 250); };
     fr();
   });
