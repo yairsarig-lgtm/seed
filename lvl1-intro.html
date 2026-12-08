@@ -305,7 +305,8 @@ function frame(){
   if(!started){ const b=Math.floor(performance.now()/500)%2; T('SEED',W/2,H/2-24,13,DIM,'center',8); T(b?'click to wake_':'click to wake',W/2,H/2+14,15,WHITE,'center',4); requestAnimationFrame(frame); return; }
 
   // sound bed follows the mess
-  if(hum&&AC){ const mess=t<TL.process? clamp((t-TL.chaos0)/7,0,1) : clamp(1-(t-TL.process)/6,0,1); hum.g.gain.setTargetAtTime(.05*mess,AC.currentTime,.2); hum.og.gain.setTargetAtTime(t<TL.end?.05+.04*mess:.02,AC.currentTime,.3); hum.f.frequency.setTargetAtTime(400+1600*mess,AC.currentTime,.3); }
+  if(hum&&AC){ // quiet noise bed: low while the mess builds, cut the moment the rebuild starts
+    const gone=t>TL.process, mess=gone?0:clamp((t-TL.chaos0)/7,0,1); hum.g.gain.setTargetAtTime(gone?0:.012*mess,AC.currentTime,gone?.08:.5); hum.og.gain.setTargetAtTime(gone?0:.016*mess,AC.currentTime,gone?.12:.5); hum.f.frequency.setTargetAtTime(500+600*mess,AC.currentTime,.4); }
 
   // ---- the 0/1 field: everywhere, very faint; it thins out when the space is rebuilt
   { const bitA=t<TL.collapse? clamp(t/1.2,0,1)*(t>TL.voice&&t<TL.process?.55:1)*(t>TL.process?clamp(1-(t-TL.process)/(TL.collapse-TL.process)*.5,0,1):1) : clamp(.5-(t-TL.collapse)/3,0,.5);
@@ -364,7 +365,7 @@ function frame(){
       icon(ic,px+38,y,9,done?WHITE:DIM,t);
       T(lab,px+64,y+5,11,done?WHITE:'rgba(255,255,255,.75)','left',2.5);
       const bx=px+350, bw=250; ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.strokeRect(bx+.5,y-7,bw,14); const n=Math.floor(bw/7); for(let q=0;q<n;q++){ ctx.fillStyle=q/n<ease(k)?WHITE:'rgba(255,255,255,.06)'; ctx.fillRect(bx+3+q*7,y-4,4,8); }
-      T(done?'OK':Math.floor(ease(k)*100)+'%',px+pw-24,y+5,11,done?WHITE:DIM,'right',1); });
+      T(done?'✓':Math.floor(ease(k)*100)+'%',px+pw-24,y+(done?6:5),done?16:11,done?WHITE:DIM,'right',done?0:1); });
     // little graphs: entropy falling, signal histogram, coherence ring
     const gy=py+ph-70, kk=clamp((t-TL.process-.6)/(STEP*BARS.length),0,1);
     T('ENTROPY',px+24,gy-6,9,DIM,'left',2.5); ctx.strokeStyle=WHITE; ctx.lineWidth=1.2; ctx.beginPath(); for(let i=0;i<=200;i++){ const u=i/200; const v=(1-ease(Math.min(u,kk)/Math.max(kk,.01)*kk))*(.7+.3*Math.sin(u*40+t*5)*(1-kk)); const xx=px+24+u*200, yy=gy+40-v*36; i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy); } ctx.stroke();
