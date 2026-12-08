@@ -561,7 +561,7 @@ function start(){
      av:[...L.avs.map(a=>({route:a.route.filter(k=>NODES.has(k)).map(k=>NODES.get(k)),idx:0})).filter(a=>a.route.length).map(a=>({...a,n:a.route[0],from:null,k:1})),
          ...L.hunters.filter(k=>NODES.has(k)).map(k=>({hunter:true,awake:false,n:NODES.get(k),from:null,k:1,skip:0}))] };
   { const inf=(L.infos||[]).find(x=>x.at===L.entry); if(inf){ G.infoSeen.add(inf); setTimeout(()=>{ if(PL.on&&!PL.info) openInfo(inf); },450); } }
-  CAMp={x:st.x,y:st.y}; window.__PG=()=>G; say(`${(L.name||'level').toLowerCase()} · the core opens with ${NEED()} fragment${NEED()===1?'':'s'}`); if(!NEED()) G.coreOpenT=0;
+  CAMp={x:st.x,y:st.y}; window.__PG=()=>G; window.__PROJ=function(){ const S=n=>({x:PW/2+(n.x-CAMp.x)*ZM, y:PH/2+(n.y-CAMp.y)*ZM}); return { nodes:[...NODES.values()].filter(n=>n.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(n=>({k:n.k, ...S(n)})), links:E.filter(e=>e.a.l===e.b.l && e.a.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(e=>({a:S(e.a), b:S(e.b), kind:e.kind})), zm:ZM }; }; say(`${(L.name||'level').toLowerCase()} · the core opens with ${NEED()} fragment${NEED()===1?'':'s'}`); if(!NEED()) G.coreOpenT=0;
 }
 function say(s){ G.log.push({s,t:G.t}); if(G.log.length>5) G.log.shift(); }
 PL.defZoom=window.__defz||null;

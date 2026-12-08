@@ -64,7 +64,7 @@ scan completed. 4 entries.   &gt; open _</div></div>
 <div class="scan"></div>
 <div id="hint">CLICK decipher.exe</div>
 <div id="conn"><div id="connBox"></div></div>
-<div id="ctl"><button data-fx="crt" class="fx on">1 · CRT</button><button data-fx="blocks" class="fx">2 · BLOCKS</button><button data-fx="slices" class="fx">3 · SLICES</button><button data-fx="wipe" class="fx">4 · BINARY WIPE</button><button id="bR">replay</button></div>
+<div id="ctl"><button data-fx="simplify" class="fx on">A · SIMPLIFY</button><button data-fx="binary" class="fx">B · BINARY</button><span style="width:14px"></span><button data-fx="crt" class="fx">1 · CRT</button><button data-fx="blocks" class="fx">2 · BLOCKS</button><button data-fx="slices" class="fx">3 · SLICES</button><button data-fx="wipe" class="fx">4 · BINARY WIPE</button><button id="bR">replay</button></div>
 <canvas id="tx"></canvas>
 <script>
 const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -107,7 +107,7 @@ async function open(){
 }
 function reset(){ const t=$('tx'); t.style.display='none'; const f=$('lvf'); if(f) f.remove(); $('conn').classList.remove('on'); $('target').classList.remove('sel'); $('hint').style.display=''; busy=false; }
 $('target').onclick=open; $('bR').onclick=reset;
-let FX='crt';
+let FX='simplify';
 document.querySelectorAll('.fx').forEach(b=>b.onclick=()=>{ FX=b.dataset.fx; document.querySelectorAll('.fx').forEach(x=>x.classList.toggle('on',x===b)); reset(); setTimeout(open,250); });
 
 /* ---------- the four transitions ----------
@@ -122,7 +122,68 @@ function snapLoading(){
 }
 const anim=(ms,f)=>new Promise(r=>{ const t0=performance.now(); (function k(now){ const t=Math.min(1,(now-t0)/ms); f(t); if(t<1) requestAnimationFrame(k); else r(); })(t0); });
 const BIN='01';
+/* ---------- A / B: the level is BUILT out of the screen, in the same language as the LVL1 opening ---------- */
+async function levelMap(fr){
+  for(let i=0;i<200;i++){ try{ const m=fr.contentWindow.__PROJ&&fr.contentWindow.__PROJ(); if(m&&m.nodes.length) return m; }catch(e){} await sleep(30); }
+  return {nodes:[],links:[],zm:2};
+}
+function segPts(m, step){ const out=[]; m.links.forEach(L=>{ const dx=L.b.x-L.a.x, dy=L.b.y-L.a.y, n=Math.max(1,Math.floor(Math.hypot(dx,dy)/step)); for(let i=0;i<=n;i++){ if(L.kind==='gap' && i%2) continue; out.push({x:L.a.x+dx*i/n, y:L.a.y+dy*i/n, link:true}); } }); return out; }
+function drawFinal(g, m, a){
+  m.links.forEach(L=>{ g.globalAlpha=a*(L.kind==='gap'?.45:.9); g.strokeStyle=L.kind==='sealed'?'#e2323f':'#fff'; g.lineWidth=2; g.setLineDash(L.kind==='gap'?[6,9]:[]); g.beginPath(); g.moveTo(L.a.x,L.a.y); g.lineTo(L.b.x,L.b.y); g.stroke(); });
+  g.setLineDash([]); const rx=12.5*m.zm, ry=6.3*m.zm;
+  m.nodes.forEach(n=>{ g.globalAlpha=a; g.fillStyle='#000'; g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); g.ellipse(n.x,n.y,rx,ry,0,0,7); g.fill(); g.stroke(); });
+  g.globalAlpha=1;
+}
+const TOK=['0x3f','214','1.55','if(','=>','{ }','0110','k=3','idx','null','4096','i++','ptr','0.97','[]','!=','12','&&','fd','::','88','return','0b1','x,y','7f','01'];
+const COL=['#e6e6e6','#ffffff','#bdbdbd','#e8a35c','#a98a6a','#8f7cff'];
+async function simplifyFx(g, W, H, fr){
+  const m=await levelMap(fr), tg=segPts(m,13);
+  m.nodes.forEach(n=>{ for(let k=0;k<8;k++){ const a=k/8*Math.PI*2; tg.push({x:n.x+Math.cos(a)*12.5*m.zm, y:n.y+Math.sin(a)*6.3*m.zm}); } });
+  const N=Math.max(tg.length+80, 420), P=[];
+  for(let i=0;i<N;i++){ const t=TOK[Math.random()*TOK.length|0]; P.push({x:Math.random()*W, y:Math.random()*H, t, d:t[Math.random()*t.length|0].replace(/[^0-9]/,''+(Math.random()*10|0)), c:COL[Math.random()*COL.length|0], s:11+Math.random()*7, at:Math.random()*.5, tg:tg[i]||null, vx:(Math.random()-.5)*.3, vy:(Math.random()-.5)*.3}); }
+  g.textBaseline='middle'; g.textAlign='center';
+  await anim(2900,t=>{ g.fillStyle='#000'; g.fillRect(0,0,W,H);
+    const p1=Math.min(1,t/.2), p2=Math.max(0,Math.min(1,(t-.22)/.2)), p3=Math.max(0,Math.min(1,(t-.42)/.38)), p4=Math.max(0,Math.min(1,(t-.8)/.2));
+    const e3=p3<.5?4*p3*p3*p3:1-Math.pow(-2*p3+2,3)/2;
+    P.forEach(q=>{ if(p1<q.at*2) return; q.x+=q.vx; q.y+=q.vy;
+      let x=q.x, y=q.y, a=1;
+      if(q.tg){ x=q.x+(q.tg.x-q.x)*e3; y=q.y+(q.tg.y-q.y)*e3; a=1-p4*.9; } else a=Math.max(0,1-p3*1.6);
+      if(a<=0) return;
+      g.globalAlpha=a*(p1<1?Math.min(1,(p1-q.at*2)*4):1);
+      // simplify: a token loses its noise, colour goes white, it becomes one digit
+      const txt = p2<1 && Math.random()>p2 ? q.t : q.d;
+      g.fillStyle = p2>0 ? (Math.random()<p2?'#fff':q.c) : q.c;
+      g.font=`${Math.round(q.s*(1-p2*.3))}px "IBM Plex Mono", monospace`; g.fillText(txt,x,y); });
+    if(p4>0){ let mm=m; try{ mm=fr.contentWindow.__PROJ()||m; }catch(e){} drawFinal(g,mm,p4); }
+    g.globalAlpha=1; });
+}
+async function binaryFx(g, W, H, fr){
+  const m=await levelMap(fr), F=12, CW=7.6, LH=17, cols=Math.ceil(W/CW), rows=Math.ceil(H/LH);
+  // a char's distance to the drawn path; the ones on it survive and slide onto it
+  const near=(x,y)=>{ let best=1e9, px=x, py=y; m.links.forEach(L=>{ const dx=L.b.x-L.a.x, dy=L.b.y-L.a.y, l2=dx*dx+dy*dy||1; let u=((x-L.a.x)*dx+(y-L.a.y)*dy)/l2; u=Math.max(0,Math.min(1,u)); const qx=L.a.x+dx*u, qy=L.a.y+dy*u, d=Math.hypot(x-qx,y-qy); if(d<best){ best=d; px=qx; py=qy; } }); return {d:best,px,py}; };
+  const C=[]; for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ if(c%9===8) continue; const x=c*CW+CW/2, y=r*LH+LH/2, n=near(x,y); C.push({x,y,r,b:Math.random()<.5?'0':'1',...n,kill:Math.random()}); }
+  g.font=F+'px "IBM Plex Mono", monospace'; g.textBaseline='middle'; g.textAlign='center';
+  const KEEP=11;
+  await anim(3000,t=>{ g.fillStyle='#000'; g.fillRect(0,0,W,H);
+    const p1=Math.min(1,t/.2), p2=Math.max(0,Math.min(1,(t-.22)/.3)), p3=Math.max(0,Math.min(1,(t-.52)/.3)), p4=Math.max(0,Math.min(1,(t-.82)/.18));
+    const e3=1-Math.pow(1-p3,3), lim=Math.max(KEEP, (1-p2)*Math.hypot(W,H));
+    C.forEach(q=>{ if(q.r/rows>p1) return;                        // pours in, line by line
+      if(Math.random()<.02 && p3<1) q.b=q.b==='0'?'1':'0';
+      const keep=q.d<KEEP; if(!keep && q.d>lim) return;               // the noise falls away from the outside in
+      let x=q.x, y=q.y, a=keep? 1 : Math.min(1,(lim-q.d)/120)*.7;
+      if(keep){ x=q.x+(q.px-q.x)*e3; y=q.y+(q.py-q.y)*e3; a=1-p4; }
+      if(a<=0) return; g.globalAlpha=a; g.fillStyle= keep&&p2>0 ? '#fff' : '#bdbdbd'; g.fillText(q.b,x,y); });
+    if(p4>0){ let mm=m; try{ mm=fr.contentWindow.__PROJ()||m; }catch(e){} drawFinal(g,mm,p4); }
+    g.globalAlpha=1; });
+}
 async function transition(kind, fr){
+  if(kind==='simplify' || kind==='binary'){
+    const W=innerWidth, H=innerHeight, cv=$('tx'), d=Math.min(2,devicePixelRatio||1); cv.width=W*d; cv.height=H*d; const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0);
+    g.fillStyle='#000'; g.fillRect(0,0,W,H); cv.style.display='block'; $('conn').classList.remove('on'); fr.style.visibility='visible';
+    await (kind==='simplify' ? simplifyFx(g,W,H,fr) : binaryFx(g,W,H,fr));
+    cv.style.display='none'; try{ fr.contentWindow.focus(); }catch(e){} return;
+  }
+
   const W=innerWidth, H=innerHeight, src=snapLoading(), cv=$('tx'), d=Math.min(2,devicePixelRatio||1);
   cv.width=W*d; cv.height=H*d; const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0);
   cv.style.display='block'; g.drawImage(src,0,0); $('conn').classList.remove('on'); fr.style.visibility='visible';
