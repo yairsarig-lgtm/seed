@@ -369,3 +369,5 @@ Decisions (Yair accepted all):
 - Then glitchFx (full-screen tear) → memory 044 (trainer line edited live: "change the code to call decipher on that block" → "press TAB and type decipher") → press any key → glitch out to files, memory panel open.
 - Preview artifact: https://claude.ai/artifact/46ZPP8Yozoe9A9NnawpVbB (previews/decipher-preview.html).
 - Memory reconstruction: to be discussed.
+- DEFAULT level entry from a file/folder (playLevelCRT): connect-style loading lines → CRT (collapse to white line → dot → opens into the level). Level pages loaded with #hold wait for postMessage {seed:'go'} so the clock starts at the reveal. Use this unless a level has its own specified entry (LVL1 has the simplify opening).
+- Revisits: "map converted into memory · activating from memory … · ✓ activated" window, then the place. LVL1 too (gate_lvl1): boot → click → map → files.

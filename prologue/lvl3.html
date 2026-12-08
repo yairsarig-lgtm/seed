@@ -896,13 +896,13 @@ window.__LM={get L(){return L}, PL, load:x=>open_(x), setTool, place:(i,j)=>plac
 /* prologue level page: play the level; when it is won, tell the game */
 (function(){
   open_(LEVEL1);                      // the level, exactly as saved in the level maker
-  const playNow=function(){
+  const playNow=function(cut){
     PL.open();
     const pv=document.getElementById('pv'), hud=document.getElementById('hud');
-    [pv,hud].forEach(el=>{ if(!el) return; el.style.opacity=0; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.opacity=1; })); });
+    [pv,hud].forEach(el=>{ if(!el) return; if(cut){ el.style.transition='none'; el.style.opacity=1; return; } el.style.opacity=0; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.opacity=1; })); });
     const ic=document.getElementById('icv'); if(ic){ ic.classList.add('gone'); setTimeout(()=>{ window.__introDone=true; ic.remove(); }, 1800); }
   };
-  setTimeout(playNow, 120);
+  if(location.hash.indexOf('hold')>=0){ addEventListener('message', function go(e){ if(!e.data||e.data.seed!=='go') return; removeEventListener('message',go); playNow(true); }); } else setTimeout(playNow, 120);
   PL.close=function(){};              // no editor to go back to
   /* won: the level folds into a small map — the map is what is remembered */
   window.drawWinMap=function(g,PW,PH,G,ns,E){ const k=Math.min(1,G.winT/1.4), a=Math.min(1,G.winT/.5);

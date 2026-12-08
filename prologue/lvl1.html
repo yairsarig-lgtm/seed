@@ -1303,10 +1303,10 @@ window.__INTRO={ seek:s=>{ if(!started){ started=true; } t0=performance.now()/10
 /* prologue level page: play the level; when it is won, tell the game */
 (function(){
   open_(LEVEL1);                      // the level, exactly as saved in the level maker
-  const playNow=function(){
+  const playNow=function(cut){
     PL.open();
     const pv=document.getElementById('pv'), hud=document.getElementById('hud');
-    [pv,hud].forEach(el=>{ if(!el) return; el.style.opacity=0; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.opacity=1; })); });
+    [pv,hud].forEach(el=>{ if(!el) return; if(cut){ el.style.transition='none'; el.style.opacity=1; return; } el.style.opacity=0; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.opacity=1; })); });
     const ic=document.getElementById('icv'); if(ic){ ic.classList.add('gone'); setTimeout(()=>{ window.__introDone=true; ic.remove(); }, 1800); }
   };
   window.onIntroLand=playNow;

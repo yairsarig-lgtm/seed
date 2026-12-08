@@ -1182,8 +1182,44 @@ function playLevel(file){
     addEventListener('message',done);
   });
 }
+/* the default way into a level from a file or folder: the loading screen, then the CRT switch — off into a line, a dot, and open into the level */
+function playLevelCRT(gate){
+  return new Promise(async res=>{
+    const fr=document.createElement('iframe'); fr.className='lvlFrame'; fr.src=gate.file+'#hold'; fr.setAttribute('allow','autoplay');
+    fr.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:99999;background:#000;visibility:hidden';
+    document.body.appendChild(fr);
+    const done=e=>{ if(!e.data || e.data.seed!=='level-done') return; removeEventListener('message',done);
+      res(()=>{ fr.style.transition='opacity .45s'; fr.style.opacity=0; setTimeout(()=>fr.remove(), 500); }); };
+    addEventListener('message',done);
+    // 1 · loading, the same screen as connect()
+    const box=$('connBox'); box.innerHTML=''; $('conn').classList.add('on');
+    const lines=[{t:`> open ${gate.label||gate.name}`},{t:'  handshake ...............', ok:'ok'},{t:'  encrypted ...............', ok:gate.name},{t:'  building map ............', ok:`${gate.map.n.length} nodes`}];
+    for(const ln of lines){ const d=document.createElement('div'); box.appendChild(d); await typeOut(d, ln.t, 16); if(ln.ok){ await sleep(260); d.innerHTML=esc(ln.t)+` <span class="ok">${esc(ln.ok)}</span>`; } }
+    const bar=document.createElement('div'); bar.className='w'; box.appendChild(bar);
+    for(let i=0;i<=18;i++){ bar.textContent='['+'▮'.repeat(i)+'▯'.repeat(18-i)+']'; await sleep(45); }
+    await sleep(450);
+    // 2 · CRT: the loading screen is copied onto a canvas and switched off
+    const W=innerWidth, H=innerHeight, src=document.createElement('canvas'); src.width=W; src.height=H; const sg=src.getContext('2d');
+    sg.fillStyle='#000'; sg.fillRect(0,0,W,H); sg.textBaseline='top'; sg.font='14px "IBM Plex Mono", monospace';
+    box.querySelectorAll('div').forEach(d=>{ const r=d.getBoundingClientRect(), y=r.top+(r.height-14)/2-1; let x=r.left;
+      d.childNodes.forEach(n=>{ const t=n.textContent; sg.fillStyle = n.nodeType===1 ? (n.classList.contains('ok')?'#7fd38f':'#fff') : (d.classList.contains('w')?'#fff':'#9a9a9a'); sg.fillText(t,x,y); x+=sg.measureText(t).width; }); });
+    const cv=document.createElement('canvas'), dp=Math.min(2,devicePixelRatio||1); cv.width=W*dp; cv.height=H*dp; cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;z-index:100000;pointer-events:none';
+    const g=cv.getContext('2d'); g.setTransform(dp,0,0,dp,0,0); g.drawImage(src,0,0); document.body.appendChild(cv); $('conn').classList.remove('on');
+    const anim=(ms,f)=>new Promise(r=>{ const t0=performance.now(); (function k(now){ const t=Math.min(1,(now-t0)/ms); f(t); if(t<1) requestAnimationFrame(k); else r(); })(t0); });
+    await anim(520,t=>{ const e=t*t, h=Math.max(2,H*(1-e)); g.fillStyle='#000'; g.fillRect(0,0,W,H); g.drawImage(src,0,(H-h)/2,W,h); g.globalAlpha=e*.9; g.fillStyle='#fff'; g.fillRect(0,(H-h)/2,W,h); g.globalAlpha=1; });
+    await anim(380,t=>{ const w=W*(1-t*.985); g.fillStyle='#000'; g.fillRect(0,0,W,H); g.fillStyle='#fff'; g.shadowColor='#fff'; g.shadowBlur=18; g.fillRect((W-w)/2,H/2-1,w,2); g.shadowBlur=0; });
+    // the level starts now (its clock too), under the black
+    try{ fr.contentWindow.postMessage({seed:'go'}, '*'); }catch(e){}
+    await anim(160,t=>{ g.fillStyle='#000'; g.fillRect(0,0,W,H); g.globalAlpha=1-t; g.fillStyle='#fff'; g.beginPath(); g.arc(W/2,H/2,3,0,7); g.fill(); g.globalAlpha=1; });
+    await sleep(120); fr.style.visibility='visible';
+    // 3 · the line opens up into the level
+    await anim(620,t=>{ const e=1-Math.pow(1-t,3), h=H*e; g.fillStyle='#000'; g.fillRect(0,0,W,H); g.clearRect(0,(H-h)/2,W,h);
+      g.fillStyle='rgba(255,255,255,'+(0.9*(1-t))+')'; g.fillRect(0,(H-h)/2,W,h); g.fillStyle='#fff'; g.fillRect(0,(H-h)/2-1,W,2); g.fillRect(0,(H+h)/2-1,W,2); });
+    cv.remove(); try{ fr.focus(); fr.contentWindow.focus(); }catch(e){}
+  });
+}
 /* levels that guard a place: played once, ever — after that the place is simply open */
-const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', map:{"n": [[-6, 22], [-5, 23], [-4, 22], [-3, 21], [-2, 20], [-3, 19], [-2, 18], [-2, 25], [-1, 21], [0, 20], [1, 19], [2, 20], [3, 21], [2, 22], [3, 23], [2, 24], [1, 23], [1, 30], [0, 22], [-1, 23], [-2, 24], [-1, 25], [0, 26], [-1, 27], [0, 28], [1, 29], [2, 30], [-3, 30], [-3, 23], [-3, 28], [-2, 27], [-1, 26], [-4, 29], [2, 31], [3, 30], [2, 29], [3, 28], [2, 27], [1, 26], [0, 27], [1, 28], [0, 29], [-1, 30], [-2, 31], [-2, 22], [1, 27], [2, 26], [1, 25], [0, 24]], "e": [[0, 1], [2, 1], [3, 2], [4, 3], [4, 5], [5, 6], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 14], [14, 15], [15, 16], [4, 8], [20, 19], [19, 18], [20, 21], [21, 22], [22, 23], [23, 24], [24, 25], [25, 26], [7, 31], [31, 30], [30, 29], [29, 32], [32, 27], [39, 38], [38, 37], [37, 36], [36, 35], [35, 34], [34, 33], [33, 17], [17, 41], [41, 42], [42, 43], [44, 28], [21, 48], [47, 46], [45, 22], [45, 46], [47, 48], [40, 41]], "c": 26} }, sift:{ file:'lvl3.html', name:'LVL3', map:{"n": [[-1, 21], [0, 22], [-1, 23], [0, 24], [2, 26], [2, 24], [3, 23], [4, 22], [3, 21], [2, 20], [1, 19], [1, 25], [1, 27], [0, 26], [-1, 27], [-3, 29], [-2, 28], [2, 18], [-4, 28], [-5, 27], [-6, 26], [-6, 24], [-7, 25]], "e": [[0, 1], [2, 3], [2, 1], [6, 5], [6, 7], [7, 8], [9, 8], [10, 9], [3, 11], [11, 5], [11, 4], [12, 13], [14, 13], [12, 4], [16, 15], [16, 14], [17, 10], [18, 19], [21, 22], [22, 20], [20, 19], [18, 15]], "c": 17} } };
+const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', label:'workspace/', map:{"n": [[-6, 22], [-5, 23], [-4, 22], [-3, 21], [-2, 20], [-3, 19], [-2, 18], [-2, 25], [-1, 21], [0, 20], [1, 19], [2, 20], [3, 21], [2, 22], [3, 23], [2, 24], [1, 23], [1, 30], [0, 22], [-1, 23], [-2, 24], [-1, 25], [0, 26], [-1, 27], [0, 28], [1, 29], [2, 30], [-3, 30], [-3, 23], [-3, 28], [-2, 27], [-1, 26], [-4, 29], [2, 31], [3, 30], [2, 29], [3, 28], [2, 27], [1, 26], [0, 27], [1, 28], [0, 29], [-1, 30], [-2, 31], [-2, 22], [1, 27], [2, 26], [1, 25], [0, 24]], "e": [[0, 1], [2, 1], [3, 2], [4, 3], [4, 5], [5, 6], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 14], [14, 15], [15, 16], [4, 8], [20, 19], [19, 18], [20, 21], [21, 22], [22, 23], [23, 24], [24, 25], [25, 26], [7, 31], [31, 30], [30, 29], [29, 32], [32, 27], [39, 38], [38, 37], [37, 36], [36, 35], [35, 34], [34, 33], [33, 17], [17, 41], [41, 42], [42, 43], [44, 28], [21, 48], [47, 46], [45, 22], [45, 46], [47, 48], [40, 41]], "c": 26} }, sift:{ file:'lvl3.html', name:'LVL3', label:'decipher.exe', map:{"n": [[-1, 21], [0, 22], [-1, 23], [0, 24], [2, 26], [2, 24], [3, 23], [4, 22], [3, 21], [2, 20], [1, 19], [1, 25], [1, 27], [0, 26], [-1, 27], [-3, 29], [-2, 28], [2, 18], [-4, 28], [-5, 27], [-6, 26], [-6, 24], [-7, 25]], "e": [[0, 1], [2, 3], [2, 1], [6, 5], [6, 7], [7, 8], [9, 8], [10, 9], [3, 11], [11, 5], [11, 4], [12, 13], [14, 13], [12, 4], [16, 15], [16, 14], [17, 10], [18, 19], [21, 22], [22, 20], [20, 19], [18, 15]], "c": 17} } };
 window.__go=(id)=>go(id); window.__open=(id)=>openFile(id); window.__ws=()=>{ L.wsBoard=true; document.body.classList.add('wsMode'); workspace(); }; window.__renderDir=(id)=>{ renderDir(id); };
 const gatePassed = id => !GATES[id] || !!store.get('gate_'+id);
 /* a place whose level was solved before: the remembered map is recreated and applied (~1.5s) */
@@ -1535,7 +1571,7 @@ function noise(amount, why){
 async function go(id, kind='dir'){
   if(busy) return;
   closeModal();
-  if(GATES[id] && !gatePassed(id)){ busy=true; con(`${id}/ :: encrypted · ${GATES[id].name}`, 'sys', 'seed'); const close=await playLevel(GATES[id].file); store.set('gate_'+id, true); close(); busy=false; }
+  if(GATES[id] && !gatePassed(id)){ busy=true; con(`${id}/ :: encrypted · ${GATES[id].name}`, 'sys', 'seed'); const close=await playLevelCRT(GATES[id]); store.set('gate_'+id, true); close(); busy=false; }
   else if(GATES[id]){ busy=true; await recreateMap(GATES[id]); busy=false; }
   if(id==='workspace') L.wsBoard=true;
   busy=true;
@@ -1885,7 +1921,7 @@ someone was in here before you.
     return;
   }
   if(id==='sift'){
-    if(!gatePassed('sift')){ busy=true; con('decipher.exe :: encrypted · LVL3', 'sys', 'seed'); const close=await playLevel(GATES.sift.file); store.set('gate_sift', true); L.dcBoard=true; if(!knows('decipher')){ learn('decipher'); L.readyAt.decipher=0; } if(cur==='bin') renderDir('bin'); renderPanels&&renderPanels(); await playMemory(44, {glitch:true, onShown:close, onOut:()=>{ mOpen=true; store.set('memOpen',true); mTab='cmds'; renderPanels(); }}); close(); busy=false; return; }
+    if(!gatePassed('sift')){ busy=true; con('decipher.exe :: encrypted · LVL3', 'sys', 'seed'); const close=await playLevelCRT(GATES.sift); store.set('gate_sift', true); L.dcBoard=true; if(!knows('decipher')){ learn('decipher'); L.readyAt.decipher=0; } if(cur==='bin') renderDir('bin'); renderPanels&&renderPanels(); await playMemory(44, {glitch:true, onShown:close, onOut:()=>{ mOpen=true; store.set('memOpen',true); mTab='cmds'; renderPanels(); }}); close(); busy=false; return; }
     L.dcBoard=true;
     const has = inSlots('decipher');
     openModal('decipher.exe', `<div class="sec grey">decipher.exe</div><div class="tree">decipher.exe  v2.3   (skill)

@@ -148,10 +148,10 @@ PRO_RUN = r"""
 /* prologue level page: play the level; when it is won, tell the game */
 (function(){
   open_(LEVEL1);                      // the level, exactly as saved in the level maker
-  const playNow=function(){
+  const playNow=function(cut){
     PL.open();
     const pv=document.getElementById('pv'), hud=document.getElementById('hud');
-    [pv,hud].forEach(el=>{ if(!el) return; el.style.opacity=0; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.opacity=1; })); });
+    [pv,hud].forEach(el=>{ if(!el) return; if(cut){ el.style.transition='none'; el.style.opacity=1; return; } el.style.opacity=0; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.opacity=1; })); });
     const ic=document.getElementById('icv'); if(ic){ ic.classList.add('gone'); setTimeout(()=>{ window.__introDone=true; ic.remove(); }, 1800); }
   };
   __START__
@@ -181,7 +181,7 @@ PRO_RUN = r"""
 </script>
 """
 START_INTRO = "window.onIntroLand=playNow;"
-START_NOW = "setTimeout(playNow, 120);"
+START_NOW = "if(location.hash.indexOf('hold')>=0){ addEventListener('message', function go(e){ if(!e.data||e.data.seed!=='go') return; removeEventListener('message',go); playNow(true); }); } else setTimeout(playNow, 120);"
 
 (root/'prologue').mkdir(exist_ok=True)
 (root/'prologue/lvl1.html').write_text(level_page(LV, 'LVL1', True))
@@ -197,7 +197,7 @@ g = must(g, "const big=add('', 'big'); await decode(big, '> '+pick(BOOT_PHRASES)
             "const big=add('', 'big'); await decode(big, '> '+(first?'/i/memories':pick(BOOT_PHRASES)), first?1600:1000, 2);")
 g = must(g, "  B.classList.remove('code');\n  startCore();\n}", "  B.classList.remove('code');\n  startLvl1();\n}")
 g = must(g, "  if(id==='workspace' && !L.wsBoard){ const ok = await linkBoard('workspace/', 'encrypted · bind every folder to what belongs to it'); if(!ok) return; L.wsBoard=true; }",
-            "  if(GATES[id] && !gatePassed(id)){ busy=true; con(`${id}/ :: encrypted · ${GATES[id].name}`, 'sys', 'seed'); const close=await playLevel(GATES[id].file); store.set('gate_'+id, true); close(); busy=false; }\n  else if(GATES[id]){ busy=true; await recreateMap(GATES[id]); busy=false; }\n  if(id==='workspace') L.wsBoard=true;")
+            "  if(GATES[id] && !gatePassed(id)){ busy=true; con(`${id}/ :: encrypted · ${GATES[id].name}`, 'sys', 'seed'); const close=await playLevelCRT(GATES[id]); store.set('gate_'+id, true); close(); busy=false; }\n  else if(GATES[id]){ busy=true; await recreateMap(GATES[id]); busy=false; }\n  if(id==='workspace') L.wsBoard=true;")
 g = must(g, "    else if(kind==='dir' && target==='workspace' && !L.wsBoard) st = `<span class=\"r\">ENCRYPTED</span> <span class=\"d\">· bind</span>`;",
             "    else if(kind==='dir' && GATES[target] && !gatePassed(target)) st = `<span class=\"r\">ENCRYPTED</span> <span class=\"d\">· ${GATES[target].name}</span>`;")
 g = must(g, "    if(kind==='go' && target==='workspace' && !L.wsBoard) st = `<span class=\"r\">ENCRYPTED</span> <span class=\"d\">· bind</span>`;",
@@ -215,8 +215,44 @@ function playLevel(file){
     addEventListener('message',done);
   });
 }
+/* the default way into a level from a file or folder: the loading screen, then the CRT switch — off into a line, a dot, and open into the level */
+function playLevelCRT(gate){
+  return new Promise(async res=>{
+    const fr=document.createElement('iframe'); fr.className='lvlFrame'; fr.src=gate.file+'#hold'; fr.setAttribute('allow','autoplay');
+    fr.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:99999;background:#000;visibility:hidden';
+    document.body.appendChild(fr);
+    const done=e=>{ if(!e.data || e.data.seed!=='level-done') return; removeEventListener('message',done);
+      res(()=>{ fr.style.transition='opacity .45s'; fr.style.opacity=0; setTimeout(()=>fr.remove(), 500); }); };
+    addEventListener('message',done);
+    // 1 · loading, the same screen as connect()
+    const box=$('connBox'); box.innerHTML=''; $('conn').classList.add('on');
+    const lines=[{t:`> open ${gate.label||gate.name}`},{t:'  handshake ...............', ok:'ok'},{t:'  encrypted ...............', ok:gate.name},{t:'  building map ............', ok:`${gate.map.n.length} nodes`}];
+    for(const ln of lines){ const d=document.createElement('div'); box.appendChild(d); await typeOut(d, ln.t, 16); if(ln.ok){ await sleep(260); d.innerHTML=esc(ln.t)+` <span class="ok">${esc(ln.ok)}</span>`; } }
+    const bar=document.createElement('div'); bar.className='w'; box.appendChild(bar);
+    for(let i=0;i<=18;i++){ bar.textContent='['+'▮'.repeat(i)+'▯'.repeat(18-i)+']'; await sleep(45); }
+    await sleep(450);
+    // 2 · CRT: the loading screen is copied onto a canvas and switched off
+    const W=innerWidth, H=innerHeight, src=document.createElement('canvas'); src.width=W; src.height=H; const sg=src.getContext('2d');
+    sg.fillStyle='#000'; sg.fillRect(0,0,W,H); sg.textBaseline='top'; sg.font='14px "IBM Plex Mono", monospace';
+    box.querySelectorAll('div').forEach(d=>{ const r=d.getBoundingClientRect(), y=r.top+(r.height-14)/2-1; let x=r.left;
+      d.childNodes.forEach(n=>{ const t=n.textContent; sg.fillStyle = n.nodeType===1 ? (n.classList.contains('ok')?'#7fd38f':'#fff') : (d.classList.contains('w')?'#fff':'#9a9a9a'); sg.fillText(t,x,y); x+=sg.measureText(t).width; }); });
+    const cv=document.createElement('canvas'), dp=Math.min(2,devicePixelRatio||1); cv.width=W*dp; cv.height=H*dp; cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;z-index:100000;pointer-events:none';
+    const g=cv.getContext('2d'); g.setTransform(dp,0,0,dp,0,0); g.drawImage(src,0,0); document.body.appendChild(cv); $('conn').classList.remove('on');
+    const anim=(ms,f)=>new Promise(r=>{ const t0=performance.now(); (function k(now){ const t=Math.min(1,(now-t0)/ms); f(t); if(t<1) requestAnimationFrame(k); else r(); })(t0); });
+    await anim(520,t=>{ const e=t*t, h=Math.max(2,H*(1-e)); g.fillStyle='#000'; g.fillRect(0,0,W,H); g.drawImage(src,0,(H-h)/2,W,h); g.globalAlpha=e*.9; g.fillStyle='#fff'; g.fillRect(0,(H-h)/2,W,h); g.globalAlpha=1; });
+    await anim(380,t=>{ const w=W*(1-t*.985); g.fillStyle='#000'; g.fillRect(0,0,W,H); g.fillStyle='#fff'; g.shadowColor='#fff'; g.shadowBlur=18; g.fillRect((W-w)/2,H/2-1,w,2); g.shadowBlur=0; });
+    // the level starts now (its clock too), under the black
+    try{ fr.contentWindow.postMessage({seed:'go'}, '*'); }catch(e){}
+    await anim(160,t=>{ g.fillStyle='#000'; g.fillRect(0,0,W,H); g.globalAlpha=1-t; g.fillStyle='#fff'; g.beginPath(); g.arc(W/2,H/2,3,0,7); g.fill(); g.globalAlpha=1; });
+    await sleep(120); fr.style.visibility='visible';
+    // 3 · the line opens up into the level
+    await anim(620,t=>{ const e=1-Math.pow(1-t,3), h=H*e; g.fillStyle='#000'; g.fillRect(0,0,W,H); g.clearRect(0,(H-h)/2,W,h);
+      g.fillStyle='rgba(255,255,255,'+(0.9*(1-t))+')'; g.fillRect(0,(H-h)/2,W,h); g.fillStyle='#fff'; g.fillRect(0,(H-h)/2-1,W,2); g.fillRect(0,(H+h)/2-1,W,2); });
+    cv.remove(); try{ fr.focus(); fr.contentWindow.focus(); }catch(e){}
+  });
+}
 /* levels that guard a place: played once, ever — after that the place is simply open */
-const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', map:__MAP_LVL2__ }, sift:{ file:'lvl3.html', name:'LVL3', map:__MAP_LVL3__ } };
+const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', label:'workspace/', map:__MAP_LVL2__ }, sift:{ file:'lvl3.html', name:'LVL3', label:'decipher.exe', map:__MAP_LVL3__ } };
 window.__go=(id)=>go(id); window.__open=(id)=>openFile(id); window.__ws=()=>{ L.wsBoard=true; document.body.classList.add('wsMode'); workspace(); }; window.__renderDir=(id)=>{ renderDir(id); };
 const gatePassed = id => !GATES[id] || !!store.get('gate_'+id);
 /* a place whose level was solved before: the remembered map is recreated and applied (~1.5s) */
@@ -319,7 +355,7 @@ def solved_map(lv):
     return {'n':n,'e':e,'c':ix.get(lv['core'])}
 g = g.replace('__MAP_LVL1__', json.dumps(solved_map(LV))).replace('__MAP_LVL2__', json.dumps(solved_map(LV2))).replace('__MAP_LVL3__', json.dumps(solved_map(LV3)))
 g = must(g, "    if(!L.dcBoard){ const ok = await linkBoard('decipher.exe', 'encrypted · bind to decrypt'); if(!ok) return; L.dcBoard=true; if(cur==='bin') renderDir('bin'); }",
-  "    if(!gatePassed('sift')){ busy=true; con('decipher.exe :: encrypted · LVL3', 'sys', 'seed'); const close=await playLevel(GATES.sift.file); store.set('gate_sift', true); L.dcBoard=true; if(!knows('decipher')){ learn('decipher'); L.readyAt.decipher=0; } if(cur==='bin') renderDir('bin'); renderPanels&&renderPanels(); await playMemory(44, {glitch:true, onShown:close, onOut:()=>{ mOpen=true; store.set('memOpen',true); mTab='cmds'; renderPanels(); }}); close(); busy=false; return; }\n    L.dcBoard=true;")
+  "    if(!gatePassed('sift')){ busy=true; con('decipher.exe :: encrypted · LVL3', 'sys', 'seed'); const close=await playLevelCRT(GATES.sift); store.set('gate_sift', true); L.dcBoard=true; if(!knows('decipher')){ learn('decipher'); L.readyAt.decipher=0; } if(cur==='bin') renderDir('bin'); renderPanels&&renderPanels(); await playMemory(44, {glitch:true, onShown:close, onOut:()=>{ mOpen=true; store.set('memOpen',true); mTab='cmds'; renderPanels(); }}); close(); busy=false; return; }\n    L.dcBoard=true;")
 g = must(g, "<div style=\"text-align:center;margin-top:14px\">${has?'<span style=\"color:#7fd38f\">it is in your memory.</span>':'<button class=\"btn red\" id=\"takeSift\">TAKE</button>'}</div>`);",
   "<div style=\"text-align:center;margin-top:14px\"><span style=\"color:#7fd38f\">it is in your memory.</span></div>`); if(!has && !knows('decipher')){ closeModal(); await acquireSkill('decipher'); }")
 g = must(g, "    else if(kind==='file' && target==='sift') st = !L.dcBoard ? `<span class=\"r\">ENCRYPTED</span> <span class=\"d\">· bind</span>`",
