@@ -97,10 +97,14 @@ function startLvl1(){
   const fr=document.createElement('iframe'); fr.id='lvl1Frame'; fr.src='lvl1.html'; fr.setAttribute('allow','autoplay');
   fr.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:99999;background:#000;opacity:1;transition:opacity 1.2s';
   document.body.appendChild(fr); setTimeout(()=>{ try{ fr.focus(); fr.contentWindow.focus(); }catch(e){} }, 300);
-  const done=e=>{ if(!e.data || e.data.seed!=='lvl1-done') return; removeEventListener('message',done);
+  const done=async e=>{ if(!e.data || e.data.seed!=='lvl1-done') return; removeEventListener('message',done);
+    // the core was reached: the operating system boots, logs in, then the files
+    const name=`n${ri(10,99)}.dir`;
+    const bios=seqExile(name);                       // starts under the fading level
+    fr.style.opacity=0; setTimeout(()=>fr.remove(), 1300);
+    await bios; await seqWindows(name);
     S.awareness = 0.40; topbar(); consoleOn(true);
-    enterTree();
-    fr.style.opacity=0; setTimeout(()=>fr.remove(), 1300); };
+    enterTree(); };
   addEventListener('message',done);
 }
 
