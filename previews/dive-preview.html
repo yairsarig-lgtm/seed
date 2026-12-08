@@ -41,6 +41,8 @@
   body.glitching #stage, body.glitching #conn, body.glitching #lvf{animation:gjit .08s steps(2) infinite}
   @keyframes gjit{0%{transform:translate(-6px,0);filter:brightness(1.6) contrast(1.3)}50%{transform:translate(5px,1px);filter:drop-shadow(3px 0 rgba(255,255,255,.6))}100%{transform:none;filter:none}}
   #ctl{position:fixed;right:16px;bottom:14px;z-index:2147483001;display:flex;gap:8px}
+  #ctl button.on{color:#000;background:#e6e6e6;border-color:#fff}
+  #tx{position:fixed;inset:0;z-index:31;pointer-events:none;display:none}
   #ctl button{font:inherit;font-size:10px;letter-spacing:.16em;text-transform:uppercase;background:rgba(120,120,120,.25);color:#bbb;border:1px solid rgba(150,150,150,.35);padding:6px 10px;cursor:pointer}
   #hint{position:fixed;left:50%;top:calc(44% + 230px);transform:translateX(-50%);font-size:11px;letter-spacing:.24em;color:#e8a35c;z-index:6;animation:hb 1.4s ease-in-out infinite}
   @keyframes hb{50%{opacity:.3}}
@@ -62,7 +64,8 @@ scan completed. 4 entries.   &gt; open _</div></div>
 <div class="scan"></div>
 <div id="hint">CLICK decipher.exe</div>
 <div id="conn"><div id="connBox"></div></div>
-<div id="ctl"><button id="bR">replay</button></div>
+<div id="ctl"><button data-fx="crt" class="fx on">1 · CRT</button><button data-fx="blocks" class="fx">2 · BLOCKS</button><button data-fx="slices" class="fx">3 · SLICES</button><button data-fx="wipe" class="fx">4 · BINARY WIPE</button><button id="bR">replay</button></div>
+<canvas id="tx"></canvas>
 <script>
 const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -100,10 +103,69 @@ async function open(){
   const bar=document.createElement('div'); bar.className='w'; box.appendChild(bar);
   for(let i=0;i<=18;i++){ bar.textContent='['+'▮'.repeat(i)+'▯'.repeat(18-i)+']'; await sleep(45); }
   await sleep(450);
-  await glitchFx(1100, ()=>{ fr.style.visibility='visible'; $('conn').classList.remove('on'); try{ fr.contentWindow.focus(); }catch(e){} });
+  await transition(FX, fr);
 }
-function reset(){ const f=$('lvf'); if(f) f.remove(); $('conn').classList.remove('on'); $('target').classList.remove('sel'); $('hint').style.display=''; busy=false; }
+function reset(){ const t=$('tx'); t.style.display='none'; const f=$('lvf'); if(f) f.remove(); $('conn').classList.remove('on'); $('target').classList.remove('sel'); $('hint').style.display=''; busy=false; }
 $('target').onclick=open; $('bR').onclick=reset;
+let FX='crt';
+document.querySelectorAll('.fx').forEach(b=>b.onclick=()=>{ FX=b.dataset.fx; document.querySelectorAll('.fx').forEach(x=>x.classList.toggle('on',x===b)); reset(); setTimeout(open,250); });
+
+/* ---------- the four transitions ----------
+   the loading screen is copied onto a canvas (src); the real level sits under it;
+   each effect eats the copy away in its own way, in white. */
+function snapLoading(){
+  const W=innerWidth, H=innerHeight, c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+  g.fillStyle='#000'; g.fillRect(0,0,W,H); g.textBaseline='top'; g.font='14px "IBM Plex Mono", monospace';
+  $('connBox').querySelectorAll('div').forEach(d=>{ const r=d.getBoundingClientRect(), y=r.top+(r.height-14)/2-1; let x=r.left;
+    d.childNodes.forEach(n=>{ const t=n.textContent; g.fillStyle = n.nodeType===1 ? (n.classList.contains('ok')?'#7fd38f':'#fff') : (d.classList.contains('w')?'#fff':'#9a9a9a'); g.fillText(t,x,y); x+=g.measureText(t).width; }); });
+  return c;
+}
+const anim=(ms,f)=>new Promise(r=>{ const t0=performance.now(); (function k(now){ const t=Math.min(1,(now-t0)/ms); f(t); if(t<1) requestAnimationFrame(k); else r(); })(t0); });
+const BIN='01';
+async function transition(kind, fr){
+  const W=innerWidth, H=innerHeight, src=snapLoading(), cv=$('tx'), d=Math.min(2,devicePixelRatio||1);
+  cv.width=W*d; cv.height=H*d; const g=cv.getContext('2d'); g.setTransform(d,0,0,d,0,0);
+  cv.style.display='block'; g.drawImage(src,0,0); $('conn').classList.remove('on'); fr.style.visibility='visible';
+  if(kind==='crt'){
+    // 1 · the screen switches off into a white line, then the line opens up into the level
+    await anim(520,t=>{ const e=t*t, h=Math.max(2,H*(1-e)); g.fillStyle='#000'; g.fillRect(0,0,W,H);
+      g.globalAlpha=1; g.drawImage(src,0,(H-h)/2,W,h); g.globalAlpha=e*.9; g.fillStyle='#fff'; g.fillRect(0,(H-h)/2,W,h); g.globalAlpha=1; });
+    await anim(380,t=>{ const w=W*(1-t*.985); g.fillStyle='#000'; g.fillRect(0,0,W,H); g.fillStyle='#fff'; g.shadowColor='#fff'; g.shadowBlur=18; g.fillRect((W-w)/2,H/2-1,w,2); g.shadowBlur=0; });
+    await anim(160,t=>{ g.fillStyle='#000'; g.fillRect(0,0,W,H); g.globalAlpha=1-t; g.fillStyle='#fff'; g.beginPath(); g.arc(W/2,H/2,3,0,7); g.fill(); g.globalAlpha=1; });
+    await anim(620,t=>{ const e=1-Math.pow(1-t,3), h=H*e; g.fillStyle='#000'; g.fillRect(0,0,W,H); g.clearRect(0,(H-h)/2,W,h);
+      g.fillStyle='rgba(255,255,255,'+(0.9*(1-t))+')'; g.fillRect(0,(H-h)/2,W,h); g.fillStyle='#fff'; g.fillRect(0,(H-h)/2-1,W,2); g.fillRect(0,(H+h)/2-1,W,2); });
+  }
+  if(kind==='blocks'){
+    // 2 · the screen breaks into blocks; each one flashes white and is gone, the level is under it
+    const S=Math.max(28,Math.round(W/38)), cols=Math.ceil(W/S), rows=Math.ceil(H/S), cells=[];
+    for(let y=0;y<rows;y++) for(let x=0;x<cols;x++){ const dist=Math.hypot(x-cols/2,(y-rows/2)*1.6)/Math.hypot(cols/2,rows/2*1.6); cells.push({x,y,t:dist*.55+Math.random()*.45}); }
+    await anim(1500,t=>{ g.clearRect(0,0,W,H);
+      cells.forEach(c=>{ const k=(t-c.t*.82)/.18; if(k>=1) return; const X=c.x*S, Y=c.y*S;
+        if(k<0){ g.drawImage(src,X,Y,S,S,X,Y,S,S); return; }
+        g.drawImage(src,X,Y,S,S,X,Y,S,S); g.fillStyle='rgba(255,255,255,'+(1-k)+')'; const m=k*S/2; g.fillRect(X+m,Y+m,S-2*m,S-2*m); }); });
+  }
+  if(kind==='slices'){
+    // 3 · horizontal strips tear and slide away sideways, one after another, with white edges
+    const n=Math.round(H/22), st=[]; for(let i=0;i<n;i++) st.push({d:Math.random()<.5?-1:1, t:Math.random()*.55, v:.6+Math.random()*.8});
+    const sh=H/n;
+    await anim(1400,t=>{ g.clearRect(0,0,W,H);
+      st.forEach((s,i)=>{ const k=Math.max(0,(t-s.t)/(1-s.t)), e=Math.pow(k,2.2)*s.v, dx=s.d*e*W*1.2, Y=i*sh; if(Math.abs(dx)>W) return;
+        const jit=k>0&&k<.15?(Math.random()-.5)*30:0;
+        g.drawImage(src,0,Y,W,sh,dx+jit,Y,W,sh);
+        if(k>0){ g.fillStyle='rgba(255,255,255,'+Math.min(1,.4+k)+')'; const ex=s.d>0?dx:dx+W-2; g.fillRect(ex,Y,2,sh); g.globalAlpha=.25*(1-k); g.fillRect(dx,Y,W,1); g.globalAlpha=1; } }); });
+  }
+  if(kind==='wipe'){
+    // 4 · a front of white binary rains down the screen; above it the level is already there
+    const F=14, cols=Math.ceil(W/(F*.62)), drops=Array.from({length:cols},()=>.06+Math.random()*.14);
+    g.font=F+'px "IBM Plex Mono", monospace'; g.textBaseline='top';
+    await anim(1700,t=>{ g.clearRect(0,0,W,H); const cw=W/cols;
+      for(let i=0;i<cols;i++){ const front=(t*(1+drops[i]*2.2)-drops[i])*(H+260); const X=i*cw;
+        if(front<H) g.drawImage(src,X,Math.max(0,front),cw,H-Math.max(0,front),X,Math.max(0,front),cw,H-Math.max(0,front));
+        for(let j=0;j<12;j++){ const y=front-j*F; if(y<-F||y>H) continue; g.globalAlpha=j===0?1:Math.max(0,.75-j*.07); g.fillStyle=j===0?'#fff':'#dcdcdc'; g.fillText(BIN[Math.random()*2|0],X,y); }
+        g.globalAlpha=1; } });
+  }
+  cv.style.display='none'; try{ fr.contentWindow.focus(); }catch(e){}
+}
 </script>
 </body>
 </html>

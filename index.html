@@ -2384,8 +2384,17 @@ function buildCodeLayer(area){
     // binary bytes. the desk pin is spelled in it, one word per line, in reading order
     const nLines=46; L.codeLines=[];
     for(let i=0;i<nLines;i++){ const g=[]; for(let k=0;k<PER;k++) g.push(Array.from({length:8},()=>ri(0,1)).join('')); L.codeLines.push(g); }
-    const rows=[ri(2,7), ri(10,16), ri(19,24), ri(27,33), ri(36,42)];
-    L.wordMarks = DESK_WORDS.map((w,wi)=>({ r:rows[wi], g:ri(0, PER-w.length), w }));
+  }
+  // the words must sit where this screen can actually show them: measure the display, spread them over what is visible
+  if(!L.pdDone.size){
+    const pr=document.createElement('div'); pr.className='codebg bin'; pr.style.visibility='hidden'; pr.innerHTML='<div class="ln">'+L.codeLines[0].slice(0,4).join(' ')+'</div>'; area.appendChild(pr);
+    const ln=pr.firstChild; let lh=ln.getBoundingClientRect().height||18.6, gw=(ln.getBoundingClientRect().width||284)/4*1.04; pr.remove();
+    const AW=area.clientWidth-24, longest=Math.max(...DESK_WORDS.map(w=>w.length));
+    L.binFs = 12; if(AW < longest*gw){ const k=Math.max(.6, AW/(longest*gw)); L.binFs=12*k; gw*=k; lh*=k; }   // a very narrow display: smaller digits, the words still fit
+    const vis=Math.max(10, Math.min(L.codeLines.length, Math.floor((area.clientHeight-20)/lh)));       // lines that fit
+    let cols=Math.floor((area.clientWidth*.62-20)/gw); if(cols<longest) cols=Math.floor(AW/gw); cols=Math.max(longest, Math.min(PER, cols));  // groups in the clear left part
+    const band=(vis-2)/DESK_WORDS.length;
+    L.wordMarks = DESK_WORDS.map((w,wi)=>({ r:1+Math.floor(band*wi + Math.random()*Math.max(1,band-1)), g:ri(0, Math.max(0, cols-w.length)), w }));
   }
   const html=L.codeLines.map((g,r)=>{
     const m=L.wordMarks.find(x=>x.r===r), wi=L.wordMarks.indexOf(m);
@@ -2395,7 +2404,7 @@ function buildCodeLayer(area){
       return `<span class="pd ${dn?'sifted':''} ${L.deskGot?'got':''}" data-id="${id}" data-ch="${ch}">${dn?ch:bin8(ch)}</span>`;
     }).join(' ');
   });
-  const dim=L.pdDone.size>0; const bg=document.createElement('div'); bg.className='codebg bin'+(dim?' dim':''); bg.innerHTML=html.map(l=>`<div class="ln${dim?' gone':''}">${l}</div>`).join(''); area.appendChild(bg);
+  const dim=L.pdDone.size>0; const bg=document.createElement('div'); bg.className='codebg bin'+(dim?' dim':''); if(L.binFs && L.binFs<12) bg.style.fontSize=L.binFs+'px'; bg.innerHTML=html.map(l=>`<div class="ln${dim?' gone':''}">${l}</div>`).join(''); area.appendChild(bg);
   if(hasEcho('decipher') && !L.sifted) area.insertAdjacentHTML('beforeend','<div class="dcTag">▚ can be deciphered</div>');
   bg.querySelectorAll('.pd').forEach(el=>el.onclick=()=>{
     if(!L.pdDone.has(el.dataset.id)){ el.classList.add('flick'); setTimeout(()=>el.classList.remove('flick'),700); con(`${el.textContent} · binary. it means something.`, 'sys', 'x11'); return; }

@@ -217,7 +217,7 @@ function playLevel(file){
 }
 /* levels that guard a place: played once, ever — after that the place is simply open */
 const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', map:__MAP_LVL2__ }, sift:{ file:'lvl3.html', name:'LVL3', map:__MAP_LVL3__ } };
-window.__go=(id)=>go(id); window.__open=(id)=>openFile(id); window.__renderDir=(id)=>{ renderDir(id); };
+window.__go=(id)=>go(id); window.__open=(id)=>openFile(id); window.__ws=()=>{ L.wsBoard=true; document.body.classList.add('wsMode'); workspace(); }; window.__renderDir=(id)=>{ renderDir(id); };
 const gatePassed = id => !GATES[id] || !!store.get('gate_'+id);
 /* a place whose level was solved before: the remembered map is recreated and applied (~1.5s) */
 function recreateMap(gate){
