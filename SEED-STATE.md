@@ -358,3 +358,4 @@ Decisions (Yair accepted all):
 - Flow: boot code → first boot ends "> /i/memories" → [ click to continue ] → lvl1.html in a full-screen frame: simplify opening (auto-starts, click/space skip) → lands without titles, PLAY of LVL1 fades in (HUD, zoom 2, info windows) → win (BOUND) → postMessage lvl1-done → game enterTree() → ~/ (bin, sys/glyphs, sys/digits, seed_0.log, log_0007).
 - Removed for now: memory cutscene before the first boot (playMemory(1)); the old core binding screens and the TRACE LINKS skill they taught.
 - repo lvl1-intro.html synced with the live edits (quiet noise, ✓ on finished steps).
+- Dec 8: opening drawing space now takes the screen's own shape (16:9 or wider → H 1080, W grows; taller → W 1920, H grows), no side bands; relayout on resize. Prologue ZK = W/innerWidth.

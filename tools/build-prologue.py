@@ -18,7 +18,7 @@ i = js.index('const LV1={'); j = js.index('};', i)+2
 js = js[:i] + "const LV1=window.__LV1INTRO;" + js[j:]
 # match PLAY's on-screen size whatever the window size is (PLAY: 66*zoom CSS px per step)
 js = must(js, "const ZOOM=2, DX=66*ZOOM, DY=33*ZOOM, FLOOR=250;",
-              "const ZOOM=2, ZK=1/Math.min(innerWidth/1920,innerHeight/1080), DX=66*ZOOM*ZK, DY=33*ZOOM*ZK, FLOOR=250;")
+              "const ZOOM=2, ZK=W/innerWidth, DX=66*ZOOM*ZK, DY=33*ZOOM*ZK, FLOOR=250;")
 js = must(js, "y:H/2-60+((i+j)-(EI+EJ))*DY+l*FLOOR", "y:H/2-60*ZK+((i+j)-(EI+EJ))*DY+l*FLOOR")
 js = must(js, "ctx.ellipse(p.x,p.y,26,16,0,0,7); ctx.fill(); ctx.stroke(); ctx.restore(); });", "ctx.ellipse(p.x,p.y,13*ZOOM*ZK,8*ZOOM*ZK,0,0,7); ctx.fill(); ctx.stroke(); ctx.restore(); });")
 js = js.replace("document.getElementById('cv')", "document.getElementById('icv')")
