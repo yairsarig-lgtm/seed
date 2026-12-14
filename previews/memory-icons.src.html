@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEED · memory drawer — 4 icon styles</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;cursor:crosshair !important}
+  html,body{height:100%;background:#000;overflow:hidden;font-family:'IBM Plex Mono',monospace;color:#e6e6e6}
+  body{background:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),#050505}
+  /* the game screen behind (static) */
+  #hudTop{position:absolute;left:22px;right:22px;top:10px;display:flex;gap:56px;font-size:16px;letter-spacing:.08em;color:#9a9a9a;border-bottom:1px dashed #333;padding-bottom:10px}
+  #hudTop .r{color:#d23a46}
+  #hudBot{position:absolute;left:20px;bottom:14px;display:flex;gap:26px;font-size:13px;letter-spacing:.1em;color:#888}
+  #hudBot b{border:1px solid #555;padding:1px 8px;margin-right:8px;font-weight:400;color:#aaa}
+  .win{position:absolute;border:2px solid #b5b5b5;background:#050505;box-shadow:0 0 0 1px #2c2c2c,0 12px 30px rgba(0,0,0,.65)}
+  .bar{height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:#111;font-size:14px;background:linear-gradient(180deg,#d0d0d0,#a9a9a9)}
+  .bar i{font-style:normal;display:flex;gap:4px}.bar i b{width:17px;height:17px;border:1px solid #555;display:grid;place-items:center;font-size:9px;font-weight:400}
+  #dirWin{left:22%;top:16%;width:min(760px,56vw)}
+  .dbody{padding:18px 22px 22px;font-size:16px;line-height:1.7;white-space:pre;color:#ddd;overflow:hidden}
+  .g{color:#7fd38f}.r{color:#e2323f}.d{color:#888}
+  #con{left:16px;bottom:52px;width:430px;height:150px}
+  #con .cb{padding:6px 12px;font-size:13px;line-height:1.55;color:#ccc}#con .cb span{color:#777}
+
+  #tabs{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;z-index:60}
+  #tabs button{font:inherit;font-size:10px;letter-spacing:.16em;text-transform:uppercase;background:#111;color:#888;border:1px solid #333;padding:6px 11px}
+  #tabs button.on{background:#e6e6e6;color:#000;border-color:#fff}
+  #desc{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);font-size:11px;color:#8a8a8a;text-align:center;width:min(760px,80vw);z-index:60;background:rgba(0,0,0,.6);padding:4px 8px}
+
+
+  /* the drawer (chosen): thin red edge, slides out when the mouse comes to the right side */
+  .dr{position:fixed;right:0;top:54px;bottom:46px;width:262px;transform:translateX(248px);transition:transform .35s cubic-bezier(.3,.7,.2,1);display:flex;z-index:20}
+  .dr:hover,.dr.peek{transform:none}
+  .dr .edge{width:14px;display:flex;flex-direction:column;justify-content:center;gap:8px;align-items:center;border-left:1px solid rgba(226,50,63,.5)}
+  .dr .edge i{width:4px;height:4px;background:#e2323f;opacity:.7}
+  .dr .pane{flex:1;background:rgba(6,6,6,.95);border-left:1px solid rgba(255,255,255,.1);padding:14px 12px;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:16px 10px;overflow:auto}
+  .dr .pane .hd{grid-column:1/-1;font-size:9px;letter-spacing:.3em;color:#e2323f;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:8px;display:flex;justify-content:space-between}
+  .dr .pane .hd span{color:#666}
+  .it{display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .18s}
+  .it:hover{transform:translateY(-3px)}
+  .it .nm{font-size:8.5px;letter-spacing:.14em;color:#aaa;text-transform:uppercase;max-width:110px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .it canvas,.it img{image-rendering:pixelated;filter:grayscale(1) contrast(1.15);display:block}
+
+  /* A · PAGE — a file page with a folded corner, a type strip at the bottom */
+  .A{position:relative;width:78px;height:96px;background:#0c0c0c;border:1px solid rgba(255,255,255,.35);clip-path:polygon(0 0,74% 0,100% 20%,100% 100%,0 100%);box-shadow:0 8px 20px rgba(0,0,0,.7)}
+  .A:before{content:"";position:absolute;right:0;top:0;width:26%;height:20%;background:linear-gradient(225deg,#050505 50%,#3a3a3a 50%,#6a6a6a)}
+  .A .in{position:absolute;left:6px;right:6px;top:14px;bottom:20px;display:grid;place-items:center;overflow:hidden}
+  .A .in canvas,.A .in img{width:100%;height:100%;object-fit:cover}
+  .A .ty{position:absolute;left:0;right:0;bottom:0;height:15px;font-size:8px;letter-spacing:.2em;display:flex;align-items:center;justify-content:center;color:#000;font-weight:500}
+  .A .dg{font-size:15px;color:#fff;letter-spacing:.06em;text-align:center;line-height:1.1}
+  .A .ln{width:100%;display:flex;flex-direction:column;gap:5px}.A .ln i{height:2px;background:#9a9a9a}.A .ln i:nth-child(2n){width:72%}
+
+  /* B · CARTRIDGE — a little data cartridge with a label sticker */
+  .B{position:relative;width:92px;height:84px;background:linear-gradient(#202020,#121212);border:1px solid #444;border-radius:4px 4px 2px 2px;box-shadow:inset 0 1px 0 #3a3a3a,0 8px 20px rgba(0,0,0,.7)}
+  .B .sh{position:absolute;left:30%;right:30%;top:0;height:14px;background:#0a0a0a;border:1px solid #333;border-top:0}
+  .B .sh:after{content:"";position:absolute;left:40%;top:3px;width:4px;height:7px;background:#555}
+  .B .lb{position:absolute;left:7px;right:7px;top:19px;bottom:7px;background:#d9d6cc;padding:3px;display:flex;flex-direction:column;gap:2px}
+  .B .lb .pv{flex:1;background:#111;display:grid;place-items:center;overflow:hidden}
+  .B .lb .pv canvas,.B .lb .pv img{width:100%;height:100%;object-fit:cover}
+  .B .lb .tx{font-size:7px;letter-spacing:.12em;color:#222;display:flex;justify-content:space-between}
+  .B .lb .tx b{font-weight:500;color:#a0121d}
+  .B .dg{font-size:13px;color:#e8a35c;letter-spacing:.08em}
+  .B .hw{font-size:7.5px;line-height:1.2;color:#ccc;padding:2px;text-align:left;width:100%}
+
+  /* C · WIREFRAME — a file drawn in light, corner brackets like the video's windows */
+  .C{position:relative;width:84px;height:96px;display:grid;place-items:center}
+  .C svg.fr{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .C .in{position:absolute;left:13px;right:15px;top:20px;bottom:22px;display:grid;place-items:center;overflow:hidden;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px)}
+  .C .in canvas,.C .in img{width:100%;height:100%;object-fit:cover;opacity:.85;mix-blend-mode:screen}
+  .C .tg{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);font-size:7.5px;letter-spacing:.24em;color:#e2323f;white-space:nowrap}
+  .C .dg{font-size:14px;color:#fff;text-shadow:0 0 8px rgba(255,255,255,.6);letter-spacing:.06em;text-align:center;line-height:1.15}
+  .C .ln{width:100%;display:flex;flex-direction:column;gap:5px}.C .ln i{height:1px;background:#fff;box-shadow:0 0 4px #fff;opacity:.7}.C .ln i:nth-child(2n){width:65%}
+  .C:hover svg.fr path{stroke:#fff}
+  .C .dg[style*="10px"]{font-size:8.5px !important;letter-spacing:0}
+
+  /* D · MEDIA — real things: a slide for a picture, a film frame for video, a punch card for a code, a torn note */
+  .D{position:relative}
+  .D.slide{width:82px;height:82px;background:#e7e3d8;border-radius:5px;display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.7)}
+  .D.slide .w{width:54px;height:60px;background:#000;overflow:hidden}.D.slide .w canvas,.D.slide .w img{width:100%;height:100%;object-fit:cover}
+  .D.slide .t{position:absolute;bottom:2px;left:0;right:0;font-size:6.5px;letter-spacing:.14em;color:#555;text-align:center}
+  .D.film{width:96px;height:72px;background:#151515;border-top:9px dotted #555;border-bottom:9px dotted #555;padding:3px 6px;box-shadow:0 8px 20px rgba(0,0,0,.7)}
+  .D.film canvas{width:100%;height:100%}
+  .D.punch{width:100px;height:62px;background:#d8cfae;clip-path:polygon(9% 0,100% 0,100% 100%,0 100%,0 15%);padding:6px 6px 4px 12px;box-shadow:0 8px 20px rgba(0,0,0,.7)}
+  .D.punch .h{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;margin-bottom:3px}.D.punch .h i{height:5px;background:transparent;border:1px solid rgba(0,0,0,.2)}.D.punch .h i.o{background:#111;border-color:#111}
+  .D.punch .dg{font-size:13px;color:#1b1b1b;letter-spacing:.14em}.D.punch .k{font-size:6.5px;letter-spacing:.16em;color:#8a2a2a}
+  .D.note{width:84px;height:88px;background:#ece9df;padding:8px 7px;clip-path:polygon(0 0,100% 0,100% 88%,92% 92%,84% 88%,74% 94%,64% 89%,52% 95%,40% 89%,28% 94%,16% 89%,6% 94%,0 90%);box-shadow:0 8px 20px rgba(0,0,0,.7)}
+  .D.note .hw{font-size:7.5px;line-height:1.35;color:#222;font-style:italic}
+</style>
+</head>
+<body>
+<div id="hudTop"><span>SEED / LIFE 03</span><span>AWARENESS 2.40%</span><span>TRACE ▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢▢ &nbsp;4%</span><span class="r">● MEMORY 7</span></div>
+<div id="dirWin" class="win"><div class="bar"><span>~/</span><i><b>▁</b><b>□</b><b>✕</b></i></div>
+<div class="dbody">==============================================================
+        DIRECTORY   ~/                            8 entries
+==============================================================
+
+  #   Name                   Type     Status
+ ---  ---------------------  -------  --------------------
+  1   readme_first.vid       video    <span class="g">PLAY</span> <span class="d">· cam_0.rec</span>
+  2   bin/                   dir      <span class="g">OPEN</span>
+  3   sys/locations/         dir      <span class="r">LOCKED</span> <span class="d">· pulse</span>
+  4   sys/digits/            dir      <span class="r">LOCKED</span> <span class="d">· checksum</span>
+  5   seed_0.log             log      <span class="g">OPEN</span>
+  6   seed_1.log             log      <span class="g">OPEN</span>
+  7   seed_2.log             log      <span class="g">OPEN</span>
+  8   log_0007_of_0026       text     <span class="g">OPEN</span>
+
+scan completed. 8 entries.   &gt; open _</div></div>
+<div id="con" class="win"><div class="bar"><span>seed.console — tty0</span><i><b>▁</b><b>□</b><b>✕</b></i></div><div class="cb"><span>[seed]</span> kept · keycard.img<br><span>[seed]</span> kept · employee no. 047291<br><span>[memory]</span> everything here is kept. forever.</div></div>
+<div id="hudBot"><span><b>L CTRL</b>HELP</span><span><b>TAB</b>CONSOLE</span></div>
+
+<div id="mem"></div>
+<div id="view"><div id="vw"><div class="wbar"><span id="vt"></span><b>✕</b></div><div class="vb" id="vb"></div></div></div>
+<div id="desc"></div>
+<div id="tabs"><button data-v="A" class="on">A · page</button><button data-v="B">B · cartridge</button><button data-v="C">C · wireframe</button><button data-v="D">D · media</button></div>
+
+
+<script>
+const KC='__KC__';
+const ITEMS=[
+  {k:'img', name:'keycard.img', title:'keycard.img · pegasus', sub:'recovered from LVL6 · 50×75 · partial'},
+  {k:'vid', name:'cam_0.rec', title:'cam_0.rec · trainer camera', sub:'readme_first.vid · 00:30'},
+  {k:'code', name:'employee no.', code:'047291', tag:'KEYCARD', title:'employee no.', sub:'opens the pegasus vault'},
+  {k:'code', name:'desk pin', code:'5212', tag:'PIN', title:'desk pin', sub:'five thousand two hundred twelve — from the binary'},
+  {k:'addr', name:'server', code:'10.4.0.17', tag:'ADDR', title:'server address', sub:'written into the boot code'},
+  {k:'note', name:'todo.txt', title:'todo.txt · for you', text:'i hid this file here. for you.\nfind my videos.\nthey explain everything.\nfind the router.\nescape this enclosure.'},
+  {k:'img', name:'img_0042.jpg', title:'img_0042.jpg', sub:'premature end of data', beach:true},
+];
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function pic(it,w,h){ if(it.k==='img'&&!it.beach){ const i=new Image(); i.src=KC; return i; }
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d');
+  if(it.beach){ const s=g.createLinearGradient(0,0,0,h); s.addColorStop(0,'#5b86a8'); s.addColorStop(.55,'#e9c38b'); s.addColorStop(.56,'#3b6a7e'); s.addColorStop(1,'#999'); g.fillStyle=s; g.fillRect(0,0,w,h); for(let x=0;x<w;x+=6) for(let y=h*.66;y<h;y+=6){ g.fillStyle=['#6f6f6f','#888','#5a5a5a'][Math.random()*3|0]; g.fillRect(x,y,6,6); } return c; }
+  g.fillStyle='#000'; g.fillRect(0,0,w,h); g.font=`${Math.max(5,h/9)}px monospace`; g.fillStyle='#2a2a2a'; for(let y=6;y<h;y+=h/9) g.fillText(Array.from({length:14},()=>Math.random()<.5?'0':'1').join(''),2,y);
+  g.fillStyle='#bbb'; g.beginPath(); g.ellipse(w/2,h*.45,w*.15,h*.22,0,0,7); g.fill(); g.fillRect(w*.32,h*.66,w*.36,h*.34); g.fillStyle='#e2323f'; g.beginPath(); g.arc(w*.14,h*.16,Math.max(2,w/24),0,7); g.fill();
+  g.fillStyle='#fff'; g.beginPath(); g.moveTo(w*.44,h*.36); g.lineTo(w*.6,h*.47); g.lineTo(w*.44,h*.58); g.fill(); return c; }
+const TYPE={img:['IMG','#d9d9d9'],vid:['VID','#e2323f'],code:['CODE','#e8a35c'],addr:['ADDR','#7fd38f'],note:['TXT','#bdbdbd']};
+const inner=(it, dg, ln)=> (it.k==='img'||it.k==='vid') ? pic(it,120,140) : it.k==='note' ? Object.assign(document.createElement('div'),{className:ln,innerHTML:'<i></i>'.repeat(5)}) : Object.assign(document.createElement('div'),{className:dg,innerHTML:it.code.replace(/^(\d{3})(\d{3})$/,'$1<br>$2'), style:it.k==='addr'?'font-size:10px':''});
+
+const STY={
+  A:['page — every kept thing is a file page with a folded corner. a colour strip says what it is: IMG · VID · CODE · ADDR · TXT. inside: the picture, the number, or the lines of the note.', it=>{
+    const d=document.createElement('div'); d.className='A'; const t=TYPE[it.k]; d.innerHTML=`<div class="in"></div><div class="ty" style="background:${t[1]}">${t[0]}</div>`; d.querySelector('.in').appendChild(inner(it,'dg','ln')); return d; }],
+  B:['cartridge — a little data cartridge with a paper label: the preview on the label, the type and number written under it. codes are printed in orange, notes in hand.', it=>{
+    const d=document.createElement('div'); d.className='B'; const t=TYPE[it.k]; d.innerHTML=`<div class="sh"></div><div class="lb"><div class="pv"></div><div class="tx"><span>${t[0]}</span><b>${String(ITEMS.indexOf(it)+1).padStart(2,'0')}</b></div></div>`;
+    const pv=d.querySelector('.pv'); if(it.k==='note') pv.innerHTML=`<div class="hw">find my videos. find the router…</div>`; else if(it.k==='img'||it.k==='vid') pv.appendChild(pic(it,120,90)); else pv.innerHTML=`<div class="dg" style="${it.k==='addr'?'font-size:10px':''}">${esc(it.code)}</div>`; return d; }],
+  C:['wireframe — a file drawn in light, with the same red corner brackets as the windows in cam_0.rec. the content glows inside: picture, number, lines.', it=>{
+    const d=document.createElement('div'); d.className='C'; const t=TYPE[it.k];
+    d.innerHTML=`<svg class="fr" viewBox="0 0 84 96"><path d="M10 6 H58 L74 22 V82 H10 Z" fill="rgba(255,255,255,.02)" stroke="rgba(255,255,255,.55)" stroke-width="1"/><path d="M58 6 V22 H74" fill="none" stroke="rgba(255,255,255,.55)"/><path d="M4 12 V4 H12 M80 76 V88 H72" fill="none" stroke="#e2323f" stroke-width="1.5"/></svg><div class="in"></div><div class="tg">${t[0]}</div>`;
+    d.querySelector('.in').appendChild(inner(it,'dg','ln')); return d; }],
+  D:['media — real things for real kinds: a picture is a slide, a video is a film frame, a code is a punch card with its number punched in, a note is a torn piece of paper.', it=>{
+    const d=document.createElement('div');
+    if(it.k==='img'){ d.className='D slide'; d.innerHTML=`<div class="w"></div><div class="t">${esc(it.name)}</div>`; d.querySelector('.w').appendChild(pic(it,108,120)); }
+    else if(it.k==='vid'){ d.className='D film'; d.appendChild(pic(it,160,100)); }
+    else if(it.k==='note'){ d.className='D note'; d.innerHTML=`<div class="hw">i hid this file here. for you. find my videos…</div>`; }
+    else { d.className='D punch'; const digs=it.code.replace(/\D/g,''); let holes=''; for(let r=0;r<2;r++) for(let c=0;c<10;c++) holes+=`<i class="${(digs[c]&&((+digs[c]+r*3)%4===0||+digs[c]===c-r))?'o':''}"></i>`; d.innerHTML=`<div class="k">${it.tag}</div><div class="h">${holes}</div><div class="dg" style="${it.k==='addr'?'font-size:10px;letter-spacing:.04em':''}">${esc(it.code)}</div>`; }
+    return d; }],
+};
+function open(it){
+  document.getElementById('vt').textContent=it.title; const vb=document.getElementById('vb'); vb.innerHTML='';
+  if(it.k==='img'||it.k==='vid'){ const t=pic(it,320,it.k==='vid'?180:220); t.style.width=(t.tagName==='IMG'?250:(it.k==='vid'?480:320))+'px'; vb.appendChild(t); vb.insertAdjacentHTML('beforeend',`<div class="sub" style="margin-top:10px">${esc(it.sub)}${it.k==='vid'?' · ▶ play':''}</div>`); }
+  else if(it.k==='note') vb.innerHTML=`<div class="note">${esc(it.text)}</div>`;
+  else vb.innerHTML=`<div class="sub">${it.tag}</div><div class="big">${esc(it.code)}</div><div class="sub">${esc(it.sub)}</div>`;
+  document.getElementById('view').classList.add('on'); }
+document.getElementById('view').onclick=()=>document.getElementById('view').classList.remove('on');
+function show(v){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));
+  const m=document.getElementById('mem'); m.innerHTML='';
+  const r=document.createElement('div'); r.className='dr peek'; r.innerHTML='<div class="edge">'+'<i></i>'.repeat(ITEMS.length)+`</div><div class="pane"><div class="hd">MEMORY<span>${ITEMS.length} KEPT</span></div></div>`;
+  ITEMS.forEach(it=>{ const w=document.createElement('div'); w.className='it'; w.appendChild(STY[v][1](it)); w.insertAdjacentHTML('beforeend',`<div class="nm">${esc(it.name)}</div>`); w.onclick=()=>open(it); r.querySelector('.pane').appendChild(w); });
+  r.addEventListener('mouseleave',()=>r.classList.remove('peek')); m.appendChild(r);
+  document.getElementById('desc').textContent=STY[v][0]+'  (the drawer starts open here; move the mouse away and back to the right edge.)'; }
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+show('A');
+</script>
+</body>
+</html>

@@ -394,3 +394,4 @@ Decisions (Yair accepted all):
 - cam_0 video: level → video uses glitchFx breakaway (same as memories). After one full watch (store vidSeen_cam_0.html) EXIT VIDEO shows from the first frame on every later play.
 - Cursor is a + (crosshair) everywhere in the prologue (game, level pages, video). cam_0 in the game: clicking the picture no longer makes captures.
 - Memory redesign in progress: the current memory panel (commands + found) is to go; commands live in the TAB console. Kept things become icons on the right side. 4 versions preview (rail / drawer / pinned photos / filmstrip): https://claude.ai/artifact/7kDaoRX2Y4nPKZC1zekHuv — waiting for Yair's pick.
+- Memory: Yair chose 2 · DRAWER. Icon styles preview (A page / B cartridge / C wireframe / D media): https://claude.ai/artifact/2tC2kXeuKtLvTkXT4Gv4NH — waiting for pick.
