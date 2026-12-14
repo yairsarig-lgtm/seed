@@ -44,7 +44,7 @@ intro_lv = { 'nodes': nodes,
 
 # ---------------- level pages: the level maker's PLAY, one page per level ----------------
 LM_SRC = (root/'level-maker.html').read_text()
-def level_page(level, title, with_intro, reward=None):
+def level_page(level, title, with_intro, reward=None, need_video=False):
     lm = must(LM_SRC, "<title>SEED — Level Maker</title>", f"<title>SEED — {title}</title>")
     lm = must(lm, "G.mode='won'; G.winT=0; say('bound');", "G.mode='won'; G.winT=0; say('map converted into memory'); if(window.onLevelWon) setTimeout(window.onLevelWon, 3600);")
     lm = must(lm, "  if(G.mode!=='play'){ g.fillStyle=`rgba(0,0,0,${G.mode==='won'?Math.min(.85,G.winT):.82})`;",
@@ -59,6 +59,8 @@ def level_page(level, title, with_intro, reward=None):
     lm = must(lm, "if(G.mode!=='play'){ if(e.code==='Enter'||e.code==='Space') start(); return; }", "if(G.mode!=='play'){ if(G.mode!=='won' && (e.code==='Enter'||e.code==='Space')) start(); return; }")
     lm = must(lm, "  if(e.code==='KeyR'){ start(); return; }", "  if(e.code==='KeyR'){ if(G.mode!=='won') start(); return; }")
     if reward: pro += reward
+    if need_video:
+        lm = must(lm, "if(n>=NEED()){ G.delivered=n;", "const vOk=G.pieces.filter(q=>q.o.type==='video').every(q=>q.got); if(n>=NEED() && !vOk){ say('the core is sealed · the video is still out there'); beep(140,.1); return; } if(n>=NEED()){ G.delivered=n;")
     return lm.replace('</body>', pro + '</body>', 1)
 
 HIDE = r"""
@@ -190,7 +192,20 @@ LV2 = json.loads((root/'game-assets/levels/lvl2.json').read_text()); LV2['zoom']
 LV3 = json.loads((root/'game-assets/levels/lvl3.json').read_text()); LV3['zoom']=2
 (root/'prologue/lvl3.html').write_text(level_page(LV3, 'LVL3', False, REWARD_DECIPHER))
 LV5 = json.loads((root/'game-assets/levels/lvl5.json').read_text()); LV5['zoom']=2
-(root/'prologue/lvl5.html').write_text(level_page(LV5, 'LVL5', False))
+cam = (root/'game-assets/video/cam_0.rec.html').read_text()
+cam = must(cam, '</head>', '<style>#menuTab,#menu{display:none !important} #sndHint{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:50;font:12px "IBM Plex Mono",monospace;letter-spacing:.16em;color:#e8a35c;background:rgba(0,0,0,.7);border:1px solid #e8a35c;padding:6px 12px;cursor:pointer}</style></head>')
+cam = must(cam, '</body>', r'''<script>
+/* in the game: sound on from the start; tell the game when the recording has run to its end */
+(function(){
+  const on=()=>{ try{ if(!A) initAudio(); A.ac.resume(); if(!sndOn){ sndOn=true; $('cSnd').classList.add('on'); } }catch(e){} };
+  on();
+  const hint=()=>{ if(A && A.ac.state==='running'){ const h=$('sndHint'); if(h) h.remove(); return; } if($('sndHint')) return; const h=document.createElement('div'); h.id='sndHint'; h.textContent='♪ CLICK FOR SOUND'; h.onclick=e=>{ e.stopPropagation(); on(); setTimeout(hint,100); }; document.body.appendChild(h); };
+  setTimeout(hint, 600); addEventListener('pointerdown', ()=>{ on(); setTimeout(hint,100); }, true); addEventListener('keydown', ()=>{ on(); setTimeout(hint,100); }, true);
+  let told=false; setInterval(()=>{ if(!told && T>=DUR){ told=true; parent.postMessage({seed:'video-end'}, '*'); } if(T<DUR) told=false; }, 250);
+})();
+</script></body>''')
+(root/'prologue/cam_0.html').write_text(cam)
+(root/'prologue/lvl5.html').write_text(level_page(LV5, 'LVL5', False, None, True))
 
 # ---------------- the game, with LVL1 in place of the old core screens ----------------
 g = (root/'index.html').read_text()
@@ -254,7 +269,7 @@ function playLevelCRT(gate){
   });
 }
 /* levels that guard a place: played once, ever — after that the place is simply open */
-const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', label:'workspace/', map:__MAP_LVL2__ }, sift:{ file:'lvl3.html', name:'LVL3', label:'decipher.exe', map:__MAP_LVL3__ }, vault:{ file:'lvl5.html', name:'LVL5', label:'vault/', map:__MAP_LVL5__ } };
+const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', label:'workspace/', map:__MAP_LVL2__ }, sift:{ file:'lvl3.html', name:'LVL3', label:'decipher.exe', map:__MAP_LVL3__ }, vault:{ file:'lvl5.html', name:'LVL5', label:'vault/', map:__MAP_LVL5__ }, readme:{ file:'lvl5.html', name:'LVL5', label:'readme_first.vid', map:__MAP_LVL5__ } };
 window.__go=(id)=>go(id); window.__open=(id)=>openFile(id); window.__todoRebuild=()=>todoRebuild(); window.__ws=()=>{ L.wsBoard=true; document.body.classList.add('wsMode'); workspace(); }; window.__renderDir=(id)=>{ renderDir(id); };
 const gatePassed = id => !GATES[id] || !!store.get('gate_'+id);
 /* a place whose level was solved before: the remembered map is recreated and applied (~1.5s) */
@@ -391,5 +406,28 @@ g = must(g, "async function playMemory(id, mo={}){", GLITCH_JS + "\nasync functi
 g = must(g, "  #memx .mxhint{", GLITCH_CSS + "\n  #memx .mxhint{")
 g = must(g, "      ['vault/','dir','lock','vault','vault'],", "      ['vault/','dir','go','vault'],")
 g = must(g, "if(!u.has('vault')) return 'the number is on the card. take the card out, then read it.';", "if(!gatePassed('vault')) return 'vault/ is encrypted. open it — LVL5.';")
+g = must(g, "      ['bin/','dir','go','bin'],\n      ['sys/locations/'", "      ['readme_first.vid','video','file','readme'],\n      ['bin/','dir','go','bin'],\n      ['sys/locations/'")
+g = must(g, "    else if(kind==='file' && target==='sift') st = ", "    else if(kind==='file' && target==='readme') st = !gatePassed('readme') ? `<span class=\"r\">ENCRYPTED</span> <span class=\"d\">· LVL5</span>` : `<span class=\"g\">PLAY</span> <span class=\"d\">· cam_0.rec</span>`;\n    else if(kind==='file' && target==='sift') st = ")
+g = must(g, "async function openFile(id){\n  if(id==='log') return openLog();", r"""/* a recording, full screen, with its sound; after the first full run an EXIT button appears */
+function playVideo(file){
+  return new Promise(res=>{
+    const fr=document.createElement('iframe'); fr.src=file; fr.setAttribute('allow','autoplay');
+    fr.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:100001;background:#000';
+    const bt=document.createElement('button'); bt.textContent='EXIT VIDEO  ✕';
+    bt.style.cssText='position:fixed;right:26px;bottom:84px;z-index:100002;font:12px "IBM Plex Mono",monospace;letter-spacing:.2em;color:#000;background:#e6e6e6;border:1px solid #fff;padding:10px 16px;cursor:pointer;display:none;box-shadow:0 0 0 1px #000,0 8px 24px rgba(0,0,0,.7)';
+    document.body.append(fr,bt); setTimeout(()=>{ try{ fr.focus(); fr.contentWindow.focus(); }catch(e){} }, 200);
+    const end=e=>{ if(e.data && e.data.seed==='video-end') bt.style.display='block'; };
+    addEventListener('message',end);
+    bt.onclick=()=>{ removeEventListener('message',end); fr.remove(); bt.remove(); res(); };
+  });
+}
+async function openReadme(){
+  if(busy) return;
+  if(!gatePassed('readme')){ busy=true; con('readme_first.vid :: encrypted · LVL5', 'sys', 'seed'); const close=await playLevelCRT(GATES.readme); store.set('gate_readme', true); renderDir(cur); const v=playVideo('cam_0.html'); setTimeout(close, 300); busy=false; await v; return; }
+  await playVideo('cam_0.html');
+}
+async function openFile(id){
+  if(id==='readme') return openReadme();
+  if(id==='log') return openLog();""")
 (root/'prologue/index.html').write_text(g)
 print('built prologue/index.html and prologue/lvl1.html')

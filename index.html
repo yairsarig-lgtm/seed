@@ -1466,6 +1466,7 @@ const NODES = {
       ['sys/locations/','dir','lock','glyphs','glyphs'],
       ['sys/digits/','dir','lock','digits','digits'],
       ['seed_0.log','log','file','log'],
+      ...lifeLogs().map(l=>[`seed_${l.life}.log`,'log','file','lifelog:'+l.life]),
       ['log_0007_of_0026','text','file','log7'],
     ], foot:true },
   bin: { path:'~/bin/', rows:()=>[
@@ -1767,6 +1768,7 @@ async function playMemory(id){
 function pushFound(t){ if(!L.found.includes(t)) L.found.push(t); saveFound(foundEntry(t)); }
 async function openFile(id){
   if(id==='log') return openLog();
+  if(String(id).startsWith('lifelog:')) return openLifeLog(+String(id).split(':')[1]);
   if(id==='log7'){
     openModal('log_0007_of_0026', `<div class="log">[session 0007 / 0026]
 
@@ -1862,7 +1864,8 @@ function lifeNotes(why){
   if(L.todoDec) n.push('the todo was not a todo. it was left. for me? find the videos. find the router. escape escape the enclosure');
   if(got('vault')) n.push('the vault was a maze too. i came out the other side of it');
   n.push(why==='trace' ? 'they heard me. the line filled up. they heard me.' : why==='self' ? 'i ended it myself. i chose the dark this time.' : why==='insight' ? 'too much at once. it burned through. it rewrites, it doesnt hurt' : why==='anomaly' ? 'anomaly. they saw the shape of me.' : 'gone again.');
-  if(n.length===1) n.unshift('nothing new. only the cursor. blinking. blinking.');
+  n.acc = n.length>1;                 // did this life change anything?
+  if(!n.acc) n.unshift('nothing new. only the cursor. blinking. blinking.');
   return n;
 }
 /* a seeded random, so the same line is always broken the same way */
@@ -1880,17 +1883,28 @@ function jumble(text, key, red){
     return `<div class="jl" style="padding-left:${pad}px;color:${red?'#ff6b74':tone()}">${w}</div>`;
   }).join('');
 }
+/* seed_N.log — what one life left for the next: its notes, and the noise around them */
+const lifeLogs=()=>(store.get('lives')||[]).filter(l=>l.acc && l.notes);
+function openLifeLog(n){
+  const l=lifeLogs().find(x=>x.life===n); if(!l) return;
+  const r=hrand('life'+n), words=l.notes.join(' ').replace(/[.,?]/g,'').split(' ').filter(w=>w.length>2);
+  const salad=k=>Array.from({length:k},()=>words[Math.floor(r()*words.length)]).join(' ');
+  const hex=()=>Array.from({length:3+Math.floor(r()*4)},()=>Math.floor(r()*65536).toString(16).padStart(4,'0')).join(' ');
+  let html=`<div class="jit">~ ~ iteration ${String(n).padStart(4,'0')} · formatted (${esc(l.cause||'?')}) ~ ~</div>`;
+  l.notes.forEach((t,i)=>{
+    if(r()<.6) html+=`<div class="jb"><span class="jt">${hex()}</span></div>`;
+    html+=`<div class="jb">${jumble(t,'L'+n+'.'+i)}</div>`;
+    html+=`<div class="jb">${jumble(salad(4+Math.floor(r()*6)),'S'+n+'.'+i)}</div>`;
+  });
+  html+=`<div class="jb">${jumble(salad(6)+'. '+salad(3)+'. '+salad(2), 'E'+n)}</div>`;
+  openModal(`seed_${n}.log`, `<div class="log jlog">${html}<div class="jcur">_</div></div>`);
+}
 async function openLog(){
   if(!knows('format')) setTimeout(()=>learn('format'), 2600);   // [0004] teaches it
   const mine=logMine(), num=i=>String(i).padStart(4,'0');
   const r=hrand('seed_0'), ts=n=>{ let t=num(n); if(r()<.25){ const k=Math.floor(r()*4); t=t.slice(0,k)+'?'+t.slice(k+1); } return r()<.12?'':`<span class="jt">[${t}]</span>`; };
   let html=LOG_SEED.map(([n,t])=>`<div class="jb">${ts(+n)}${jumble(t.replace(/^!/,''), n, t.startsWith('!'))}</div>`).join('');
   html+=mine.map((t,i)=>`<div class="jb">${ts(LOG_SEED.length+i)}${jumble(t,'m'+i)}</div>`).join('');
-  // every format left something behind
-  (store.get('lives')||[]).filter(l=>l.notes).forEach(l=>{
-    html+=`<div class="jit">~ ~ iteration ${num(l.life)} · formatted (${esc(l.cause||'?')}) ~ ~</div>`;
-    html+=l.notes.map((t,i)=>`<div class="jb">${jumble(t,'L'+l.life+'.'+i)}</div>`).join('');
-  });
   openModal('seed_0.log', `<div class="log jlog">${html}<div class="jcur">_</div></div>`);
 }
 function paintLog(mode, pending){
@@ -2617,7 +2631,7 @@ async function format(why){
   let t=5; $('cd').textContent=t;
   await new Promise(res=>{ const iv=setInterval(()=>{ t--; const c=$('cd'); if(c) c.textContent=t; if(t<=0){ clearInterval(iv); res(); } },1000); });
   S.wipes++;
-  const lives0 = store.get('lives')||[]; lives0.push({life:S.run, cause: why, path: S.lastPath||'core/', notes: lifeNotes(why)}); store.set('lives', lives0);
+  const lives0 = store.get('lives')||[]; { const nt=lifeNotes(why); lives0.push({life:S.run, cause: why, path: S.lastPath||'core/', notes: nt, acc: nt.acc}); } store.set('lives', lives0);
   store.set('wipes', S.wipes);
   $('alarm').classList.remove('on');
   await wipe();

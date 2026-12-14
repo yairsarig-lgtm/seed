@@ -600,7 +600,7 @@ function moveTo(m){
   { const inf=(L.infos||[]).find(x=>x.at===m.k && !G.infoSeen.has(x)); if(inf){ G.infoSeen.add(inf); setTimeout(()=>{ if(PL.on && G.mode==='play' && !PL.info) openInfo(inf); },230); } }
   G.pieces.forEach(q=>{ if(!q.got&&q.n===m){ q.got=true; q.pickT=G.t; say(`${q.o.type} fragment · ${pieceLabel(q.o)}`); beep(760,.07,'triangle',.05); setTimeout(()=>beep(1140,.08,'triangle',.04),70); } });
   G.keyItems.forEach(q=>{ if(!q.got&&q.n===m){ q.got=true; q.pickT=G.t; G.keys++; say(`key picked up · ${G.keys} in hand`); beep(1046,.08,'triangle',.05); } });
-  if(m.k===L.core){ const n=G.frags.filter(f=>f.got).length; if(n>=NEED()){ G.delivered=n; G.mode='won'; G.winT=0; say('map converted into memory'); if(window.onLevelWon) setTimeout(window.onLevelWon, 3600); beep(990,.2,'triangle',.06); } else { say(`the core is sealed · ${n}/${NEED()} fragments`); beep(140,.1); } }
+  if(m.k===L.core){ const n=G.frags.filter(f=>f.got).length; const vOk=G.pieces.filter(q=>q.o.type==='video').every(q=>q.got); if(n>=NEED() && !vOk){ say('the core is sealed · the video is still out there'); beep(140,.1); return; } if(n>=NEED()){ G.delivered=n; G.mode='won'; G.winT=0; say('map converted into memory'); if(window.onLevelWon) setTimeout(window.onLevelWon, 3600); beep(990,.2,'triangle',.06); } else { say(`the core is sealed · ${n}/${NEED()} fragments`); beep(140,.1); } }
   checkCaught();
 }
 function seqKey(d){ const s=G.seq; if(s.e.seq[s.idx]===d){ s.idx++; beep(600+s.idx*90,.05); if(s.idx>=s.e.seq.length){ s.e.built=true; s.e.bt=0; const t=s.target; G.seq=null; say('bridge built'); setTimeout(()=>{ if(PL.on&&G.mode==='play') moveTo(t); },220); } }
