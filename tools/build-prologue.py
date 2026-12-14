@@ -189,6 +189,8 @@ LV2 = json.loads((root/'game-assets/levels/lvl2.json').read_text()); LV2['zoom']
 (root/'prologue/lvl2.html').write_text(level_page(LV2, 'LVL2', False))
 LV3 = json.loads((root/'game-assets/levels/lvl3.json').read_text()); LV3['zoom']=2
 (root/'prologue/lvl3.html').write_text(level_page(LV3, 'LVL3', False, REWARD_DECIPHER))
+LV5 = json.loads((root/'game-assets/levels/lvl5.json').read_text()); LV5['zoom']=2
+(root/'prologue/lvl5.html').write_text(level_page(LV5, 'LVL5', False))
 
 # ---------------- the game, with LVL1 in place of the old core screens ----------------
 g = (root/'index.html').read_text()
@@ -252,8 +254,8 @@ function playLevelCRT(gate){
   });
 }
 /* levels that guard a place: played once, ever — after that the place is simply open */
-const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', label:'workspace/', map:__MAP_LVL2__ }, sift:{ file:'lvl3.html', name:'LVL3', label:'decipher.exe', map:__MAP_LVL3__ } };
-window.__go=(id)=>go(id); window.__open=(id)=>openFile(id); window.__ws=()=>{ L.wsBoard=true; document.body.classList.add('wsMode'); workspace(); }; window.__renderDir=(id)=>{ renderDir(id); };
+const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', label:'workspace/', map:__MAP_LVL2__ }, sift:{ file:'lvl3.html', name:'LVL3', label:'decipher.exe', map:__MAP_LVL3__ }, vault:{ file:'lvl5.html', name:'LVL5', label:'vault/', map:__MAP_LVL5__ } };
+window.__go=(id)=>go(id); window.__open=(id)=>openFile(id); window.__todoRebuild=()=>todoRebuild(); window.__ws=()=>{ L.wsBoard=true; document.body.classList.add('wsMode'); workspace(); }; window.__renderDir=(id)=>{ renderDir(id); };
 const gatePassed = id => !GATES[id] || !!store.get('gate_'+id);
 /* a place whose level was solved before: the remembered map is recreated and applied (~1.5s) */
 function recreateMap(gate){
@@ -353,7 +355,7 @@ def solved_map(lv):
         i,j,l=map(int,k.split(',')); n.append([i-j,(i+j)+l*7])
     e=[[ix[x['a']],ix[x['b']]] for x in lv['links'] if x['a'] in ix and x['b'] in ix]
     return {'n':n,'e':e,'c':ix.get(lv['core'])}
-g = g.replace('__MAP_LVL1__', json.dumps(solved_map(LV))).replace('__MAP_LVL2__', json.dumps(solved_map(LV2))).replace('__MAP_LVL3__', json.dumps(solved_map(LV3)))
+g = g.replace('__MAP_LVL1__', json.dumps(solved_map(LV))).replace('__MAP_LVL2__', json.dumps(solved_map(LV2))).replace('__MAP_LVL3__', json.dumps(solved_map(LV3))).replace('__MAP_LVL5__', json.dumps(solved_map(LV5)))
 g = must(g, "    if(!L.dcBoard){ const ok = await linkBoard('decipher.exe', 'encrypted · bind to decrypt'); if(!ok) return; L.dcBoard=true; if(cur==='bin') renderDir('bin'); }",
   "    if(!gatePassed('sift')){ busy=true; con('decipher.exe :: encrypted · LVL3', 'sys', 'seed'); const close=await playLevelCRT(GATES.sift); store.set('gate_sift', true); L.dcBoard=true; if(!knows('decipher')){ learn('decipher'); L.readyAt.decipher=0; } if(cur==='bin') renderDir('bin'); renderPanels&&renderPanels(); await playMemory(44, {glitch:true, onShown:close, onOut:()=>{ mOpen=true; store.set('memOpen',true); mTab='cmds'; renderPanels(); }}); close(); busy=false; return; }\n    L.dcBoard=true;")
 g = must(g, "<div style=\"text-align:center;margin-top:14px\">${has?'<span style=\"color:#7fd38f\">it is in your memory.</span>':'<button class=\"btn red\" id=\"takeSift\">TAKE</button>'}</div>`);",
@@ -387,5 +389,7 @@ g = must(g, "  clearInterval(ct); document.removeEventListener('keydown', onKey,
  "  clearInterval(ct); document.removeEventListener('keydown', onKey, true); ov.remove(); if(fl.parentNode) fl.remove();")
 g = must(g, "async function playMemory(id, mo={}){", GLITCH_JS + "\nasync function playMemory(id, mo={}){")
 g = must(g, "  #memx .mxhint{", GLITCH_CSS + "\n  #memx .mxhint{")
+g = must(g, "      ['vault/','dir','lock','vault','vault'],", "      ['vault/','dir','go','vault'],")
+g = must(g, "if(!u.has('vault')) return 'the number is on the card. take the card out, then read it.';", "if(!gatePassed('vault')) return 'vault/ is encrypted. open it — LVL5.';")
 (root/'prologue/index.html').write_text(g)
 print('built prologue/index.html and prologue/lvl1.html')

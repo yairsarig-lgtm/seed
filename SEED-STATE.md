@@ -382,3 +382,7 @@ Decisions (Yair accepted all):
 - Previews: decipher-preview (https://claude.ai/artifact/46ZPP8Yozoe9A9NnawpVbB), open-file transitions (https://claude.ai/artifact/XuWJebdNc9zpPs3nX5aABx: A simplify, B binary, 1 CRT [chosen default], 2 blocks, 3 slices, 4 binary wipe).
 - Prologue live: https://claude.ai/artifact/Rf4gQTK9zhk9JuFCDRBwVs
 - Hint toasts are per life (L.toldDrag, L.toldTrace from life 2 on): they show again after every death. toldSave (memory 24) stays once ever.
+- sys/glyphs/ is shown as sys/locations/ (internal id still 'glyphs').
+- vault/ is no longer a code lock: it is a gate → LVL5 (game-assets/levels/lvl5.json, prologue/lvl5.html), loading + CRT, once ever. Help hint updated.
+- todo.txt: header "TODO" (underlined) + "saved from original owner · personal computer 108146", the 10-item list, "▚ decipher this". Decipher → todoRebuild(): words come loose, scramble, extra words erased, the rest fly into "i hid this file here. for you. / find my videos. / they explain everything. / find the router. / escape this enclosure." Title becomes FOR YOU. L.todoDec keeps it.
+- seed_0.log: every format writes lifeNotes(why) into store 'lives' (what that life did: new gates, workspace number, decipher, todo, vault + cause). L.g0 = gates open at life start. Log is rendered jumbled (variation 1 'scattered', built locally, NOT yet published) — 4 variations preview: https://claude.ai/artifact/LbwGx3FnAMxMbafCyoFvS1 — waiting for Yair's pick.

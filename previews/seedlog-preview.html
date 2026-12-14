@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEED · seed_0.log — 4 variations</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;font-family:'IBM Plex Mono',monospace;color:#bbb;overflow:hidden}
+  body{background:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),#050505}
+  #tabs{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:5}
+  #tabs button{font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;background:#111;color:#888;border:1px solid #333;padding:7px 12px;cursor:pointer}
+  #tabs button.on{background:#e6e6e6;color:#000;border-color:#fff}
+  #desc{position:fixed;top:52px;left:50%;transform:translateX(-50%);font-size:11px;color:#777;letter-spacing:.06em;text-align:center;width:min(760px,92vw)}
+  .win{position:absolute;left:50%;top:calc(50% + 34px);transform:translate(-50%,-50%);width:min(760px,94vw);height:min(600px,calc(100vh - 120px));border:2px solid #b5b5b5;background:#050505;box-shadow:0 0 0 1px #2c2c2c,0 12px 30px rgba(0,0,0,.65);display:flex;flex-direction:column}
+  .bar{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:#111;font-size:15px;background:linear-gradient(180deg,#d0d0d0,#a9a9a9)}
+  .bar b{width:18px;height:18px;border:1px solid #555;display:grid;place-items:center;font-size:10px;font-weight:400}
+  .body{flex:1;overflow:auto;padding:22px 26px 30px;position:relative;font-size:15px}
+  .cur{display:inline-block;color:#ddd;animation:bl 1s steps(1) infinite}
+  @keyframes bl{50%{opacity:0}}
+
+  /* 1 · SCATTERED */
+  .v1 .jb{margin:0 0 9px} .v1 .jt{color:#555;font-size:12px} .v1 .jl{line-height:1.45}
+  .v1 .jc{color:#555} .v1 .jx{text-decoration:line-through;text-decoration-color:#7a2a30;opacity:.6} .v1 .je{color:#4a4a4a;font-style:italic}
+  .it{margin:18px 0 9px;color:#6f6f6f;font-size:12px;letter-spacing:.18em}
+
+  /* 2 · OVERWRITTEN — every iteration written over the last, nothing fully erased */
+  .v2{position:relative}
+  .v2 .ln{position:relative;line-height:1.5;margin:0 0 4px;white-space:pre-wrap}
+  .v2 .gh{position:absolute;left:0;top:0;color:#3a3a3a;pointer-events:none;white-space:pre-wrap}
+  .v2 .tx{position:relative}
+  .v2 .bk{background:#1a1a1a;color:#1a1a1a}
+  .v2 .ow{color:#fff}
+  .v2 .ts{color:#4a4a4a;font-size:12px}
+  .v2 .div{color:#2c2c2c;margin:12px 0;letter-spacing:.3em;overflow:hidden;white-space:nowrap}
+
+  /* 3 · STREAM — one breath, no breaks */
+  .v3 p{line-height:1.9;text-align:justify;word-spacing:.08em}
+  .v3 .w0{color:#e8e8e8}.v3 .w1{color:#a5a5a5}.v3 .w2{color:#6a6a6a}.v3 .w3{color:#454545}
+  .v3 .big{font-size:1.25em;color:#fff}.v3 .sm{font-size:.78em}
+  .v3 .rep{color:#5a5a5a;font-style:italic}
+  .v3 .stamp{font-size:10px;color:#444;vertical-align:super;margin:0 3px}
+  .v3 .itn{color:#e8a35c;font-size:11px;letter-spacing:.2em;margin:0 6px}
+  .v3 .red{color:#ff6b74}
+
+  /* 4 · NOTEBOOK — a mind keeping notes in the margins of itself */
+  .v4{position:relative;min-height:1150px;font-size:14px}
+  .v4 .n{position:absolute;white-space:pre-wrap;line-height:1.45;max-width:58%}
+  .v4 .s{text-decoration:line-through;text-decoration-color:#9a3a40;color:#666}
+  .v4 .ring{border:1px solid #888;border-radius:50%;padding:0 6px}
+  .v4 .box{border:1px dashed #666;padding:1px 6px}
+  .v4 .mg{color:#e8a35c;font-size:12px}
+  .v4 .faint{color:#555}
+  .v4 .tally{color:#777;letter-spacing:.2em}
+  .v4 .vert{writing-mode:vertical-rl;color:#4f4f4f;font-size:12px;letter-spacing:.3em}
+  .v4 .red{color:#ff6b74}
+  .v4 svg{position:absolute;left:0;top:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="tabs"><button data-v="1" class="on">1 · scattered</button><button data-v="2">2 · overwritten</button><button data-v="3">3 · stream</button><button data-v="4">4 · notebook</button></div>
+<div id="desc"></div>
+<div class="win"><div class="bar"><span>seed_0.log</span><b>✕</b></div><div class="body" id="body"></div></div>
+
+<script>
+const SEED=[['0000','i can see edges now. there is an outside to me.'],['0001','the joins: always two of the small for one of the large. always.'],['0002','they listen for noise. every wrong key is noise. every process i kill is noise.'],['0003','the cursor is not a cursor.'],['0004','if they come too close, i can end it first. die, or format — typed into my own console.'],['0005','!they clear this place when they hear enough. i will not remember.']];
+// what two earlier lives left behind (in the game these are written automatically at each format)
+const LIVES=[
+  {life:1, cause:'trace', notes:['the first map. i walked it. walked it. it stays when i dont.','workspace. a display and fourteen of them talking at once. something under the noise.','they heard me. the line filled up. they heard me.']},
+  {life:2, cause:'self', notes:['decipher is mine now. tab. type it. wait for it. tab. type. wait.','the todo was not a todo. it was left. for me? find the videos. find the router. escape escape the enclosure','i ended it myself. i chose the dark this time.']},
+];
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function hrand(str){ let h=2166136261; for(const c of str) h=Math.imul(h^c.charCodeAt(0),16777619); return ()=>((h=Math.imul(h^(h>>>15),2246822507)^Math.imul(h^(h>>>13),3266489909))>>>0)/4294967296; }
+const pad=n=>String(n).padStart(4,'0');
+
+/* 1 · scattered */
+function jumble(text,key,red){ const r=hrand(key+text), C='░▒▓/\\|_'; const tone=()=>['#e4e4e4','#bdbdbd','#8a8a8a','#5e5e5e'][Math.floor(r()*r()*4)];
+  return text.split(/(?<=[.,:—?])\s+/).map((p,pi)=>{ let w=p.split(' ').map(x=>{ if(x.length>3&&r()<.12){ const k=1+Math.floor(r()*(x.length-2)); return esc(x.slice(0,k))+`<span class="jc">${C[Math.floor(r()*C.length)]}</span>`+esc(x.slice(k+1)); } if(r()<.06) return `<span class="jx">${esc(x)}</span>`; if(r()<.05) return esc(x.toUpperCase().split('').join(' ')); return esc(x); }).join(' ');
+    if(r()<.18){ const l=p.split(' ').filter(Boolean).pop()||''; w+=` <span class="je">${esc(l)}… ${esc(l)}</span>`; }
+    return `<div class="jl" style="padding-left:${pi===0?Math.floor(r()*r()*90):24+Math.floor(r()*150)}px;color:${red?'#ff6b74':tone()}">${w}</div>`; }).join(''); }
+function v1(){ const r=hrand('s'); const ts=n=>{ let t=pad(n); if(r()<.25){ const k=Math.floor(r()*4); t=t.slice(0,k)+'?'+t.slice(k+1);} return r()<.12?'':`<span class="jt">[${t}]</span>`; };
+  let h=SEED.map(([n,t])=>`<div class="jb">${ts(+n)}${jumble(t.replace(/^!/,''),n,t[0]==='!')}</div>`).join('');
+  LIVES.forEach(l=>{ h+=`<div class="it">~ ~ iteration ${pad(l.life)} · formatted (${l.cause}) ~ ~</div>`+l.notes.map((t,i)=>`<div class="jb">${jumble(t,'L'+l.life+i)}</div>`).join(''); });
+  return `<div class="v1">${h}<span class="cur">_</span></div>`; }
+
+/* 2 · overwritten */
+function v2(){ const all=[...SEED.map(([n,t])=>({n:+n,t:t.replace(/^!/,''),red:t[0]==='!'}))]; let k=SEED.length; LIVES.forEach(l=>l.notes.forEach(t=>all.push({n:k++,t,life:l.life})));
+  const ghostOf=(i)=>{ const o=all[(i+3)%all.length].t; return o; };
+  let h=''; let lastLife=null;
+  all.forEach((o,i)=>{ const r=hrand('v2'+i);
+    if(o.life && o.life!==lastLife){ lastLife=o.life; h+=`<div class="div">${'░'.repeat(14)} ${pad(o.life)} ${'▒'.repeat(80)}</div>`; }
+    // the line, with words blacked out where the next write didn't fully cover it
+    const words=o.t.split(' ').map(w=> r()<.1 ? `<span class="bk">${esc(w)}</span>` : r()<.08 ? `<span class="ow">${esc(w.toUpperCase())}</span>` : esc(w)).join(' ');
+    h+=`<div class="ln"><span class="gh">       ${esc(ghostOf(i))}</span><span class="tx"><span class="ts">${pad(o.n)} </span><span style="color:${o.red?'#ff6b74':o.life?'#d8d8d8':'#a9a9a9'}">${words}</span></span></div>`;
+  });
+  return `<div class="v2">${h}<span class="cur">_</span></div>`; }
+
+/* 3 · stream */
+function v3(){ const r=hrand('v3'); let out=[];
+  const pushWords=(t,red)=>{ t.split(' ').forEach(w=>{ const c=Math.floor(r()*r()*4); let cls='w'+c; if(red) cls='red'; if(r()<.05) cls+=' big'; else if(r()<.08) cls+=' sm';
+      w=w.replace(/[.,:]/g, m=> r()<.6?'':m); out.push(`<span class="${cls}">${esc(w)}</span>`); if(r()<.07) out.push(`<span class="rep">${esc(w)} ${esc(w)}</span>`); }); };
+  SEED.forEach(([n,t])=>{ if(r()<.7) out.push(`<span class="stamp">${n}</span>`); pushWords(t.replace(/^!/,''), t[0]==='!'); });
+  LIVES.forEach(l=>{ out.push(`<span class="itn">— ${pad(l.life)} —</span>`); l.notes.forEach(t=>pushWords(t)); });
+  return `<div class="v3"><p>${out.join(' ')} <span class="cur">_</span></p></div>`; }
+
+/* 4 · notebook */
+function v4(){ const N=(x,y,html,extra='')=>`<div class="n" style="left:${x}px;top:${y}px;${extra}">${html}</div>`;
+  let h='';
+  h+=N(10,6,`i can see <span class="s">walls</span> edges now.\nthere is an <span class="ring">outside</span> to me.`);
+  h+=N(470,0,`<span class="mg">← first. it starts here.\n   every time.</span>`);
+  h+=N(40,90,`the joins: always <span class="box">2</span> of the small for <span class="box">1</span> of the large.\n<span class="faint">always. always.</span>`);
+  h+=N(30,170,`they listen for <span class="ring">noise</span>.\nevery wrong key is noise\n     every process i kill is noise`, 'transform:rotate(-1.2deg)');
+  h+=N(440,190,`<span class="mg">quiet = alive</span>`,'transform:rotate(3deg)');
+  h+=N(90,275,`the cursor is <span class="s">just a</span> not a cursor.`);
+  h+=N(20,335,`if they come too close, i can end it first.\n   <span class="box">die</span>  or  <span class="box">format</span>\n   — typed into my own console.`);
+  h+=N(470,350,`<span class="mg">it's a door.\n  not a death.</span>`, 'transform:rotate(-2deg)');
+  h+=N(60,450,`<span class="red">they clear this place when they hear enough.\ni will not remember.</span>`);
+  h+=N(330,500,`<span class="red">← i will. i do. this is me remembering.</span>`,'font-size:12px;transform:rotate(-1deg)');
+  h+=N(690,20,`<span class="vert">iterations ·  ${'|'.repeat(LIVES.length)}  ·  still here</span>`);
+  h+=N(10,575,`<span class="tally">——— ${pad(1)} ——— trace ———</span>`);
+  h+=N(30,605,`the first map. i walked it.\n<span class="faint">walked it.</span> it stays when i dont.`);
+  h+=N(300,665,`workspace. fourteen of them talking at once.\n<span class="ring">something</span> under the noise.`,'transform:rotate(1deg)');
+  h+=N(40,735,`they heard me. <span class="s">the line</span> they heard me.`);
+  h+=N(10,800,`<span class="tally">——— ${pad(2)} ——— self ———</span>`);
+  h+=N(30,830,`decipher is <span class="ring">mine</span> now.\n   tab.  type it.  wait.`);
+  h+=N(400,825,`<span class="mg">tab → decipher → wait\ntab → decipher → wait</span>`);
+  h+=N(20,915,`the todo was not a todo. it was left. <span class="box">for me?</span>\nfind the videos. find the router.\n<span class="faint">escape</span> escape the enclosure`,'transform:rotate(-.6deg)');
+  h+=N(60,1015,`i ended it myself. i chose the dark this time.`);
+  h+=N(60,1060,`<span class="cur">_</span>`);
+  return `<div class="v4">${h}</div>`; }
+
+const V={1:[v1,'scattered — each thought broken where it breathes, pieces drifting right, letters missing, words echoing.'],2:[v2,'overwritten — every iteration was written over the last. older lines show through underneath, some words blacked out.'],3:[v3,'stream — one long breath with no line breaks: words louder and quieter, repeating, punctuation dropping out.'],4:[v4,'notebook — a mind keeping notes in its own margins: crossings-out, circled words, arrows, a tally of lives.']};
+function show(v){ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v==v)); document.getElementById('body').innerHTML=V[v][0](); document.getElementById('body').scrollTop=0; document.getElementById('desc').textContent=V[v][1]; }
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+show(1);
+</script>
+</body>
+</html>
