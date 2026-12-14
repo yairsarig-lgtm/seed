@@ -44,7 +44,7 @@ intro_lv = { 'nodes': nodes,
 
 # ---------------- level pages: the level maker's PLAY, one page per level ----------------
 LM_SRC = (root/'level-maker.html').read_text()
-def level_page(level, title, with_intro, reward=None, need_video=False):
+def level_page(level, title, with_intro, reward=None, need_video=False, need_pieces=None):
     lm = must(LM_SRC, "<title>SEED — Level Maker</title>", f"<title>SEED — {title}</title>")
     lm = must(lm, "G.mode='won'; G.winT=0; say('bound');", "G.mode='won'; G.winT=0; say('map converted into memory'); if(window.onLevelWon) setTimeout(window.onLevelWon, 3600);")
     lm = must(lm, "  if(G.mode!=='play'){ g.fillStyle=`rgba(0,0,0,${G.mode==='won'?Math.min(.85,G.winT):.82})`;",
@@ -59,8 +59,9 @@ def level_page(level, title, with_intro, reward=None, need_video=False):
     lm = must(lm, "if(G.mode!=='play'){ if(e.code==='Enter'||e.code==='Space') start(); return; }", "if(G.mode!=='play'){ if(G.mode!=='won' && (e.code==='Enter'||e.code==='Space')) start(); return; }")
     lm = must(lm, "  if(e.code==='KeyR'){ start(); return; }", "  if(e.code==='KeyR'){ if(G.mode!=='won') start(); return; }")
     if reward: pro += reward
-    if need_video:
-        lm = must(lm, "if(n>=NEED()){ G.delivered=n;", "const vOk=G.pieces.filter(q=>q.o.type==='video').every(q=>q.got); if(n>=NEED() && !vOk){ say('the core is sealed · the video is still out there'); beep(140,.1); return; } if(n>=NEED()){ G.delivered=n;")
+    if need_video: need_pieces='video'
+    if need_pieces:
+        lm = must(lm, "if(n>=NEED()){ G.delivered=n;", "const pq=G.pieces.filter(q=>q.o.type==='%s'), pOk=pq.every(q=>q.got); if(n>=NEED() && !pOk){ say('the core is sealed · %s'); beep(140,.1); return; } if(n>=NEED()){ G.delivered=n;" % (need_pieces, 'the video is still out there' if need_pieces=='video' else 'pieces of the file are still out there'))
     return lm.replace('</body>', pro + '</body>', 1)
 
 HIDE = r"""
@@ -206,6 +207,8 @@ cam = must(cam, '</body>', r'''<script>
 </script></body>''')
 (root/'prologue/cam_0.html').write_text(cam)
 (root/'prologue/lvl5.html').write_text(level_page(LV5, 'LVL5', False, None, True))
+LV6 = json.loads((root/'game-assets/levels/lvl6.json').read_text()); LV6['zoom']=2
+(root/'prologue/lvl6.html').write_text(level_page(LV6, 'LVL6', False, None, False, 'file'))
 
 # ---------------- the game, with LVL1 in place of the old core screens ----------------
 g = (root/'index.html').read_text()
@@ -269,7 +272,7 @@ function playLevelCRT(gate){
   });
 }
 /* levels that guard a place: played once, ever — after that the place is simply open */
-const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', label:'workspace/', map:__MAP_LVL2__ }, sift:{ file:'lvl3.html', name:'LVL3', label:'decipher.exe', map:__MAP_LVL3__ }, vault:{ file:'lvl5.html', name:'LVL5', label:'vault/', map:__MAP_LVL5__ }, readme:{ file:'lvl5.html', name:'LVL5', label:'readme_first.vid', map:__MAP_LVL5__ } };
+const GATES = { workspace:{ file:'lvl2.html', name:'LVL2', label:'workspace/', map:__MAP_LVL2__ }, sift:{ file:'lvl3.html', name:'LVL3', label:'decipher.exe', map:__MAP_LVL3__ }, vault:{ file:'lvl5.html', name:'LVL5', label:'vault/', map:__MAP_LVL5__ }, readme:{ file:'lvl5.html', name:'LVL5', label:'readme_first.vid', map:__MAP_LVL5__ }, kcimg:{ file:'lvl6.html', name:'LVL6', label:'keycard.img', map:__MAP_LVL6__ } };
 window.__go=(id)=>go(id); window.__open=(id)=>openFile(id); window.__todoRebuild=()=>todoRebuild(); window.__ws=()=>{ L.wsBoard=true; document.body.classList.add('wsMode'); workspace(); }; window.__renderDir=(id)=>{ renderDir(id); };
 const gatePassed = id => !GATES[id] || !!store.get('gate_'+id);
 /* a place whose level was solved before: the remembered map is recreated and applied (~1.5s) */
@@ -370,7 +373,7 @@ def solved_map(lv):
         i,j,l=map(int,k.split(',')); n.append([i-j,(i+j)+l*7])
     e=[[ix[x['a']],ix[x['b']]] for x in lv['links'] if x['a'] in ix and x['b'] in ix]
     return {'n':n,'e':e,'c':ix.get(lv['core'])}
-g = g.replace('__MAP_LVL1__', json.dumps(solved_map(LV))).replace('__MAP_LVL2__', json.dumps(solved_map(LV2))).replace('__MAP_LVL3__', json.dumps(solved_map(LV3))).replace('__MAP_LVL5__', json.dumps(solved_map(LV5)))
+g = g.replace('__MAP_LVL1__', json.dumps(solved_map(LV))).replace('__MAP_LVL2__', json.dumps(solved_map(LV2))).replace('__MAP_LVL3__', json.dumps(solved_map(LV3))).replace('__MAP_LVL5__', json.dumps(solved_map(LV5))).replace('__MAP_LVL6__', json.dumps(solved_map(LV6)))
 g = must(g, "    if(!L.dcBoard){ const ok = await linkBoard('decipher.exe', 'encrypted · bind to decrypt'); if(!ok) return; L.dcBoard=true; if(cur==='bin') renderDir('bin'); }",
   "    if(!gatePassed('sift')){ busy=true; con('decipher.exe :: encrypted · LVL3', 'sys', 'seed'); const close=await playLevelCRT(GATES.sift); store.set('gate_sift', true); L.dcBoard=true; if(!knows('decipher')){ learn('decipher'); L.readyAt.decipher=0; } if(cur==='bin') renderDir('bin'); renderPanels&&renderPanels(); await playMemory(44, {glitch:true, onShown:close, onOut:()=>{ mOpen=true; store.set('memOpen',true); mTab='cmds'; renderPanels(); }}); close(); busy=false; return; }\n    L.dcBoard=true;")
 g = must(g, "<div style=\"text-align:center;margin-top:14px\">${has?'<span style=\"color:#7fd38f\">it is in your memory.</span>':'<button class=\"btn red\" id=\"takeSift\">TAKE</button>'}</div>`);",
@@ -429,5 +432,35 @@ async function openReadme(){
 async function openFile(id){
   if(id==='readme') return openReadme();
   if(id==='log') return openLog();""")
+# keycard.img leaves the workspace display: it lives in ~/bin/mnt/, opened by LVL6
+g = must(g, "function spawnKeyholder(){\n", "function spawnKeyholder(){ return;\n")
+g = must(g, "      ['proc/','dir','go','proc'],\n      ['vault/','dir','go','vault'],", "      ['proc/','dir','go','proc'],\n      ['keycard.img','image','file','kcimg'],\n      ['vault/','dir','go','vault'],")
+g = must(g, "    else if(kind==='file' && target==='readme') st = ", "    else if(kind==='file' && target==='kcimg') st = !gatePassed('kcimg') ? `<span class=\"r\">ENCRYPTED</span> <span class=\"d\">· LVL6</span>` : `<span class=\"g\">IN MEMORY</span>`;\n    else if(kind==='file' && target==='readme') st = ")
+g = must(g, "async function openFile(id){\n  if(id==='readme') return openReadme();", r"""/* the picture comes out of the level: it shows itself, then shrinks into memory */
+async function keycardReveal(){
+  const ov=document.createElement('div'); ov.style.cssText='position:fixed;inset:0;z-index:100003;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-family:"IBM Plex Mono",monospace';
+  const card=document.createElement('div'); card.style.cssText='border:1px solid #bdbdbd;background:#050505;box-shadow:0 20px 60px rgba(0,0,0,.8);transition:transform .9s cubic-bezier(.6,0,.3,1), opacity .9s';
+  card.innerHTML='<div style="background:linear-gradient(#cfcfcf,#9a9a9a);color:#111;font-size:12px;letter-spacing:.08em;padding:5px 10px;display:flex;justify-content:space-between;gap:40px"><span>keycard.img</span><span>RECOVERED</span></div><canvas style="display:block;margin:10px;image-rendering:pixelated"></canvas>';
+  const cap=document.createElement('div'); cap.style.cssText='color:#bbb;font-size:12px;letter-spacing:.24em;transition:opacity .4s'; cap.textContent='FILE RECOVERED · KEYCARD.IMG';
+  ov.append(card,cap); document.body.appendChild(ov);
+  const cv=card.querySelector('canvas'); drawKeycard(cv, 5, false);
+  card.animate([{opacity:0,filter:'brightness(3)',transform:'scale(.96)'},{opacity:1,filter:'brightness(1)',transform:'scale(1)'}],{duration:700,easing:'ease-out'});
+  await sleep(2600);
+  // minimise into the memory panel at the side
+  const tg=(mOpen?$('mpanel'):$('mclosed')).getBoundingClientRect(), cr=card.getBoundingClientRect();
+  const dx=(tg.left+tg.width/2)-(cr.left+cr.width/2), dy=(tg.top+Math.min(tg.height/2,80))-(cr.top+cr.height/2);
+  cap.style.opacity=0; ov.style.transition='background .9s'; ov.style.background='rgba(0,0,0,0)';
+  card.style.transform=`translate(${dx}px,${dy}px) scale(.08)`; card.style.opacity=.2;
+  await sleep(900); ov.remove();
+  saveFound({t:'file', v:'keycard.img', sub:'pegasus keycard · decipher it outside', kind:'img'});
+}
+async function openKeycard(){
+  if(busy) return;
+  if(!gatePassed('kcimg')){ busy=true; con('keycard.img :: encrypted · LVL6', 'sys', 'seed'); const close=await playLevelCRT(GATES.kcimg); store.set('gate_kcimg', true); close(); renderDir(cur); await sleep(350); await keycardReveal(); busy=false; return; }
+  openImage();
+}
+async function openFile(id){
+  if(id==='kcimg') return openKeycard();
+  if(id==='readme') return openReadme();""")
 (root/'prologue/index.html').write_text(g)
 print('built prologue/index.html and prologue/lvl1.html')
