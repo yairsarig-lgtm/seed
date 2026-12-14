@@ -625,7 +625,9 @@ function update(dt){
       if(G.pl.n===prev&&G.pl.from===a.n&&G.pl.k<1) caught(); }); checkCaught(); }
 }
 addEventListener('keydown',e=>{ if(!PL.on) return; e.stopImmediatePropagation();
-  if(PL.info){ if(['Escape','Enter','KeyE','Space'].includes(e.code)){ e.preventDefault(); closeInfo(); } return; }
+  if(PL.info){ const mv=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(e.code);
+    if(mv && !e.repeat){ closeInfo(); }                                   // a step closes the note — and the step is taken
+    else { if(['Escape','Enter','KeyE','Space'].includes(e.code)){ e.preventDefault(); closeInfo(); } return; } }
   if(PL.modal){ if(e.code==='Escape'||e.code==='Enter'||e.code==='KeyE'){ e.preventDefault(); closeObj(); } return; }
   if(e.code==='Escape'){ if(G.seq){ G.seq=null; say('sequence aborted'); } else PL.close(); e.preventDefault(); return; }
   if(HUD.arrange){ if(e.code==='Escape') hudArrange(false); return; }
@@ -776,7 +778,7 @@ function openInfo(o){ PL.info=o; iw.innerHTML=''; const pic=document.createEleme
   pic.innerHTML=`<svg viewBox="0 0 24 24">${ICON[kind]||ICON.general}</svg>`;
   const t=document.createElement('div'); t.className='txt'; const k=document.createElement('div'); k.className='k'; k.textContent='INFO · '+((INFO_KINDS.find(x=>x[0]===kind)||[])[1]||'GENERAL');
   const tt=document.createElement('div'); tt.className='t'; tt.textContent=(o.title||'').toUpperCase(); const bb=document.createElement('div'); bb.className='b'; bb.textContent=o.text||'';
-  const ff=document.createElement('div'); ff.className='f'; ff.textContent='E · ENTER · SPACE  —  CONTINUE'; t.append(k,tt,bb,ff); iw.append(pic,t); iw.classList.add('on'); beep(880,.05,'sine',.04); setTimeout(()=>beep(1320,.07,'sine',.03),70); }
+  const ff=document.createElement('div'); ff.className='f'; ff.textContent='MOVE · SPACE · E  —  CONTINUE'; t.append(k,tt,bb,ff); iw.append(pic,t); iw.classList.add('on'); beep(880,.05,'sine',.04); setTimeout(()=>beep(1320,.07,'sine',.03),70); }
 function closeInfo(){ PL.info=null; iw.classList.remove('on'); window.focus(); }
 PL.closeInfo=closeInfo;
 function closeObj(){ PL.modal=null; om.classList.remove('on'); om.innerHTML=''; window.focus(); }

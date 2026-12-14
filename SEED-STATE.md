@@ -371,3 +371,13 @@ Decisions (Yair accepted all):
 - Memory reconstruction: to be discussed.
 - DEFAULT level entry from a file/folder (playLevelCRT): connect-style loading lines → CRT (collapse to white line → dot → opens into the level). Level pages loaded with #hold wait for postMessage {seed:'go'} so the clock starts at the reveal. Use this unless a level has its own specified entry (LVL1 has the simplify opening).
 - Revisits: "map converted into memory · activating from memory … · ✓ activated" window, then the place. LVL1 too (gate_lvl1): boot → click → map → files.
+
+## 2026-12-14
+- LVL1 synced (game-assets/levels/lvl1.json): ENTRY info note removed in the prologue copy. NOTE: the level maker's saved LVL1 still had the ENTRY note — Yair should delete + re-save there, or the next sync brings it back.
+- Toasts (the boxed hints at the top) stay at least 5s: toast(msg, ms=5000) with ms=max(ms,5000).
+- seed_0.log opens like any file: openModal with one <div class="log"> holding all lines ([0000] …) at once; no typing, no write/add bar (save/sync still via console).
+- Level pages (level-maker.html → all lvl pages): an open INFO note closes on any movement key (arrows/WASD, not key-repeat; the step is still taken) or Space/E/Enter/Esc. Footer reads "MOVE · SPACE · E — CONTINUE". Level maker artifact updated with edit_version (live 1797244631-c55c).
+- Workspace (index.html buildCodeLayer): binary stream sized to the display (bytes per line / lines measured from a probe), pin words spread over visible lines, wrap to next line if too narrow; binStream(): pours in once, bits keep flickering except word bytes.
+- Level pages expose window.__PROJ() (screen positions of current-layer nodes/links) — used by transition previews.
+- Previews: decipher-preview (https://claude.ai/artifact/46ZPP8Yozoe9A9NnawpVbB), open-file transitions (https://claude.ai/artifact/XuWJebdNc9zpPs3nX5aABx: A simplify, B binary, 1 CRT [chosen default], 2 blocks, 3 slices, 4 binary wipe).
+- Prologue live: https://claude.ai/artifact/Rf4gQTK9zhk9JuFCDRBwVs
