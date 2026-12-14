@@ -391,3 +391,4 @@ Decisions (Yair accepted all):
 - OPEN QUESTION: vault/ is also gated by LVL5 (from the earlier ask). Waiting for which level vault/ should use.
 - keycard.img moved out of the workspace display (spawnKeyholder is a no-op in the prologue). It is ~/bin/mnt/ row 3 (.. / proc/ / keycard.img / vault/), ENCRYPTED · LVL6. Click → loading + CRT → LVL6 (game-assets/levels/lvl6.json; core needs all 3 FILE pieces + fragments) → keycardReveal(): the card shows full size "FILE RECOVERED", then shrinks and flies into the memory panel → saveFound keycard.img (kind img). After that the row says IN MEMORY and opens the image modal.
 - level_page(..., need_pieces='video'|'file') = core refuses until every piece of that kind is collected.
+- cam_0 video: level → video uses glitchFx breakaway (same as memories). After one full watch (store vidSeen_cam_0.html) EXIT VIDEO shows from the first frame on every later play.

@@ -412,21 +412,24 @@ g = must(g, "if(!u.has('vault')) return 'the number is on the card. take the car
 g = must(g, "      ['bin/','dir','go','bin'],\n      ['sys/locations/'", "      ['readme_first.vid','video','file','readme'],\n      ['bin/','dir','go','bin'],\n      ['sys/locations/'")
 g = must(g, "    else if(kind==='file' && target==='sift') st = ", "    else if(kind==='file' && target==='readme') st = !gatePassed('readme') ? `<span class=\"r\">ENCRYPTED</span> <span class=\"d\">· LVL5</span>` : `<span class=\"g\">PLAY</span> <span class=\"d\">· cam_0.rec</span>`;\n    else if(kind==='file' && target==='sift') st = ")
 g = must(g, "async function openFile(id){\n  if(id==='log') return openLog();", r"""/* a recording, full screen, with its sound; after the first full run an EXIT button appears */
-function playVideo(file){
-  return new Promise(res=>{
+function playVideo(file, opt={}){
+  return new Promise(async res=>{
     const fr=document.createElement('iframe'); fr.src=file; fr.setAttribute('allow','autoplay');
     fr.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:100001;background:#000';
     const bt=document.createElement('button'); bt.textContent='EXIT VIDEO  ✕';
     bt.style.cssText='position:fixed;right:26px;bottom:84px;z-index:100002;font:12px "IBM Plex Mono",monospace;letter-spacing:.2em;color:#000;background:#e6e6e6;border:1px solid #fff;padding:10px 16px;cursor:pointer;display:none;box-shadow:0 0 0 1px #000,0 8px 24px rgba(0,0,0,.7)';
-    document.body.append(fr,bt); setTimeout(()=>{ try{ fr.focus(); fr.contentWindow.focus(); }catch(e){} }, 200);
-    const end=e=>{ if(e.data && e.data.seed==='video-end') bt.style.display='block'; };
+    const seen='vidSeen_'+file;
+    if(store.get(seen)) bt.style.display='block';                    // watched to the end once: EXIT is always there
+    const show=()=>{ document.body.append(fr,bt); if(opt.onShown) opt.onShown(); setTimeout(()=>{ try{ fr.focus(); fr.contentWindow.focus(); }catch(e){} }, 200); };
+    if(opt.glitch) await glitchFx(1100, show); else show();          // the breakaway: the screen tears, the recording is behind it
+    const end=e=>{ if(e.data && e.data.seed==='video-end'){ bt.style.display='block'; store.set(seen, true); } };
     addEventListener('message',end);
     bt.onclick=()=>{ removeEventListener('message',end); fr.remove(); bt.remove(); res(); };
   });
 }
 async function openReadme(){
   if(busy) return;
-  if(!gatePassed('readme')){ busy=true; con('readme_first.vid :: encrypted · LVL5', 'sys', 'seed'); const close=await playLevelCRT(GATES.readme); store.set('gate_readme', true); renderDir(cur); const v=playVideo('cam_0.html'); setTimeout(close, 300); busy=false; await v; return; }
+  if(!gatePassed('readme')){ busy=true; con('readme_first.vid :: encrypted · LVL5', 'sys', 'seed'); const close=await playLevelCRT(GATES.readme); store.set('gate_readme', true); renderDir(cur); const v=playVideo('cam_0.html', {glitch:true, onShown:close}); busy=false; await v; return; }
   await playVideo('cam_0.html');
 }
 async function openFile(id){
