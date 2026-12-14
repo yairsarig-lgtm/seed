@@ -395,3 +395,9 @@ Decisions (Yair accepted all):
 - Cursor is a + (crosshair) everywhere in the prologue (game, level pages, video). cam_0 in the game: clicking the picture no longer makes captures.
 - Memory redesign in progress: the current memory panel (commands + found) is to go; commands live in the TAB console. Kept things become icons on the right side. 4 versions preview (rail / drawer / pinned photos / filmstrip): https://claude.ai/artifact/7kDaoRX2Y4nPKZC1zekHuv — waiting for Yair's pick.
 - Memory: Yair chose 2 · DRAWER. Icon styles preview (A page / B cartridge / C wireframe / D media): https://claude.ai/artifact/2tC2kXeuKtLvTkXT4Gv4NH — waiting for pick.
+
+## NEXT SESSION (noted 2026-12-14 15:18)
+1. Make the log files (seed_0.log / seed_N.log) "into like those memories" — check with Yair what exactly: likely shown as memory scenes (memx style, like memory 044) and/or kept as icons in the new memory drawer.
+2. Remove the memory that plays right after the keycard picture goes into memory (memory 024 "saved to memory", triggered by saveFound → toldSave/pendingMemory) — at least for the keycard reveal.
+3. Still waiting: icon style pick for the memory drawer (A page / B cartridge / C wireframe / D media) → then build the drawer into the game, replacing the memory panel (commands live in TAB).
+4. Still open: vault/ uses LVL5 (same as readme_first.vid) — Yair may want LVL4 there (offered, not answered).
