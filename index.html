@@ -915,7 +915,7 @@ function learn(k){
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 let toastT;
-function toast(msg, ms=2600, ic){ const t=$('toast'); t.innerHTML=(ic?`<span class="ic">${ic}</span>`:'')+esc(msg); t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'), ms); }
+function toast(msg, ms=5000, ic){ ms=Math.max(ms,5000); const t=$('toast'); t.innerHTML=(ic?`<span class="ic">${ic}</span>`:'')+esc(msg); t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'), ms); }
 function show(id){
   document.querySelectorAll('.scene').forEach(s=>s.classList.remove('on'));
   $(id).classList.add('on'); S.scene=id; document.body.classList.toggle('wsMode', id==='workspace'); topbar();
@@ -1807,11 +1807,10 @@ function setPower(k, v){
 function logMine(){ return (store.get('log') || []).slice(0, LOG_MAX); }
 async function openLog(){
   if(!knows('format')) setTimeout(()=>learn('format'), 2600);   // [0004] teaches it
-  openModal('seed_0.log', `<div class="log" id="logBox"></div><div id="logUi"></div>`);
-  const box=$('logBox'), mine=logMine();
-  const all = LOG_SEED.concat(mine.map((t,i)=>[String(LOG_SEED.length+i).padStart(4,'0'), '~'+t]));
-  for(const [ts,t] of all){ if(!box.isConnected) return; const d=document.createElement('div'); d.innerHTML=`<span class="ts">[${ts}]</span> <span></span>`; box.appendChild(d); const sp=d.lastChild; const red=t.startsWith('!'), me=t.startsWith('~'); await typeOut(sp, (red||me)?t.slice(1):t, me?6:12); if(red) sp.classList.add('r'); if(me) sp.classList.add('mine'); await sleep(me?40:120); }
-  if(box.isConnected) paintLog();
+  // like any other file: the whole text, at once
+  const mine=logMine(), num=i=>String(i).padStart(4,'0');
+  const lines = LOG_SEED.map(([ts,t])=>`[${ts}] ${t.replace(/^!/,'')}`).concat(mine.map((t,i)=>`[${num(LOG_SEED.length+i)}] ${t}`));
+  openModal('seed_0.log', `<div class="log">${esc(lines.join('\n'))}</div>`);
 }
 function paintLog(mode, pending){
   const box=$('logBox'), ui=$('logUi'); if(!box) return;
