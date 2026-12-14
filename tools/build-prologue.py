@@ -54,7 +54,7 @@ def level_page(level, title, with_intro, reward=None, need_video=False, need_pie
     pro = PRO_HEAD + (PRO_INTRO if with_intro else '') + PRO_RUN.replace('__START__', START_INTRO if with_intro else START_NOW)
     pro = pro.replace('__LV1INTRO__', json.dumps(intro_lv)).replace('__LEVEL__', json.dumps(level)).replace('__INTRO__', INTRO.replace('</script>','<\\/script>'))
     # hide the editor before anything is painted (no flash of the level maker), black from the first frame
-    lm = must(lm, '</head>', HIDE + '</head>')
+    lm = must(lm, '</head>', HIDE + '<style>*{cursor:crosshair !important}</style></head>')
     # once won, a level stays won: no restart on Enter / Space / R while the next scene takes over
     lm = must(lm, "if(G.mode!=='play'){ if(e.code==='Enter'||e.code==='Space') start(); return; }", "if(G.mode!=='play'){ if(G.mode!=='won' && (e.code==='Enter'||e.code==='Space')) start(); return; }")
     lm = must(lm, "  if(e.code==='KeyR'){ start(); return; }", "  if(e.code==='KeyR'){ if(G.mode!=='won') start(); return; }")
@@ -194,7 +194,8 @@ LV3 = json.loads((root/'game-assets/levels/lvl3.json').read_text()); LV3['zoom']
 (root/'prologue/lvl3.html').write_text(level_page(LV3, 'LVL3', False, REWARD_DECIPHER))
 LV5 = json.loads((root/'game-assets/levels/lvl5.json').read_text()); LV5['zoom']=2
 cam = (root/'game-assets/video/cam_0.rec.html').read_text()
-cam = must(cam, '</head>', '<style>#menuTab,#menu{display:none !important} #sndHint{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:50;font:12px "IBM Plex Mono",monospace;letter-spacing:.16em;color:#e8a35c;background:rgba(0,0,0,.7);border:1px solid #e8a35c;padding:6px 12px;cursor:pointer}</style></head>')
+cam = must(cam, "cv.addEventListener('click', e=>{\n  if(T>=END) return;", "cv.addEventListener('click', e=>{\n  return;   // no captures in the game")
+cam = must(cam, '</head>', '<style>*{cursor:crosshair !important} #menuTab,#menu{display:none !important} #sndHint{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:50;font:12px "IBM Plex Mono",monospace;letter-spacing:.16em;color:#e8a35c;background:rgba(0,0,0,.7);border:1px solid #e8a35c;padding:6px 12px;cursor:pointer}</style></head>')
 cam = must(cam, '</body>', r'''<script>
 /* in the game: sound on from the start; tell the game when the recording has run to its end */
 (function(){
@@ -465,5 +466,6 @@ async function openKeycard(){
 async function openFile(id){
   if(id==='kcimg') return openKeycard();
   if(id==='readme') return openReadme();""")
+g = must(g, '</head>', '<style>*{cursor:crosshair !important}</style></head>')
 (root/'prologue/index.html').write_text(g)
 print('built prologue/index.html and prologue/lvl1.html')

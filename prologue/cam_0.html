@@ -156,7 +156,7 @@
   .capw .ci span{color:#eee}
   .capw .ci .hot{color:var(--red)}
 </style>
-<style>#menuTab,#menu{display:none !important} #sndHint{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:50;font:12px "IBM Plex Mono",monospace;letter-spacing:.16em;color:#e8a35c;background:rgba(0,0,0,.7);border:1px solid #e8a35c;padding:6px 12px;cursor:pointer}</style></head>
+<style>*{cursor:crosshair !important} #menuTab,#menu{display:none !important} #sndHint{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:50;font:12px "IBM Plex Mono",monospace;letter-spacing:.16em;color:#e8a35c;background:rgba(0,0,0,.7);border:1px solid #e8a35c;padding:6px 12px;cursor:pointer}</style></head>
 <body>
 <canvas id="c"></canvas><canvas id="ov"></canvas>
 <div id="scan"></div><div id="vig"></div>
@@ -504,7 +504,7 @@ function codeStep(t){
 /* ---------- captures: pause, point, read ---------- */
 const caps=[]; let capN=0;
 cv.addEventListener('click', e=>{
-  if(T>=END) return;
+  return;   // no captures in the game
   playing=false;
   const f=frameAt(T), k=S2C(), sxp=e.clientX/k, syp=e.clientY/k, p=partAt(T), l=local(T);
   const r=faceRect(f), inFace = r && e.clientX>=r[0] && e.clientX<=r[0]+r[2] && e.clientY>=r[1] && e.clientY<=r[1]+r[3];
