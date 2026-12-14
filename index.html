@@ -1457,8 +1457,8 @@ async function enterTree(){
   clearInterval(dripTimer);
   dripTimer = setInterval(()=>{ const k=DRIP.find(k=>!L.printed.has(k)); if(k && ['dir','workspace'].includes(S.scene)) remnant(k); }, 24000);
   setTimeout(()=>remnant('clip'), 6000);
-  setTimeout(()=>{ con('the windows move. drag them by their bars.', 'rem', 'seed'); if(!store.get('toldDrag')){ store.set('toldDrag',true); toast('windows can be moved —\ndrag them by the title bar.', 3000, '▶'); } }, 2500);
-  if(S.run===2 && !store.get('toldTrace')){ store.set('toldTrace',true); setTimeout(()=>toast('TRACE is rising. noise makes it rise faster.\nF1 for help.',3600,'⚠'), 2200); }
+  setTimeout(()=>{ con('the windows move. drag them by their bars.', 'rem', 'seed'); if(!L.toldDrag){ L.toldDrag=true; toast('windows can be moved —\ndrag them by the title bar.', 3000, '▶'); } }, 2500);
+  if(S.run>=2 && !L.toldTrace){ L.toldTrace=true; setTimeout(()=>toast('TRACE is rising. noise makes it rise faster.\nF1 for help.',3600,'⚠'), 2200); }
 }
 function noise(amount, why){
   if(S.insight || S.dev){ con(`trace offline · ${why}`, 'sys', 'trace'); return; }

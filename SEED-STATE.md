@@ -381,3 +381,4 @@ Decisions (Yair accepted all):
 - Level pages expose window.__PROJ() (screen positions of current-layer nodes/links) — used by transition previews.
 - Previews: decipher-preview (https://claude.ai/artifact/46ZPP8Yozoe9A9NnawpVbB), open-file transitions (https://claude.ai/artifact/XuWJebdNc9zpPs3nX5aABx: A simplify, B binary, 1 CRT [chosen default], 2 blocks, 3 slices, 4 binary wipe).
 - Prologue live: https://claude.ai/artifact/Rf4gQTK9zhk9JuFCDRBwVs
+- Hint toasts are per life (L.toldDrag, L.toldTrace from life 2 on): they show again after every death. toldSave (memory 24) stays once ever.
