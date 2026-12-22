@@ -399,5 +399,5 @@ Decisions (Yair accepted all):
 ## NEXT SESSION (noted 2026-12-14 15:18)
 1. Make the log files (seed_0.log / seed_N.log) "into like those memories" — check with Yair what exactly: likely shown as memory scenes (memx style, like memory 044) and/or kept as icons in the new memory drawer.
 2. Remove the memory that plays right after the keycard picture goes into memory (memory 024 "saved to memory", triggered by saveFound → toldSave/pendingMemory) — at least for the keycard reveal.
-3. Still waiting: icon style pick for the memory drawer (A page / B cartridge / C wireframe / D media) → then build the drawer into the game, replacing the memory panel (commands live in TAB).
+3. DONE 2026-12-22: memory drawer (style A · page) replaces the memory panel. #mdrawer on the right: thin red edge (a dot per kept thing, white blinking = new), hover or L ALT slides it out; 2-column file pages (folded corner + kind strip IMG/LIVE/CODE/ADDR/RULE/TXT). Click → #mview big view (picture / big number / note), pinnable kinds get PIN TO SCREEN. Old #mpanel/#mclosed hidden by CSS; commands only via TAB. keycardReveal flies to the right edge, then the drawer opens for 2.8s.
 4. Still open: vault/ uses LVL5 (same as readme_first.vid) — Yair may want LVL4 there (offered, not answered).

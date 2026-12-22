@@ -574,7 +574,49 @@
   #toolDock,#memPanel,#bufPanel{display:none !important}
   #fbar span b{min-width:0}
   #mpanel{position:fixed;left:min(82.4vw,calc(100vw - 326px));top:6.9vh;width:310px;height:min(560px,78vh);z-index:30;border:1px solid var(--red);background:rgba(8,8,8,.95);display:none;flex-direction:column;box-shadow:0 12px 30px rgba(0,0,0,.6)}
-  #mpanel.on{display:flex}
+  #mpanel.on{display:none !important} #mclosed.on{display:none !important}
+  /* MEMORY DRAWER — a thin red edge on the right; the mouse at the side (or L ALT) slides it out */
+  #mdrawer{position:fixed;right:0;top:6.4vh;bottom:6.4vh;width:262px;transform:translateX(248px);transition:transform .35s cubic-bezier(.3,.7,.2,1);display:none;z-index:40}
+  #mdrawer.on{display:flex}
+  #mdrawer:hover,#mdrawer.open{transform:none}
+  #mdrawer .medge{width:14px;display:flex;flex-direction:column;justify-content:center;gap:8px;align-items:center;border-left:1px solid rgba(226,50,63,.55)}
+  #mdrawer .medge i{width:4px;height:4px;background:#e2323f;opacity:.75}
+  #mdrawer .medge i.new{background:#fff;box-shadow:0 0 6px #fff;animation:mNew 1s ease-in-out infinite}
+  @keyframes mNew{50%{opacity:.25}}
+  #mdrawer.ping .medge{animation:mPing .9s ease-out 3}
+  @keyframes mPing{0%{background:rgba(226,50,63,.6)}100%{background:transparent}}
+  #mdrawer .mpane{flex:1;background:rgba(6,6,6,.96);border-left:1px solid rgba(255,255,255,.1);padding:14px 12px 10px;display:flex;flex-direction:column;min-height:0}
+  #mdrawer .mhd{font-size:9px;letter-spacing:.3em;color:#e2323f;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:8px;display:flex;justify-content:space-between}
+  #mdrawer .mhd span+span{color:#666}
+  #mdrawer .mgrid{flex:1;overflow:auto;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:16px 10px;padding-top:14px}
+  #mdrawer .mft{font-size:8px;letter-spacing:.14em;color:#e2323f;opacity:.6;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)}
+  #mdrawer .mempty{grid-column:1/-1;color:#666;font-size:11px;line-height:1.7;text-align:center;padding-top:30px}
+  .mit{display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .18s}
+  .mit:hover{transform:translateY(-3px)}
+  .mit .nm{font-size:8.5px;letter-spacing:.14em;color:#aaa;text-transform:uppercase;max-width:110px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* a kept thing is a file page: folded corner, a colour strip for its kind */
+  .mpg{position:relative;width:78px;height:96px;background:#0c0c0c;border:1px solid rgba(255,255,255,.35);clip-path:polygon(0 0,74% 0,100% 20%,100% 100%,0 100%);box-shadow:0 8px 20px rgba(0,0,0,.7)}
+  .mpg:before{content:"";position:absolute;right:0;top:0;width:26%;height:20%;background:linear-gradient(225deg,#050505 50%,#3a3a3a 50%,#6a6a6a)}
+  .mpg .in{position:absolute;left:6px;right:6px;top:14px;bottom:20px;display:grid;place-items:center;overflow:hidden}
+  .mpg .in canvas{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+  .mpg .ty{position:absolute;left:0;right:0;bottom:0;height:15px;font-size:8px;letter-spacing:.2em;display:flex;align-items:center;justify-content:center;color:#000;font-weight:500}
+  .mpg .dg{font-size:15px;color:#fff;letter-spacing:.06em;text-align:center;line-height:1.1;word-break:break-all}
+  .mpg .dg.sm{font-size:9.5px;letter-spacing:0}
+  .mpg .ln{width:100%;display:flex;flex-direction:column;gap:5px}.mpg .ln i{height:2px;background:#9a9a9a}.mpg .ln i:nth-child(2n){width:72%}
+  .mpg .nw{position:absolute;left:4px;top:4px;width:5px;height:5px;background:#ff3b47;border-radius:50%;z-index:2}
+  /* opening a kept thing */
+  #mview{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6)}
+  #mview.on{display:flex}
+  #mvw{border:1px solid rgba(226,50,63,.7);background:rgba(10,4,6,.97);box-shadow:0 0 0 1px #000,0 24px 60px rgba(0,0,0,.85);min-width:340px;max-width:70vw;animation:mvPop .25s ease-out}
+  @keyframes mvPop{from{transform:scale(.6) translateX(30%);opacity:0}}
+  #mvw .mvbar{display:flex;justify-content:space-between;gap:30px;padding:7px 10px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#bbb;border-bottom:1px solid rgba(255,255,255,.08)}
+  #mvw .mvbar b{color:#e2323f;font-weight:400}
+  #mvB{padding:16px;text-align:center}
+  #mvB canvas{image-rendering:pixelated;max-height:60vh}
+  #mvB .big{font-size:44px;letter-spacing:.2em;color:#fff;margin:10px 0}
+  #mvB .sub{font-size:11px;letter-spacing:.14em;color:#999;line-height:1.7}
+  #mvB .note{text-align:left;font-size:15px;line-height:1.8;color:#eee;white-space:pre-wrap;max-width:520px}
+  #mvB .pinb{margin-top:12px;font:inherit;font-size:10px;letter-spacing:.2em;background:none;color:#e8a35c;border:1px solid #e8a35c;padding:6px 12px}
   #mpanel .mbar{background:var(--red);color:#000;font-size:12px;padding:4px 8px;letter-spacing:.12em;display:flex;justify-content:space-between;cursor:pointer;user-select:none}
   .mtabs{display:flex;border-bottom:1px solid #2a0b0e;flex:none}
   .mtabs button{flex:1;font:inherit;font-size:11px;letter-spacing:.16em;padding:8px 0;background:transparent;border:0;border-bottom:2px solid transparent;color:#777;cursor:pointer}
@@ -698,6 +740,8 @@
   <div class="mscroll" id="mBody"></div>
   <div class="mfoot">everything here is kept. forever.</div></div>
 <div id="mclosed" title="open memory (L ALT)"><span>▴ MEMORY</span><b id="mnT">0</b></div>
+<div id="mdrawer"><div class="medge" id="mEdge"></div><div class="mpane"><div class="mhd"><span>MEMORY</span><span id="mdN">0 KEPT</span></div><div class="mgrid" id="mGrid"></div><div class="mft">everything here is kept. forever. · L ALT</div></div></div>
+<div id="mview"><div id="mvw"><div class="mvbar"><span id="mvT"></span><b>✕</b></div><div id="mvB"></div></div></div>
 <div id="cmdDim"></div>
 <div id="cmdBox"><div class="lab">COMMAND<b>TAB</b></div><div class="tty">SEED://TTY0</div>
   <div id="cmdLine"><span class="pr">›</span><div id="cmdWrap"><span id="cmdGhost"></span><input id="cmdIn" placeholder="type a command…" autocomplete="off" spellcheck="false" maxlength="24"></div></div>
@@ -904,16 +948,49 @@ function renderPanels(){
   }
   $('mBody').innerHTML=h;
   $('mBody').querySelectorAll('.fd.pinnable').forEach(r=>r.onclick=()=>{ const f=S.found[+r.dataset.i]; pin(f.kind); });
+  renderDrawer();
   hudSync();
 }
+/* ---------- the memory drawer: every kept thing as a file page ---------- */
+const MKIND=f=> f.kind==='img'?['IMG','#d9d9d9'] : f.kind==='chk'?['LIVE','#e2323f'] : f.t==='code'?['CODE','#e8a35c'] : f.t==='addr'?['ADDR','#7fd38f'] : f.t==='rule'?['RULE','#8f7cff'] : ['TXT','#bdbdbd'];
+const mCode=f=> (String(f.v).match(/[\d.]{4,}/)||[''])[0];
+function mName(f){ const v=String(f.v); if(f.kind) return v; if(f.t==='code') return v.split('·')[0].trim(); if(f.t==='addr') return 'server'; return v.length>22? v.slice(0,20)+'…' : v; }
+function renderDrawer(){
+  const g=$('mGrid'); if(!g) return;
+  $('mdN').textContent=S.found.length+' KEPT';
+  $('mEdge').innerHTML=S.found.map(f=>`<i class="${f._new?'new':''}"></i>`).join('');
+  g.innerHTML = S.found.length ? '' : '<div class="mempty">nothing kept yet.<br>what you find stays here — every life.</div>';
+  S.found.forEach((f,i)=>{
+    const [ty,col]=MKIND(f), w=document.createElement('div'); w.className='mit';
+    w.innerHTML=`<div class="mpg">${f._new?'<i class="nw"></i>':''}<div class="in"></div><div class="ty" style="background:${col}">${ty}</div></div><div class="nm">${esc(mName(f))}</div>`;
+    const inn=w.querySelector('.in');
+    if(f.kind==='img'){ const c=document.createElement('canvas'); inn.appendChild(c); drawKeycard(c,2,L.siftImg); }
+    else if(f.t==='code'||f.t==='addr'||f.kind==='chk'){ const d=mCode(f)||(f.kind==='chk'?'~~~':'?'); inn.innerHTML=`<div class="dg ${d.length>7?'sm':''}">${esc(d.length===6?d.slice(0,3)+'\n'+d.slice(3):d).replace('\n','<br>')}</div>`; }
+    else inn.innerHTML='<div class="ln">'+'<i></i>'.repeat(5)+'</div>';
+    w.onclick=()=>memView(i); g.appendChild(w);
+  });
+}
+function memView(i){
+  const f=S.found[i]; if(!f) return; delete f._new;
+  $('mvT').textContent=f.kind? f.v : mName(f); const b=$('mvB'); b.innerHTML='';
+  if(f.kind==='img'){ const c=document.createElement('canvas'); b.appendChild(c); drawKeycard(c,5,L.siftImg); }
+  else if(f.t==='code'||f.t==='addr'){ b.innerHTML=`<div class="sub">${MKIND(f)[0]}</div><div class="big">${esc(mCode(f)||f.v)}</div>`; }
+  else if(!f.kind) b.innerHTML=`<div class="note">${esc(f.v)}</div>`;
+  if(f.sub) b.insertAdjacentHTML('beforeend',`<div class="sub" style="margin-top:10px">${esc(f.sub.replace(' · decipher it outside',''))}</div>`);
+  if(f.kind){ b.insertAdjacentHTML('beforeend','<button class="pinb">PIN TO SCREEN</button>'); b.querySelector('.pinb').onclick=e=>{ e.stopPropagation(); $('mview').classList.remove('on'); pin(f.kind); }; }
+  $('mview').classList.add('on'); renderDrawer();
+}
+$('mview').onclick=e=>{ if(e.target.id==='mview' || e.target.tagName==='B') $('mview').classList.remove('on'); };
+let mDrawerOpen=false;
 function hudSync(){
   const ok=memAllowed();
+  $('mdrawer').classList.toggle('on', ok); $('mdrawer').classList.toggle('open', ok && mDrawerOpen);
   $('mpanel').classList.toggle('on', ok && mOpen);
   $('mclosed').classList.toggle('on', ok && !mOpen);
 }
 function togglePanel(which, force){
   if(which!=='mem') return;
-  mOpen = force!==undefined ? force : !mOpen; store.set('memOpen', mOpen); renderPanels();
+  mDrawerOpen = force!==undefined ? force : !mDrawerOpen; renderPanels();
 }
 $('mBar').onclick=()=>togglePanel('mem', false);
 $('mclosed').onclick=()=>togglePanel('mem', true);
@@ -923,7 +1000,7 @@ function saveFound(f){
   if(S.found.some(x=>x.v===f.v)) return false;
   f._new=true; S.found.push(f); store.set('found2', S.found.map(({_new,...x})=>x));
   mTab='found'; renderPanels(); topbar();
-  if(!mOpen){ $('mclosed').classList.remove('ping'); void $('mclosed').offsetWidth; $('mclosed').classList.add('ping'); }
+  { const d=$('mdrawer'); d.classList.remove('ping'); void d.offsetWidth; d.classList.add('ping'); }
   con(`kept · ${f.v}`, 'mem', 'memory');
   toast(`saved to memory · ${f.v}\nkept forever`, 2400, '◆');
   if(!store.get('toldSave')){ store.set('toldSave', true); setTimeout(()=>playMemory(24), 900); }

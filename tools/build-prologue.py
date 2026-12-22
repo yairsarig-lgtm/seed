@@ -451,12 +451,13 @@ async function keycardReveal(){
   card.animate([{opacity:0,filter:'brightness(3)',transform:'scale(.96)'},{opacity:1,filter:'brightness(1)',transform:'scale(1)'}],{duration:700,easing:'ease-out'});
   await sleep(2600);
   // minimise into the memory panel at the side
-  const tg=(mOpen?$('mpanel'):$('mclosed')).getBoundingClientRect(), cr=card.getBoundingClientRect();
-  const dx=(tg.left+tg.width/2)-(cr.left+cr.width/2), dy=(tg.top+Math.min(tg.height/2,80))-(cr.top+cr.height/2);
+  const tg=$('mdrawer').getBoundingClientRect(), cr=card.getBoundingClientRect();
+  const dx=(innerWidth-10)-(cr.left+cr.width/2), dy=(tg.top+tg.height/2)-(cr.top+cr.height/2);
   cap.style.opacity=0; ov.style.transition='background .9s'; ov.style.background='rgba(0,0,0,0)';
   card.style.transform=`translate(${dx}px,${dy}px) scale(.08)`; card.style.opacity=.2;
   await sleep(900); ov.remove();
   saveFound({t:'file', v:'keycard.img', sub:'pegasus keycard · decipher it outside', kind:'img'});
+  togglePanel('mem', true); setTimeout(()=>togglePanel('mem', false), 2800);   // the drawer opens to show where it went
 }
 async function openKeycard(){
   if(busy) return;
