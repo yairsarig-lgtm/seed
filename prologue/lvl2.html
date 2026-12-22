@@ -76,7 +76,7 @@
   #icv.gone{opacity:0;pointer-events:none}
   html,body{background:#000}
 </style>
-<style>*{cursor:crosshair !important}</style></head>
+<style>*{cursor:crosshair !important}</style><script>/* first in line: while the opening hands over, no key reaches the level */ addEventListener('keydown', e=>{ if(window.__landing){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);</script></head>
 <body>
 <canvas id="cv"></canvas>
 
@@ -560,7 +560,7 @@ function start(){
      av:[...L.avs.map(a=>({route:a.route.filter(k=>NODES.has(k)).map(k=>NODES.get(k)),idx:0})).filter(a=>a.route.length).map(a=>({...a,n:a.route[0],from:null,k:1})),
          ...L.hunters.filter(k=>NODES.has(k)).map(k=>({hunter:true,awake:false,n:NODES.get(k),from:null,k:1,skip:0}))] };
   { const inf=(L.infos||[]).find(x=>x.at===L.entry); if(inf){ G.infoSeen.add(inf); setTimeout(()=>{ if(PL.on&&!PL.info) openInfo(inf); },450); } }
-  CAMp={x:st.x,y:st.y}; window.__PG=()=>G; window.__PROJ=function(){ const S=n=>({x:PW/2+(n.x-CAMp.x)*ZM, y:PH/2+(n.y-CAMp.y)*ZM}); return { nodes:[...NODES.values()].filter(n=>n.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(n=>({k:n.k, ...S(n)})), links:E.filter(e=>e.a.l===e.b.l && e.a.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(e=>({a:S(e.a), b:S(e.b), kind:e.kind})), zm:ZM }; }; say(`${(L.name||'level').toLowerCase()} · the core opens with ${NEED()} fragment${NEED()===1?'':'s'}`); if(!NEED()) G.coreOpenT=0;
+  CAMp={x:st.x,y:st.y+30}; /* already where the camera settles: no glide at the start */ window.__PG=()=>G; window.__PROJ=function(){ const S=n=>({x:PW/2+(n.x-CAMp.x)*ZM, y:PH/2+(n.y-CAMp.y)*ZM}); return { nodes:[...NODES.values()].filter(n=>n.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(n=>({k:n.k, ...S(n)})), links:E.filter(e=>e.a.l===e.b.l && e.a.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(e=>({a:S(e.a), b:S(e.b), kind:e.kind})), zm:ZM }; }; say(`${(L.name||'level').toLowerCase()} · the core opens with ${NEED()} fragment${NEED()===1?'':'s'}`); if(!NEED()) G.coreOpenT=0;
 }
 function say(s){ G.log.push({s,t:G.t}); if(G.log.length>5) G.log.shift(); }
 PL.defZoom=window.__defz||null;
@@ -902,7 +902,14 @@ window.__LM={get L(){return L}, PL, load:x=>open_(x), setTool, place:(i,j)=>plac
     PL.open();
     const pv=document.getElementById('pv'), hud=document.getElementById('hud');
     [pv,hud].forEach(el=>{ if(!el) return; if(cut){ el.style.transition='none'; el.style.opacity=1; return; } el.style.opacity=0; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.opacity=1; })); });
-    const ic=document.getElementById('icv'); if(ic){ ic.classList.add('gone'); setTimeout(()=>{ window.__introDone=true; ic.remove(); }, 1800); }
+    const ic=document.getElementById('icv');
+    if(ic){
+      // the level is drawn underneath, already in place; the opening is lifted off in one frame — nothing fades, nothing moves
+      window.__landing=true; if(pv){ pv.style.transition='none'; pv.style.opacity=1; } if(hud){ hud.style.transition='none'; hud.style.opacity=0; }
+      let n=0; (function wait(){ if(++n<4) return requestAnimationFrame(wait); ic.remove(); window.__introDone=true;
+        if(hud){ hud.style.transition='opacity 1.2s ease'; requestAnimationFrame(()=>{ hud.style.opacity=1; }); }   // only the readouts come up, the field itself never moves
+        setTimeout(()=>{ window.__landing=false; }, 1200); })();
+    }
   };
   if(location.hash.indexOf('hold')>=0){ addEventListener('message', function go(e){ if(!e.data||e.data.seed!=='go') return; removeEventListener('message',go); playNow(true); }); } else setTimeout(playNow, 120);
   PL.close=function(){};              // no editor to go back to

@@ -49,12 +49,12 @@ def level_page(level, title, with_intro, reward=None, need_video=False, need_pie
     lm = must(lm, "G.mode='won'; G.winT=0; say('bound');", "G.mode='won'; G.winT=0; say('map converted into memory'); if(window.onLevelWon) setTimeout(window.onLevelWon, 3600);")
     lm = must(lm, "  if(G.mode!=='play'){ g.fillStyle=`rgba(0,0,0,${G.mode==='won'?Math.min(.85,G.winT):.82})`;",
                   "  if(G.mode==='won' && window.drawWinMap){ window.drawWinMap(g,PW,PH,G,[...NODES.values()],E); requestAnimationFrame(loop); return; }\n  if(G.mode!=='play'){ g.fillStyle=`rgba(0,0,0,${G.mode==='won'?Math.min(.85,G.winT):.82})`;")
-    lm = must(lm, '  CAMp={x:st.x,y:st.y};', '  CAMp={x:st.x,y:st.y}; window.__PG=()=>G; window.__PROJ=function(){ const S=n=>({x:PW/2+(n.x-CAMp.x)*ZM, y:PH/2+(n.y-CAMp.y)*ZM}); return { nodes:[...NODES.values()].filter(n=>n.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(n=>({k:n.k, ...S(n)})), links:E.filter(e=>e.a.l===e.b.l && e.a.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(e=>({a:S(e.a), b:S(e.b), kind:e.kind})), zm:ZM }; };')
+    lm = must(lm, '  CAMp={x:st.x,y:st.y};', '  CAMp={x:st.x,y:st.y+30}; /* already where the camera settles: no glide at the start */ window.__PG=()=>G; window.__PROJ=function(){ const S=n=>({x:PW/2+(n.x-CAMp.x)*ZM, y:PH/2+(n.y-CAMp.y)*ZM}); return { nodes:[...NODES.values()].filter(n=>n.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(n=>({k:n.k, ...S(n)})), links:E.filter(e=>e.a.l===e.b.l && e.a.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(e=>({a:S(e.a), b:S(e.b), kind:e.kind})), zm:ZM }; };')
     if with_intro: lm = must(lm, '<body>', '<body>\n<canvas id="icv"></canvas>')
     pro = PRO_HEAD + (PRO_INTRO if with_intro else '') + PRO_RUN.replace('__START__', START_INTRO if with_intro else START_NOW)
     pro = pro.replace('__LV1INTRO__', json.dumps(intro_lv)).replace('__LEVEL__', json.dumps(level)).replace('__INTRO__', INTRO.replace('</script>','<\\/script>'))
     # hide the editor before anything is painted (no flash of the level maker), black from the first frame
-    lm = must(lm, '</head>', HIDE + '<style>*{cursor:crosshair !important}</style></head>')
+    lm = must(lm, '</head>', HIDE + '<style>*{cursor:crosshair !important}</style><script>/* first in line: while the opening hands over, no key reaches the level */ addEventListener(\'keydown\', e=>{ if(window.__landing){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);</script></head>')
     # once won, a level stays won: no restart on Enter / Space / R while the next scene takes over
     lm = must(lm, "if(G.mode!=='play'){ if(e.code==='Enter'||e.code==='Space') start(); return; }", "if(G.mode!=='play'){ if(G.mode!=='won' && (e.code==='Enter'||e.code==='Space')) start(); return; }")
     lm = must(lm, "  if(e.code==='KeyR'){ start(); return; }", "  if(e.code==='KeyR'){ if(G.mode!=='won') start(); return; }")
@@ -155,7 +155,14 @@ PRO_RUN = r"""
     PL.open();
     const pv=document.getElementById('pv'), hud=document.getElementById('hud');
     [pv,hud].forEach(el=>{ if(!el) return; if(cut){ el.style.transition='none'; el.style.opacity=1; return; } el.style.opacity=0; requestAnimationFrame(()=>requestAnimationFrame(()=>{ el.style.opacity=1; })); });
-    const ic=document.getElementById('icv'); if(ic){ ic.classList.add('gone'); setTimeout(()=>{ window.__introDone=true; ic.remove(); }, 1800); }
+    const ic=document.getElementById('icv');
+    if(ic){
+      // the level is drawn underneath, already in place; the opening is lifted off in one frame — nothing fades, nothing moves
+      window.__landing=true; if(pv){ pv.style.transition='none'; pv.style.opacity=1; } if(hud){ hud.style.transition='none'; hud.style.opacity=0; }
+      let n=0; (function wait(){ if(++n<4) return requestAnimationFrame(wait); ic.remove(); window.__introDone=true;
+        if(hud){ hud.style.transition='opacity 1.2s ease'; requestAnimationFrame(()=>{ hud.style.opacity=1; }); }   // only the readouts come up, the field itself never moves
+        setTimeout(()=>{ window.__landing=false; }, 1200); })();
+    }
   };
   __START__
   PL.close=function(){};              // no editor to go back to
