@@ -826,12 +826,13 @@ function newLife(){
   const count = s => [...s].reduce((a,c)=>a+loops[c],0);
   const mk = () => { let s=''; for(let i=0;i<4;i++) s+=ri(0,9); return s; };
   const ex = []; const seen=new Set();
-  const seeds = ['9999','8888','1212', mk(), mk()];
+  const seeds = ['9999','8888','1212','6198','5866'];   // fixed: the same in every life of this prologue
   for(const s of seeds){ if(!seen.has(s)){ seen.add(s); ex.push([s,count(s)]); } }
-  let q; do{ q=mk(); }while(seen.has(q) || count(q)===0 || count(q)>9);
-  const letters = shuffle('BDFGHKMNPRTVWXZ'.split('')).slice(0,6);
-  const digits = shuffle('0123456789'.split('')).slice(0,6);
-  const seq = shuffle([1,2,3,4,5,6]);
+  const q = ['3086','7409','2580','4601'].find(c=>!seen.has(c) && count(c)>0 && count(c)<=9);
+  // sys/locations is the same in every life (later systems will make their own, new each time)
+  const letters = ['K','R','B','W','M','T'];
+  const digits = ['4','7','1','9','2','6'];
+  const seq = [3,1,5,2,6,4];
   // letter i ↔ digit i ; seq[i] = order in which letter i is read
   const order = [1,2,3,4,5,6].map(n => seq.indexOf(n));
   const glyphCode = order.map(i=>digits[i]).join('');
@@ -839,11 +840,11 @@ function newLife(){
   const workers = pick([12,14,16,18,20,22]);
   L = {
     hb: String(ri(2,9)),
-    chk: { target: ri(2,6), lines: [] },
+    chk: { target: 4, lines: [] },          // sys/digits: the same in every life
     pin: mk(),
     card,
     dl: 0,
-    glyph: { letters, digits, seq, dirDigits: shuffle([0,1,2,3,4,5]), code: glyphCode },
+    glyph: { letters, digits, seq, dirDigits: [2,0,4,1,5,3], code: glyphCode },
     workers, masters: String(workers/2),
     sched: makeSched(workers),
     unlocked: new Set(),
