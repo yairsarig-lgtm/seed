@@ -676,7 +676,7 @@ const VOICE_B64='SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//t
   src.onload=build;
   [['sBr','br','oBr'],['sCo','co','oCo'],['sVi','vi','oVi'],['sZo','zo','oZo'],['sY','y','oY']].forEach(([id,k,o])=>{ $(id).oninput=e=>{ P[k]=+e.target.value; $(o).textContent=P[k]; build(); }; });
   // a still: frozen mid-recording, no face box, menu open
-  T=9; playing=false; VIEW.box=0; VIEW.pix=40; VIEW.size=10; try{ applyView(); readout(); }catch(e){}
+  T=9; playing=false; VIEW.box=0; VIEW.pix=60; VIEW.size=10; try{ applyView(); readout(); }catch(e){}
   $('menu').classList.add('on');
   $('saveBtn').onclick=()=>{ const m=$('menu'), t=$('menuTab'); m.style.visibility='hidden'; t.style.visibility='hidden';
     requestAnimationFrame(()=>requestAnimationFrame(()=>{ const out=document.createElement('canvas'); out.width=innerWidth; out.height=innerHeight; const o=out.getContext('2d');
