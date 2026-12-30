@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>SEED — info window · 4 versions</title>
+<html><head><meta charset="utf-8"><title>SEED — info window · file page · 4 layouts</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;cursor:crosshair}
@@ -75,6 +75,44 @@ header h1{font-size:12px;letter-spacing:4px;font-weight:400;margin-right:auto}
 #C .stamp{position:absolute;right:26px;bottom:12px;border:2px solid #000;font-size:10px;letter-spacing:3px;padding:3px 8px;transform:rotate(-8deg);opacity:.75;font-weight:600}
 #C .under{margin-top:12px;text-align:center}
 
+/* ---------- C1–C4 shared page ---------- */
+.cv{position:absolute;left:50%;top:50%;width:min(480px,88vw);transform:translate(-50%,-50%)}
+.cv.on{display:block;animation:cIn .55s cubic-bezier(.2,1.3,.3,1)}
+.cv .pg{position:relative;background:#f2f2f2;color:#000;padding:24px 28px 20px 30px;clip-path:polygon(0 0,calc(100% - 44px) 0,100% 44px,100% 100%,0 100%)}
+.cv .fold{position:absolute;right:0;top:0;width:44px;height:44px;background:linear-gradient(225deg,#000 50%,#bdbdbd 50%);z-index:2}
+.cv .strip{position:absolute;left:0;top:0;bottom:0;width:8px;background:#000}
+.cv .k{display:inline-block;font-size:10px;letter-spacing:3px;background:#000;color:#fff;padding:4px 9px}
+.cv .t{font-size:20px;letter-spacing:2.5px;font-weight:600;line-height:1.2}
+.cv .b{font-size:12.5px;line-height:1.75;color:#222;white-space:pre-wrap}
+.cv .lines{margin-top:16px;border-top:1px solid rgba(0,0,0,.25);padding-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:9.5px;letter-spacing:2px;color:#555}
+.cv .stamp{border:2px solid #000;font-size:10px;letter-spacing:3px;padding:2px 8px;transform:rotate(-8deg);opacity:.75;font-weight:600;color:#000}
+.cv .under{margin-top:12px;text-align:center}
+.cv .ico svg{display:block}
+/* 1 · header row: icon + kind + title in one row, text full width under */
+#C1 .hd{display:flex;align-items:center;gap:14px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px dashed rgba(0,0,0,.35)}
+#C1 .ico{width:52px;height:52px;flex:none;background:#000;display:flex;align-items:center;justify-content:center}#C1 .ico svg{width:34px;height:34px}
+#C1 .k{margin-bottom:6px}
+/* 2 · side column: the icon lives in a black column the full height of the page */
+#C2 .pg{display:flex;padding:0}
+#C2 .side{width:92px;flex:none;margin:8px 0 8px 8px;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;padding:18px 0}
+#C2 .side svg{width:48px;height:48px}
+#C2 .side .num{font-size:9px;letter-spacing:2px;color:rgba(255,255,255,.55)}
+#C2 .main{flex:1;padding:22px 26px 18px}
+#C2 .k{margin-bottom:12px}#C2 .t{margin-bottom:8px}
+#C2 .strip{display:none}
+/* 3 · watermark: one big faint icon behind the text */
+#C3 .wm{position:absolute;right:-18px;bottom:-26px;width:210px;height:210px;color:#000;opacity:.08;transform:rotate(-12deg);pointer-events:none}
+#C3 .wm svg{width:100%;height:100%}
+#C3 .k{margin-bottom:14px}#C3 .t{margin-bottom:8px;font-size:22px}
+#C3 .b{position:relative}
+#C3 .sm{display:inline-flex;vertical-align:middle;width:24px;height:24px;background:#000;align-items:center;justify-content:center;margin-left:8px}#C3 .sm svg{width:16px;height:16px}
+/* 4 · icon tab: the icon sits in a black tab sticking out above the page */
+#C4 .tabi{position:absolute;left:0;top:-38px;height:38px;background:#f2f2f2;display:flex;align-items:center;gap:10px;padding:0 14px 0 0;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 100%,0 100%)}
+#C4 .tabi .ico{width:38px;height:38px;background:#000;display:flex;align-items:center;justify-content:center}#C4 .tabi svg{width:24px;height:24px}
+#C4 .tabi span{color:#000;font-size:10px;letter-spacing:3px;font-weight:600;padding-right:10px}
+#C4 .t{margin-bottom:10px}
+#C4{margin-top:19px}
+
 /* ---------- D · SUBTITLE BAND ---------- */
 #D{position:absolute;left:0;right:0;bottom:0}
 #D.on{display:block}
@@ -93,12 +131,13 @@ header h1{font-size:12px;letter-spacing:4px;font-weight:400;margin-right:auto}
 #D .tick{position:absolute;top:-1px;width:12px;height:12px;border-top:1px solid #fff}
 </style></head><body>
 <header>
-  <h1>SEED · INFO WINDOW · 4 VERSIONS</h1>
+  <h1>SEED · FILE PAGE · 4 LAYOUTS</h1>
   <div class="kinds" id="kinds"></div>
-  <button class="tab on" data-v="A">A · TERMINAL</button>
-  <button class="tab" data-v="B">B · HOLO</button>
-  <button class="tab" data-v="C">C · FILE PAGE</button>
-  <button class="tab" data-v="D">D · SUBTITLE</button>
+  <button class="tab on" data-v="C1">1 · HEADER ROW</button>
+  <button class="tab" data-v="C2">2 · SIDE COLUMN</button>
+  <button class="tab" data-v="C3">3 · WATERMARK</button>
+  <button class="tab" data-v="C4">4 · ICON TAB</button>
+  <button class="tab" data-v="C">BEFORE</button>
 </header>
 <div id="stage">
   <canvas id="map"></canvas>
@@ -127,6 +166,30 @@ header h1{font-size:12px;letter-spacing:4px;font-weight:400;margin-right:auto}
     <div class="under foot">MOVE · SPACE · E — CONTINUE</div>
   </div>
 
+  <div class="win cv" id="C1"><div class="pg"><div class="fold"></div><div class="strip"></div>
+    <div class="hd"><div class="ico" data-ic></div><div><div class="k" data-k></div><div class="t" data-t></div></div></div>
+    <div class="b" data-b></div>
+    <div class="lines"><span>SEED · NOTE</span><span class="stamp">READ</span><span data-n></span></div></div>
+    <div class="under foot">MOVE · SPACE · E — CONTINUE</div></div>
+
+  <div class="win cv" id="C2"><div class="pg"><div class="fold"></div>
+    <div class="side"><div data-ic></div><div class="num" data-n></div></div>
+    <div class="main"><div class="k" data-k></div><div class="t" data-t></div><div class="b" data-b></div>
+    <div class="lines"><span>SEED · NOTE</span><span class="stamp">READ</span></div></div></div>
+    <div class="under foot">MOVE · SPACE · E — CONTINUE</div></div>
+
+  <div class="win cv" id="C3"><div class="pg" style="overflow:hidden"><div class="fold"></div><div class="strip"></div>
+    <div class="wm" data-icb></div>
+    <div class="k" data-k></div><div class="t"><span data-t></span><span class="sm" data-ic></span></div><div class="b" data-b></div>
+    <div class="lines"><span>SEED · NOTE</span><span class="stamp">READ</span><span data-n></span></div></div>
+    <div class="under foot">MOVE · SPACE · E — CONTINUE</div></div>
+
+  <div class="win cv" id="C4"><div class="pg"><div class="fold"></div><div class="strip"></div>
+    <div class="t" data-t></div><div class="b" data-b></div>
+    <div class="lines"><span>SEED · NOTE</span><span class="stamp">READ</span><span data-n></span></div></div>
+    <div class="tabi"><div class="ico" data-ic></div><span data-k></span></div>
+    <div class="under foot">MOVE · SPACE · E — CONTINUE</div></div>
+
   <div class="win" id="D">
     <div class="band"><i class="tick" style="left:-1px;border-left:1px solid #fff"></i><i class="tick" style="right:-1px;border-right:1px solid #fff"></i>
       <div class="ico" id="Di"></div>
@@ -145,10 +208,10 @@ const ICON={
  av:'<path d="M12 3 21 19H3z" fill="none" stroke="#ff3b47" stroke-width="1.8"/><path d="M12 9v5M12 16v1.5" stroke="#ff3b47" stroke-width="1.8"/>'};
 const SAMPLES={
  general:{k:'GENERAL',t:'ENTRY',b:'you are inside the map now.\nmove with the arrows. reach the core.'},
- key:{k:'KEY',t:'ACCESS KEY',b:'some roads are locked.\nfind the key that matches the lock, then walk through.'},
+ key:{k:'KEY',t:'ACCESS KEY',b:'some roads are locked.\nfind the key that matches the lock, then walk through.\nkeys stay with you until you use them.'},
  portal:{k:'PORTAL',t:'LAYERS',b:'this ring folds the map.\nstep on it to drop into the layer below.'},
  av:{k:'ANTIVIRUS',t:'DO NOT TOUCH',b:'it walks the same road again and again.\nlearn its loop. cross behind it.'}};
-let kind='key', v='A', typer=null;
+let kind='key', v='C1', typer=null;
 const $=id=>document.getElementById(id);
 const svg=(k,col)=>`<svg viewBox="0 0 24 24" style="color:${col}">${ICON[k]}</svg>`;
 function type(el,text,ms=16,cur){ clearInterval(typer); el.textContent=''; let i=0; const c=cur?'<span class="cur"></span>':'';
@@ -158,6 +221,10 @@ function show(){ const s=SAMPLES[kind]; document.querySelectorAll('.win').forEac
   if(v==='B'){ $('Bi').innerHTML=svg(kind,'#fff'); $('Bk').textContent='INFO · '+s.k; $('Bt').textContent=s.t; $('Bb').textContent=s.b; $('B').classList.add('pre'); requestAnimationFrame(()=>requestAnimationFrame(()=>$('B').classList.remove('pre'))); }
   if(v==='C'){ $('Ck').textContent='NOTE · '+s.k; $('Ci').innerHTML=svg(kind,'#fff'); $('Ct').textContent=s.t; $('Cb').textContent=s.b; $('Cn').textContent='#0'+(Object.keys(SAMPLES).indexOf(kind)+1); }
   if(v==='D'){ $('Di').innerHTML=svg(kind,'#fff'); $('Dk').textContent='INFO · '+s.k; $('Dt').textContent=s.t; type($('Db'),s.b,22); const p=$('Dp'); p.style.transition='none'; p.style.width='0'; requestAnimationFrame(()=>{ p.style.transition='width '+(s.b.length*22/1000)+'s linear'; p.style.width='100%'; }); }
+  if(v[0]==='C'&&v.length>1){ const w=$(v), n='#0'+(Object.keys(SAMPLES).indexOf(kind)+1);
+    w.querySelectorAll('[data-ic]').forEach(x=>x.innerHTML=svg(kind,'#fff')); w.querySelectorAll('[data-icb]').forEach(x=>x.innerHTML=svg(kind,'#000'));
+    w.querySelectorAll('[data-k]').forEach(x=>x.textContent='NOTE · '+s.k); w.querySelectorAll('[data-t]').forEach(x=>x.textContent=s.t);
+    w.querySelectorAll('[data-b]').forEach(x=>x.textContent=s.b); w.querySelectorAll('[data-n]').forEach(x=>x.textContent=n); }
   $(v).classList.add('on'); }
 function hide(){ document.querySelectorAll('.win').forEach(w=>w.classList.remove('on')); $('dim').classList.remove('on'); }
 document.querySelectorAll('.tab').forEach(b=>b.onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b)); v=b.dataset.v; show(); });
