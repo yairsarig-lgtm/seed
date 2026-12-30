@@ -699,7 +699,7 @@ $('#pzAll').onclick=async e=>{ e.target.blur(); PL.defZoom=+ZM.toFixed(2); try{ 
   try{ if(db) await db.doc('settings/play').set({zoom:PL.defZoom}); else throw 0; toast('default zoom '+PL.defZoom.toFixed(2)+'× · all levels'); }catch(err){ toast('default kept in this browser only'); } zoomUI(); };
 $('#pzLv').onclick=e=>{ e.target.blur(); L.zoom=+ZM.toFixed(2); touch(); zoomUI(); toast('zoom '+L.zoom.toFixed(2)+'× for this level · press SAVE to keep it'); };
 $('#pzClr').onclick=e=>{ e.target.blur(); delete L.zoom; touch(); ZM=PL.defZoom||2.1; zoomUI(); toast('this level uses the default zoom · press SAVE to keep it'); };
-PL.open=function(){
+PL.open=function(){ PL.infoN=0;
   if(!L.entry){ toast('place an ENTRY first'); return; } if(!L.core){ toast('place a CORE first'); return; }
   PL.on=true; pv.style.display='block'; PL.zbar=(()=>{ try{ return localStorage.getItem('seed_lm_zbar')==='1'; }catch(e){ return false; } })(); $('#pzoom').classList.toggle('on',PL.zbar); ZM=L.zoom||PL.defZoom||2.1; zoomUI(); fitp(); start(); HUD.show(true); last=performance.now(); requestAnimationFrame(loop); };
 PL.close=function(){ closeObj(); closeInfo(); HUD.show(false); PL.on=false; pv.style.display='none'; $('#pzoom').classList.remove('on'); status(); };
@@ -906,18 +906,24 @@ function openObj(o){ PL.modal=o; om.innerHTML=''; const bar=document.createEleme
   const does=document.createElement('div'); does.className='does'; does.textContent= o.does? 'WHAT IT DOES · '+o.does : 'nothing linked yet · describe what it does in the level maker';
   body.append(scr,does); const ft=document.createElement('div'); ft.className='ft'; ft.textContent='E / ESC · CLOSE'; om.append(bar,body,ft); om.classList.add('on'); beep(700,.06,'triangle',.04); say('opened '+(o.name||o.type)); }
 const iw=document.createElement('div'); iw.id='infoWin'; document.body.appendChild(iw);
-const ist=document.createElement('style'); ist.textContent=`#infoWin{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.97);z-index:57;width:min(760px,88vw);display:none;background:rgba(0,0,0,.95);border:1px solid #fff;box-shadow:0 0 60px rgba(255,255,255,.12);opacity:0;transition:opacity .25s,transform .25s}
- #infoWin.on{display:flex;opacity:1;transform:translate(-50%,-50%) scale(1)} #infoWin .pic{width:220px;min-height:220px;border-right:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.08),transparent 70%)}
- #infoWin .pic svg{width:120px;height:120px;filter:drop-shadow(0 0 14px rgba(255,255,255,.35));animation:ifl 3s ease-in-out infinite} @keyframes ifl{50%{transform:translateY(-6px)}}
- #infoWin .pic::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 4px);pointer-events:none}
- #infoWin .txt{flex:1;padding:24px 26px;display:flex;flex-direction:column;gap:12px} #infoWin .k{font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.5)} #infoWin .t{font-size:22px;letter-spacing:3px}
- #infoWin .b{font-size:13px;line-height:1.7;color:#ddd;white-space:pre-wrap;flex:1} #infoWin .f{font-size:10px;letter-spacing:2.5px;color:rgba(255,255,255,.5);animation:ibl 1.2s steps(2) infinite} @keyframes ibl{50%{opacity:.35}}`;
+const ist=document.createElement('style'); ist.textContent=`#infoWin{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:57;width:min(500px,88vw);display:none;font-family:"IBM Plex Mono",ui-monospace,monospace}
+ #infoWin.on{display:block;animation:iwIn .55s cubic-bezier(.2,1.3,.3,1)} @keyframes iwIn{from{transform:translate(-50%,-38%) rotate(-3deg);opacity:0}}
+ #infoWin .pg{position:relative;background:#f2f2f2;color:#000;padding:24px 28px 20px 30px;clip-path:polygon(0 0,calc(100% - 44px) 0,100% 44px,100% 100%,0 100%)}
+ #infoWin .fold{position:absolute;right:0;top:0;width:44px;height:44px;background:linear-gradient(225deg,#000 50%,#bdbdbd 50%)} #infoWin .strip{position:absolute;left:0;top:0;bottom:0;width:8px;background:#000}
+ #infoWin .hd{display:flex;align-items:center;gap:14px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px dashed rgba(0,0,0,.35);padding-right:30px}
+ #infoWin .pic{width:52px;height:52px;flex:none;background:#000;display:flex;align-items:center;justify-content:center} #infoWin .pic svg{width:34px;height:34px;display:block}
+ #infoWin .k{display:inline-block;font-size:10px;letter-spacing:3px;background:#000;color:#fff;padding:4px 9px;margin-bottom:6px} #infoWin .t{font-size:20px;letter-spacing:2.5px;font-weight:600;line-height:1.2}
+ #infoWin .b{font-size:12.5px;line-height:1.75;color:#222;white-space:pre-wrap}
+ #infoWin .lines{margin-top:16px;border-top:1px solid rgba(0,0,0,.25);padding-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:9.5px;letter-spacing:2px;color:#555}
+ #infoWin .stamp{border:2px solid #000;font-size:10px;letter-spacing:3px;padding:2px 8px;transform:rotate(-8deg);opacity:.75;font-weight:600;color:#000}
+ #infoWin .f{margin-top:12px;text-align:center;font-size:10px;letter-spacing:2.5px;color:rgba(255,255,255,.55);animation:ibl 1.2s steps(2) infinite} @keyframes ibl{50%{opacity:.35}}`;
 document.head.appendChild(ist);
-function openInfo(o){ PL.info=o; iw.innerHTML=''; const pic=document.createElement('div'); pic.className='pic'; const kind=o.kind||'general';
-  pic.innerHTML=`<svg viewBox="0 0 24 24">${ICON[kind]||ICON.general}</svg>`;
-  const t=document.createElement('div'); t.className='txt'; const k=document.createElement('div'); k.className='k'; k.textContent='INFO · '+((INFO_KINDS.find(x=>x[0]===kind)||[])[1]||'GENERAL');
-  const tt=document.createElement('div'); tt.className='t'; tt.textContent=(o.title||'').toUpperCase(); const bb=document.createElement('div'); bb.className='b'; bb.textContent=o.text||'';
-  const ff=document.createElement('div'); ff.className='f'; ff.textContent='MOVE · SPACE · E  —  CONTINUE'; t.append(k,tt,bb,ff); iw.append(pic,t); iw.classList.add('on'); beep(880,.05,'sine',.04); setTimeout(()=>beep(1320,.07,'sine',.03),70); }
+function openInfo(o){ PL.info=o; iw.innerHTML=''; const kind=o.kind||'general'; const kn=(INFO_KINDS.find(x=>x[0]===kind)||[])[1]||'GENERAL';
+  const num='#'+String((PL.infoN=(PL.infoN||0)+1)).padStart(2,'0');
+  const pg=document.createElement('div'); pg.className='pg';
+  pg.innerHTML=`<div class="fold"></div><div class="strip"></div><div class="hd"><div class="pic"><svg viewBox="0 0 24 24" style="color:#fff">${(ICON[kind]||ICON.general).replace(/"#fff"/g,'"currentColor"')}</svg></div><div><div class="k"></div><div class="t"></div></div></div><div class="b"></div><div class="lines"><span>SEED · NOTE</span><span class="stamp">READ</span><span>${num}</span></div>`;
+  pg.querySelector('.k').textContent='NOTE · '+kn; pg.querySelector('.t').textContent=(o.title||'').toUpperCase(); pg.querySelector('.b').textContent=o.text||'';
+  const ff=document.createElement('div'); ff.className='f'; ff.textContent='MOVE · SPACE · E  —  CONTINUE'; iw.append(pg,ff); iw.classList.add('on'); beep(880,.05,'sine',.04); setTimeout(()=>beep(1320,.07,'sine',.03),70); }
 function closeInfo(){ PL.info=null; iw.classList.remove('on'); window.focus(); }
 PL.closeInfo=closeInfo;
 function closeObj(){ PL.modal=null; om.classList.remove('on'); om.innerHTML=''; window.focus(); }
