@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SEED — info window · 4 versions</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;cursor:crosshair}
+body{background:#000;color:#f2f2f2;font-family:"IBM Plex Mono",ui-monospace,monospace;min-height:100vh}
+header{padding:18px 24px;border-bottom:1px solid rgba(255,255,255,.15);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:12px;letter-spacing:4px;font-weight:400;margin-right:auto}
+.tab{font:inherit;font-size:11px;letter-spacing:2px;background:none;color:#aaa;border:1px solid rgba(255,255,255,.25);padding:8px 14px}
+.tab.on{color:#000;background:#fff;border-color:#fff}
+.kinds{display:flex;gap:6px}
+.kinds button{font:inherit;font-size:10px;letter-spacing:1.5px;background:none;color:#888;border:1px solid rgba(255,255,255,.18);padding:6px 9px}
+.kinds button.on{color:#fff;border-color:#fff}
+#stage{position:relative;height:calc(100vh - 62px);overflow:hidden}
+#map{position:absolute;inset:0;width:100%;height:100%}
+#note{position:absolute;left:24px;bottom:18px;font-size:10px;letter-spacing:2px;color:rgba(255,255,255,.4)}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .35s;pointer-events:none}
+.dim.on{opacity:1}
+.win{display:none}
+@keyframes blink{50%{opacity:.3}}
+.foot{font-size:10px;letter-spacing:2.5px;color:rgba(255,255,255,.5);animation:blink 1.2s steps(2) infinite}
+
+/* ---------- A · TERMINAL ---------- */
+#A{position:absolute;left:50%;top:50%;width:min(640px,90vw);transform:translate(-50%,-50%);border:1px solid #fff;background:#000;box-shadow:0 0 0 4px #000,0 0 0 5px rgba(255,255,255,.25)}
+#A.on{display:block;animation:aOpen .45s steps(6)}
+@keyframes aOpen{0%{clip-path:inset(49% 0 49% 0)}60%{clip-path:inset(0 0 0 0);opacity:.6}100%{opacity:1}}
+#A .bar{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#fff;color:#000;font-size:10px;letter-spacing:2.5px;font-weight:600}
+#A .bar .sq{margin-left:auto;display:flex;gap:5px}#A .bar .sq i{width:8px;height:8px;border:1.5px solid #000;display:block}
+#A .body{padding:22px 24px 18px;display:grid;grid-template-columns:86px 1fr;gap:20px}
+#A .ico{width:86px;height:86px;border:1px dashed rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center}
+#A .ico svg{width:54px;height:54px}
+#A .path{font-size:10px;letter-spacing:1.5px;color:rgba(255,255,255,.45);margin-bottom:8px}
+#A .t{font-size:19px;letter-spacing:3px;margin-bottom:10px}
+#A .b{font-size:13px;line-height:1.75;color:#ddd;min-height:68px;white-space:pre-wrap}
+#A .b .cur{display:inline-block;width:8px;height:14px;background:#fff;vertical-align:-2px;animation:blink .8s steps(2) infinite}
+#A .ft{border-top:1px dashed rgba(255,255,255,.25);padding:10px 24px;display:flex;justify-content:space-between;font-size:10px;letter-spacing:2px;color:rgba(255,255,255,.45)}
+
+/* ---------- B · HOLO ---------- */
+#B{position:absolute;left:50%;top:50%;width:min(700px,90vw);transform:translate(-50%,-50%);padding:34px 40px;text-align:center}
+#B.on{display:block}
+#B .cn{position:absolute;width:26px;height:26px;border-color:#fff;border-style:solid;transition:all .5s cubic-bezier(.2,.9,.2,1)}
+#B .cn.tl{left:0;top:0;border-width:2px 0 0 2px}#B .cn.tr{right:0;top:0;border-width:2px 2px 0 0}
+#B .cn.bl{left:0;bottom:0;border-width:0 0 2px 2px}#B .cn.br{right:0;bottom:0;border-width:0 2px 2px 0}
+#B.pre .cn.tl,#B.pre .cn.bl{left:48%}#B.pre .cn.tr,#B.pre .cn.br{right:48%}
+#B .fill{position:absolute;inset:6px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));transition:opacity .4s .3s;overflow:hidden}
+#B .fill::after{content:'';position:absolute;left:0;right:0;height:40%;background:linear-gradient(180deg,transparent,rgba(255,255,255,.07),transparent);animation:scan 3.2s linear infinite}
+@keyframes scan{from{top:-40%}to{top:100%}}
+#B.pre .fill,#B.pre .in{opacity:0}
+#B .in{position:relative;transition:opacity .4s .35s}
+#B .ring{width:116px;height:116px;margin:0 auto 18px;position:relative;display:flex;align-items:center;justify-content:center}
+#B .ring::before{content:'';position:absolute;inset:0;border:1px dashed rgba(255,255,255,.45);border-radius:50%;animation:spin 14s linear infinite}
+#B .ring::after{content:'';position:absolute;inset:12px;border:1px solid rgba(255,255,255,.18);border-radius:50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+#B .ring svg{width:58px;height:58px;filter:drop-shadow(0 0 12px rgba(255,255,255,.4));animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+#B .k{font-size:10px;letter-spacing:5px;color:rgba(255,255,255,.5);margin-bottom:8px}
+#B .t{font-size:24px;letter-spacing:6px;margin-bottom:14px}
+#B .ln{width:60px;height:1px;background:#fff;margin:0 auto 14px;opacity:.6}
+#B .b{font-size:13px;line-height:1.8;color:#ddd;max-width:520px;margin:0 auto 18px;white-space:pre-wrap}
+
+/* ---------- C · FILE PAGE ---------- */
+#C{position:absolute;left:50%;top:50%;width:min(470px,88vw);transform:translate(-50%,-50%)}
+#C.on{display:block;animation:cIn .55s cubic-bezier(.2,1.3,.3,1)}
+@keyframes cIn{from{transform:translate(-50%,-38%) rotate(-3deg);opacity:0}}
+#C .pg{position:relative;background:#f2f2f2;color:#000;padding:26px 28px 22px;clip-path:polygon(0 0,calc(100% - 44px) 0,100% 44px,100% 100%,0 100%)}
+#C .fold{position:absolute;right:0;top:0;width:44px;height:44px;background:linear-gradient(225deg,#000 50%,#bdbdbd 50%)}
+#C .strip{position:absolute;left:0;top:0;bottom:0;width:8px;background:#000}
+#C .k{display:inline-block;font-size:10px;letter-spacing:3px;background:#000;color:#fff;padding:4px 9px;margin-bottom:16px}
+#C .row{display:flex;gap:16px;align-items:flex-start}
+#C .ico{width:64px;height:64px;flex:none;border:1.5px solid #000;display:flex;align-items:center;justify-content:center;background:#000}
+#C .ico svg{width:42px;height:42px}
+#C .t{font-size:20px;letter-spacing:2.5px;font-weight:600;margin-bottom:8px;line-height:1.2}
+#C .b{font-size:12.5px;line-height:1.75;color:#222;white-space:pre-wrap}
+#C .lines{margin-top:16px;border-top:1px solid rgba(0,0,0,.25);padding-top:10px;display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:2px;color:#555}
+#C .stamp{position:absolute;right:26px;bottom:44px;border:2px solid #000;font-size:10px;letter-spacing:3px;padding:3px 8px;transform:rotate(-8deg);opacity:.75;font-weight:600}
+#C .under{margin-top:12px;text-align:center}
+
+/* ---------- D · SUBTITLE BAND ---------- */
+#D{position:absolute;left:0;right:0;bottom:0}
+#D.on{display:block}
+#D .band{position:relative;margin:0 auto 34px;width:min(980px,94vw);display:flex;align-items:stretch;background:rgba(0,0,0,.92);border-top:1px solid #fff;border-bottom:1px solid #fff;animation:dIn .4s cubic-bezier(.2,.9,.2,1)}
+@keyframes dIn{from{transform:translateY(40px);opacity:0}}
+#D .ico{width:110px;flex:none;display:flex;align-items:center;justify-content:center;border-right:1px solid rgba(255,255,255,.25);position:relative}
+#D .ico svg{width:52px;height:52px}
+#D .ico::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)}
+#D .tx{flex:1;padding:16px 22px}
+#D .k{font-size:9.5px;letter-spacing:3px;color:rgba(255,255,255,.45)}
+#D .t{font-size:16px;letter-spacing:3px;margin:4px 0 6px}
+#D .b{font-size:13px;line-height:1.7;color:#e6e6e6;white-space:pre-wrap;min-height:22px}
+#D .go{width:120px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-left:1px solid rgba(255,255,255,.25)}
+#D .go .arr{font-size:20px;animation:bobx 1s ease-in-out infinite}@keyframes bobx{50%{transform:translateY(4px)}}
+#D .prog{position:absolute;left:0;bottom:-1px;height:2px;background:#fff;width:0}
+#D .tick{position:absolute;top:-1px;width:12px;height:12px;border-top:1px solid #fff}
+</style></head><body>
+<header>
+  <h1>SEED · INFO WINDOW · 4 VERSIONS</h1>
+  <div class="kinds" id="kinds"></div>
+  <button class="tab on" data-v="A">A · TERMINAL</button>
+  <button class="tab" data-v="B">B · HOLO</button>
+  <button class="tab" data-v="C">C · FILE PAGE</button>
+  <button class="tab" data-v="D">D · SUBTITLE</button>
+</header>
+<div id="stage">
+  <canvas id="map"></canvas>
+  <div class="dim" id="dim"></div>
+
+  <div class="win" id="A">
+    <div class="bar"><span id="Ak">INFO.TXT</span><span class="sq"><i></i><i></i></span></div>
+    <div class="body"><div class="ico" id="Ai"></div>
+      <div><div class="path" id="Ap"></div><div class="t" id="At"></div><div class="b" id="Ab"></div></div></div>
+    <div class="ft"><span class="foot">MOVE · SPACE · E — CONTINUE</span><span id="An">1 / 1</span></div>
+  </div>
+
+  <div class="win" id="B">
+    <i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>
+    <div class="fill"></div>
+    <div class="in"><div class="ring" id="Bi"></div><div class="k" id="Bk"></div><div class="t" id="Bt"></div><div class="ln"></div><div class="b" id="Bb"></div><div class="foot">MOVE · SPACE · E — CONTINUE</div></div>
+  </div>
+
+  <div class="win" id="C">
+    <div class="pg"><div class="fold"></div><div class="strip"></div>
+      <div class="k" id="Ck"></div>
+      <div class="row"><div class="ico" id="Ci"></div><div><div class="t" id="Ct"></div><div class="b" id="Cb"></div></div></div>
+      <div class="lines"><span>SEED · NOTE</span><span id="Cn"></span></div>
+      <div class="stamp">READ</div>
+    </div>
+    <div class="under foot">MOVE · SPACE · E — CONTINUE</div>
+  </div>
+
+  <div class="win" id="D">
+    <div class="band"><i class="tick" style="left:-1px;border-left:1px solid #fff"></i><i class="tick" style="right:-1px;border-right:1px solid #fff"></i>
+      <div class="ico" id="Di"></div>
+      <div class="tx"><div class="k" id="Dk"></div><div class="t" id="Dt"></div><div class="b" id="Db"></div></div>
+      <div class="go"><span class="arr">▾</span><span class="foot" style="font-size:9px;text-align:center">MOVE ·<br>SPACE</span></div>
+      <div class="prog" id="Dp"></div>
+    </div>
+  </div>
+  <div id="note">PRESS SPACE / AN ARROW TO CLOSE · CLICK ANYWHERE TO SHOW AGAIN</div>
+</div>
+<script>
+const ICON={
+ general:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 10.5v6.5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7.3" r="1.3" fill="currentColor"/>',
+ key:'<circle cx="7.5" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.7 12H21M18 12v3.5M21 12v4.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+ portal:'<ellipse cx="12" cy="12" rx="9" ry="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><ellipse cx="12" cy="12" rx="4.5" ry="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+ av:'<path d="M12 3 21 19H3z" fill="none" stroke="#ff3b47" stroke-width="1.8"/><path d="M12 9v5M12 16v1.5" stroke="#ff3b47" stroke-width="1.8"/>'};
+const SAMPLES={
+ general:{k:'GENERAL',t:'ENTRY',b:'you are inside the map now.\nmove with the arrows. reach the core.'},
+ key:{k:'KEY',t:'ACCESS KEY',b:'some roads are locked.\nfind the key that matches the lock, then walk through.'},
+ portal:{k:'PORTAL',t:'LAYERS',b:'this ring folds the map.\nstep on it to drop into the layer below.'},
+ av:{k:'ANTIVIRUS',t:'DO NOT TOUCH',b:'it walks the same road again and again.\nlearn its loop. cross behind it.'}};
+let kind='key', v='A', typer=null;
+const $=id=>document.getElementById(id);
+const svg=(k,col)=>`<svg viewBox="0 0 24 24" style="color:${col}">${ICON[k]}</svg>`;
+function type(el,text,ms=16,cur){ clearInterval(typer); el.textContent=''; let i=0; const c=cur?'<span class="cur"></span>':'';
+  typer=setInterval(()=>{ i++; el.innerHTML=text.slice(0,i).replace(/</g,'&lt;')+c; if(i>=text.length) clearInterval(typer); },ms); }
+function show(){ const s=SAMPLES[kind]; document.querySelectorAll('.win').forEach(w=>w.classList.remove('on')); $('dim').classList.add('on');
+  if(v==='A'){ $('Ak').textContent='INFO · '+s.k; $('Ai').innerHTML=svg(kind,'#fff'); $('Ap').textContent='~/sys/notes/'+s.t.toLowerCase().replace(/ /g,'_')+'.txt'; $('At').textContent=s.t; type($('Ab'),s.b,18,true); }
+  if(v==='B'){ $('Bi').innerHTML=svg(kind,'#fff'); $('Bk').textContent='INFO · '+s.k; $('Bt').textContent=s.t; $('Bb').textContent=s.b; $('B').classList.add('pre'); requestAnimationFrame(()=>requestAnimationFrame(()=>$('B').classList.remove('pre'))); }
+  if(v==='C'){ $('Ck').textContent='NOTE · '+s.k; $('Ci').innerHTML=svg(kind,'#fff'); $('Ct').textContent=s.t; $('Cb').textContent=s.b; $('Cn').textContent='#0'+(Object.keys(SAMPLES).indexOf(kind)+1); }
+  if(v==='D'){ $('Di').innerHTML=svg(kind,'#fff'); $('Dk').textContent='INFO · '+s.k; $('Dt').textContent=s.t; type($('Db'),s.b,22); const p=$('Dp'); p.style.transition='none'; p.style.width='0'; requestAnimationFrame(()=>{ p.style.transition='width '+(s.b.length*22/1000)+'s linear'; p.style.width='100%'; }); }
+  $(v).classList.add('on'); }
+function hide(){ document.querySelectorAll('.win').forEach(w=>w.classList.remove('on')); $('dim').classList.remove('on'); }
+document.querySelectorAll('.tab').forEach(b=>b.onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b)); v=b.dataset.v; show(); });
+Object.keys(SAMPLES).forEach(k=>{ const b=document.createElement('button'); b.textContent=SAMPLES[k].k; b.className=k===kind?'on':''; b.onclick=e=>{ e.stopPropagation(); kind=k; document.querySelectorAll('#kinds button').forEach(x=>x.classList.toggle('on',x===b)); show(); }; $('kinds').appendChild(b); });
+$('stage').onclick=()=>show();
+addEventListener('keydown',e=>{ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyE','Enter','Escape','KeyW','KeyA','KeyS','KeyD'].includes(e.code)){ e.preventDefault(); hide(); } });
+/* faint map behind */
+const c=$('map'), g=c.getContext('2d');
+function drawMap(){ c.width=c.clientWidth; c.height=c.clientHeight; const s=64, ox=(c.width%s)/2, oy=(c.height%s)/2; g.fillStyle='rgba(255,255,255,.18)';
+  for(let x=ox;x<c.width;x+=s) for(let y=oy;y<c.height;y+=s) g.fillRect(x-1,y-1,2,2);
+  g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=1.5; const P=[[3,3],[6,3],[6,6],[9,6],[9,4],[12,4],[12,8],[15,8]]; g.beginPath(); P.forEach(([i,j],n)=>{ const x=ox+i*s,y=oy+j*s; n?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke();
+  P.forEach(([i,j])=>{ g.fillStyle='#fff'; g.fillRect(ox+i*s-4,oy+j*s-4,8,8); });
+  g.strokeStyle='#fff'; g.beginPath(); g.arc(ox+6*s,oy+6*s,14,0,7); g.stroke(); }
+addEventListener('resize',drawMap); drawMap(); setTimeout(show,400);
+</script></body></html>
