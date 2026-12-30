@@ -35,6 +35,21 @@
   .tool svg{width:22px;height:22px}
   .tool span{font-size:8.5px;letter-spacing:1px}
   .tool i{position:absolute;right:3px;top:2px;font-style:normal;font-size:8px;color:var(--dim)}
+  .tool.more:after{content:"";position:absolute;right:3px;bottom:3px;border:4px solid transparent;border-right-color:#ff3b47;border-bottom-color:#ff3b47}
+  .tool b.pre{position:absolute;left:3px;top:2px;font-size:6.5px;letter-spacing:.5px;color:#ff3b47;font-weight:400}
+  #fly{position:fixed;z-index:60;background:rgba(6,6,6,.97);border:1px solid #ff3b47;display:none;flex-direction:column;min-width:230px;box-shadow:0 10px 30px rgba(0,0,0,.7)}
+  #fly.on{display:flex}
+  #fly .fh{font-size:9px;letter-spacing:2px;color:#ff3b47;padding:7px 10px;border-bottom:1px solid rgba(255,59,71,.3)}
+  #fly .fi{padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;border-left:2px solid transparent}
+  #fly .fi:hover{background:rgba(255,59,71,.12);border-left-color:#ff3b47}
+  #fly .fi b{font-size:11px;letter-spacing:1.5px;color:#fff;font-weight:400}
+  #fly .fi span{font-size:9.5px;color:rgba(255,255,255,.55)}
+  #fly .fi.on b{color:#ff3b47}
+  #enBody label{display:flex;align-items:center;gap:7px;color:#ddd;cursor:pointer}
+  #enBody .sub{font-size:9.5px;color:rgba(255,255,255,.45);line-height:1.5}
+  #enBody .hd{font-size:9px;letter-spacing:1.5px;color:rgba(255,255,255,.55);margin-top:4px}
+  #enBody input[type=number]{width:52px}
+  #enBody button{font-size:10px;padding:4px 8px}
   .sep{width:44px;height:1px;background:var(--line);margin:4px 0}
   /* option strip */
   #opts{position:fixed;left:76px;right:300px;bottom:0;height:44px;display:flex;align-items:center;gap:14px;padding:0 16px;background:rgba(0,0,0,.9);border-top:1px solid var(--line);z-index:4;color:#ddd;letter-spacing:.5px}
@@ -97,6 +112,7 @@
 <div id="layers"></div>
 <div id="tools"></div>
 <div id="opts"></div>
+<div id="fly"></div>
 <div id="side">
   <div><h3>LEVEL</h3></div>
   <div class="row"><span>time limit (s)</span><input id="time" type="number" min="10" max="999" style="width:80px"></div>
@@ -117,6 +133,10 @@
     <div class="row"><span style="font-size:10px;letter-spacing:1.5px;color:rgba(255,255,255,.55)">PIECE</span><input id="objName" placeholder="voice · picture · data…" style="width:170px" maxlength="40"></div>
     <div id="objCount" style="font-size:10px;color:rgba(255,255,255,.5);letter-spacing:.5px;line-height:1.5"></div>
     <textarea id="objDoes" style="height:70px;resize:vertical;line-height:1.5" placeholder="note for Claude (optional)"></textarea>
+  </div>
+  <div id="enBox" style="display:none;border:1px solid #ff3b47;padding:12px;flex-direction:column;gap:9px">
+    <div class="row"><h3 style="color:#ff3b47" id="enTitle">ANTIVIRUS</h3><button id="enDel" style="font-size:9px;padding:3px 8px">DELETE</button></div>
+    <div id="enBody" style="display:flex;flex-direction:column;gap:8px;font-size:11px"></div>
   </div>
   <div><h3>CONTENTS</h3></div>
   <div class="cnt" id="cnt"></div>
@@ -170,7 +190,7 @@ function removeNode(k){
   L.nodes=L.nodes.filter(n=>n!==k); NODESET.delete(k);
   L.links=L.links.filter(x=>x.a!==k&&x.b!==k);
   if(L.entry===k) L.entry=null; if(L.core===k) L.core=null;
-  L.frags=L.frags.filter(f=>f!==k); L.keys=(L.keys||[]).filter(f=>f!==k); L.objs=(L.objs||[]).filter(o=>o.at!==k); L.infos=(L.infos||[]).filter(o=>o.at!==k); if(SEL&&SEL.at===k) SEL=null; L.locks=L.locks.filter(f=>f!==k); L.hunters=L.hunters.filter(f=>f!==k);
+  L.frags=L.frags.filter(f=>f!==k); L.keys=(L.keys||[]).filter(f=>f!==k); L.objs=(L.objs||[]).filter(o=>o.at!==k); L.infos=(L.infos||[]).filter(o=>o.at!==k); if(SEL&&SEL.at===k) SEL=null; L.locks=L.locks.filter(f=>f!==k); L.hunters=L.hunters.filter(f=>f!==k); if(L.hunterOpts){ delete L.hunterOpts[k]; Object.values(L.hunterOpts).forEach(o=>{ if(o.end===k) o.end=null; }); } (L.avs||[]).forEach(a=>{ if(a.end===k) a.end=null; });
   const [i,j,l]=parse(k); L.portals=L.portals.filter(p=>!(p.i===i&&p.j===j&&(p.a===l||p.b===l)));
   L.avs=L.avs.filter(a=>!a.route.includes(k));
 }
@@ -241,12 +261,37 @@ const TOOLS=[
  ['erase','ERASE','R','click a node or a link to remove it (and everything on it)'],
  ['pan','MOVE','M','drag to move the view · also: right-drag or space-drag anywhere, wheel to zoom'],
 ];
-let SEL=null, tool='dot', gapLen=4, portalTo=1, avDraft=null;
+let SEL=null, tool='dot', gapLen=4, portalTo=1, avDraft=null, endPick=null;
+/* kinds of antivirus and hunter: long-press their tool button to choose one (every option can be changed after placing) */
+const PRESETS={
+  av:[ ['reset','RESET','walks its loop · goes back to its start when you are caught',{reset:true}],
+       ['patrol','PATROL','walks its loop forever · keeps going when you are caught',{reset:false}],
+       ['oneway','ONE-WAY','walks its line once and vanishes at the last node',{reset:true,oneway:true}] ],
+  hunter:[ ['sleeper','SLEEPER','dormant · wakes when you take a fragment',{active:false,wake:['frag'],near:3,sec:10}],
+           ['awake','AWAKE','hunts you from the first second',{active:true,wake:[],near:3,sec:10}],
+           ['guard','GUARD','dormant · wakes when you come within 3 steps',{active:false,wake:['near'],near:3,sec:10}] ] };
+let preset={av:'reset', hunter:'sleeper'};
+const presetOf=t=>PRESETS[t].find(p=>p[0]===preset[t]);
+/* hunter settings live beside the list of hunters, keyed by node */
+const hOpt=k=>{ L.hunterOpts=L.hunterOpts||{}; if(!L.hunterOpts[k]) L.hunterOpts[k]={active:false,wake:['frag'],near:3,sec:10,end:null}; return L.hunterOpts[k]; };
 function buildTools(){ const box=$('#tools'); box.innerHTML='';
   TOOLS.forEach(t=>{ if(t==='|'){ const s=document.createElement('div'); s.className='sep'; box.appendChild(s); return; }
     const d=document.createElement('div'); d.className='tool'+(tool===t[0]?' on':''); d.title=t[3];
-    d.innerHTML=`<svg viewBox="0 0 24 24">${ICON[t[0]]}</svg><span>${t[1]}</span><i>${t[2]}</i>`; d.onclick=()=>setTool(t[0]); box.appendChild(d); }); }
-function setTool(t){ if(avDraft && t!=='av') avDraft=null; tool=t; buildTools(); opts(); }
+    const hasMore=!!PRESETS[t[0]]; if(hasMore) d.classList.add('more');
+    d.innerHTML=`<svg viewBox="0 0 24 24">${ICON[t[0]]}</svg><span>${t[1]}</span><i>${t[2]}</i>${hasMore?`<b class="pre">${presetOf(t[0])[1]}</b>`:''}`;
+    if(hasMore){ let hold=null, long=false;
+      d.onpointerdown=e=>{ long=false; hold=setTimeout(()=>{ long=true; flyout(t[0], d); }, 420); };
+      d.onpointerup=d.onpointerleave=()=>{ clearTimeout(hold); };
+      d.oncontextmenu=e=>{ e.preventDefault(); flyout(t[0], d); };
+      d.onclick=()=>{ if(!long) setTool(t[0]); };
+    } else d.onclick=()=>setTool(t[0]);
+    box.appendChild(d); }); }
+function flyout(t, el){ const f=$('#fly'), r=el.getBoundingClientRect();
+  f.innerHTML=`<div class="fh">${t==='av'?'ANTIVIRUS':'HUNTER'} · TYPE</div>`+PRESETS[t].map(p=>`<div class="fi ${preset[t]===p[0]?'on':''}" data-p="${p[0]}"><b>${p[1]}</b><span>${p[2]}</span></div>`).join('');
+  f.style.left=(r.right+6)+'px'; f.style.top=Math.min(innerHeight-200,r.top)+'px'; f.classList.add('on');
+  f.querySelectorAll('.fi').forEach(x=>x.onclick=()=>{ preset[t]=x.dataset.p; f.classList.remove('on'); setTool(t); toast(`${t==='av'?'antivirus':'hunter'} type · ${presetOf(t)[1].toLowerCase()} · ${presetOf(t)[2]}`); }); }
+addEventListener('pointerdown',e=>{ const f=$('#fly'); if(f.classList.contains('on') && !f.contains(e.target) && !e.target.closest('.tool.more')) f.classList.remove('on'); },true);
+function setTool(t){ if(avDraft && t!=='av') avDraft=null; endPick=null; tool=t; buildTools(); opts(); }
 function opts(){ const t=TOOLS.find(x=>x[0]===tool), o=$('#opts'); o.innerHTML='';
   const b=document.createElement('b'); b.textContent=t[1]; o.appendChild(b);
   const s=document.createElement('span'); s.textContent=t[3]; o.appendChild(s);
@@ -256,6 +301,8 @@ function opts(){ const t=TOOLS.find(x=>x[0]===tool), o=$('#opts'); o.innerHTML='
     const op=document.createElement('option'); op.value='new'; op.textContent='+ new layer'; sel.appendChild(op);
     if(L.layers.length===1) sel.value='new'; else if(+sel.value!==portalTo) portalTo=+sel.value;
     sel.onchange=()=>{ portalTo= sel.value==='new'?'new':+sel.value; }; if(L.layers.length===1) portalTo='new'; w.appendChild(sel); o.appendChild(w); }
+  if(endPick){ const w=document.createElement('span'); w.style.color=RED; w.textContent='· click the node where it vanishes (ESC cancels)'; o.appendChild(w); }
+  else if(PRESETS[tool]){ const w=document.createElement('span'); w.style.color=RED; w.textContent=`· type: ${presetOf(tool)[1]} (hold the button to change) · click one you placed to edit it`; o.appendChild(w); }
   if(tool==='av' && avDraft){ const w=document.createElement('span'); w.style.color=RED; w.textContent=`· route: ${avDraft.length} step${avDraft.length>1?'s':''}`; o.appendChild(w); }
 }
 
@@ -305,7 +352,12 @@ let pendingA=null;
 cv.addEventListener('wheel',e=>{ e.preventDefault(); const before=toW(e.offsetX,e.offsetY); cam.z=Math.max(.35,Math.min(4,cam.z*Math.exp(-e.deltaY*.0015))); const after=toW(e.offsetX,e.offsetY); cam.x+=before.x-after.x; cam.y+=before.y-after.y; },{passive:false});
 
 function place(p){
-  const k=p.k; snap();
+  const k=p.k;
+  if(endPick){ if(!NODESET.has(k)){ toast('the end must be on a node'); return; } snap(); endPick.set(k); endPick=null; touch(); opts(); enUI(); toast('end point set · it vanishes when it reaches this node'); return; }
+  // clicking an enemy you placed (with its own tool) selects it for editing
+  if(tool==='hunter' && L.hunters.includes(k)){ SEL={enemy:'hunter',k}; objUI(); enUI(); return; }
+  if(tool==='av' && !avDraft){ const a=L.avs.find(a=>a.route[0]===k); if(a){ SEL={enemy:'av',a}; objUI(); enUI(); return; } }
+  snap();
   if(tool==='entry'){ addNode(k); L.entry= L.entry===k?null:k; }
   if(tool==='core'){ addNode(k); L.core= L.core===k?null:k; }
   if(tool==='frag'){ addNode(k); L.frags= L.frags.includes(k)? L.frags.filter(x=>x!==k) : [...L.frags,k]; }
@@ -317,7 +369,7 @@ function place(p){
     SEL=o; objUI(); touch(); return; }
   if(tool==='key'){ addNode(k); L.keys=L.keys||[]; L.keys= L.keys.includes(k)? L.keys.filter(x=>x!==k) : [...L.keys,k]; }
   if(tool==='lock'){ addNode(k); L.locks= L.locks.includes(k)? L.locks.filter(x=>x!==k) : [...L.locks,k]; }
-  if(tool==='hunter'){ addNode(k); L.hunters= L.hunters.includes(k)? L.hunters.filter(x=>x!==k) : [...L.hunters,k]; }
+  if(tool==='hunter'){ addNode(k); L.hunters=[...L.hunters,k]; L.hunterOpts=L.hunterOpts||{}; L.hunterOpts[k]={...JSON.parse(JSON.stringify(presetOf('hunter')[3])),end:null}; SEL={enemy:'hunter',k}; objUI(); enUI(); }
   if(tool==='portal'){
     const ex=L.portals.find(q=>q.i===p.i&&q.j===p.j&&(q.a===cur||q.b===cur));
     if(ex){ L.portals=L.portals.filter(q=>q!==ex); }
@@ -333,8 +385,50 @@ function place(p){
 }
 function finishAV(){ if(!avDraft||avDraft.length<2){ avDraft=null; opts(); return; } snap();
   let r=[...avDraft]; if(!adj(r[r.length-1],r[0]) || r.length<3 && r.length>1 && !(r.length===2)) { /* walk back the same way */ }
+  const pr=presetOf('av')[3];
+  if(pr.oneway){ const a={route:r, reset:pr.reset, oneway:true, end:r[r.length-1]}; L.avs.push(a); avDraft=null; SEL={enemy:'av',a}; touch(); opts(); ui(); objUI(); enUI(); toast(`one-way antivirus · ${r.length} steps · vanishes at the last node`); return; }
   if(!adj(r[r.length-1],r[0])) r=[...r, ...r.slice(1,-1).reverse()];
-  L.avs.push({route:r}); avDraft=null; touch(); opts(); ui(); toast(`antivirus added · ${r.length}-step loop`); }
+  const a={route:r, reset:pr.reset, end:null}; L.avs.push(a); avDraft=null; SEL={enemy:'av',a}; touch(); opts(); ui(); objUI(); enUI(); toast(`antivirus added · ${r.length}-step loop`); }
+/* ---------- the settings of one antivirus / hunter ---------- */
+function enUI(){ const b=$('#enBox');
+  if(!SEL||!SEL.enemy){ b.style.display='none'; return; }
+  if(SEL.enemy==='hunter' && !L.hunters.includes(SEL.k)){ SEL=null; b.style.display='none'; return; }
+  if(SEL.enemy==='av' && !L.avs.includes(SEL.a)){ SEL=null; b.style.display='none'; return; }
+  b.style.display='flex'; const body=$('#enBody'); body.innerHTML='';
+  const H=(t)=>{ const d=document.createElement('div'); d.className='hd'; d.textContent=t; body.appendChild(d); };
+  const chk=(label,on,fn,sub)=>{ const l=document.createElement('label'); const c=document.createElement('input'); c.type='checkbox'; c.checked=!!on; c.onchange=()=>{ snap(); fn(c.checked); touch(); enUI(); }; l.append(c,document.createTextNode(label)); body.appendChild(l); if(sub){ const s=document.createElement('div'); s.className='sub'; s.textContent=sub; body.appendChild(s); } return l; };
+  const num=(lab,val,min,max,fn)=>{ const l=document.createElement('label'); l.style.paddingLeft='22px'; const n=document.createElement('input'); n.type='number'; n.min=min; n.max=max; n.value=val; n.oninput=()=>{ fn(Math.max(min,Math.min(max,+n.value||min))); touch(); }; l.append(document.createTextNode(lab),n); body.appendChild(l); };
+  const endRow=(cur,set)=>{ const row=document.createElement('div'); row.className='row'; const s=document.createElement('span'); s.textContent=cur?`vanishes at ${cur}`:'never vanishes'; s.style.color=cur?'#ff3b47':'rgba(255,255,255,.55)';
+    const pickB=document.createElement('button'); pickB.textContent=cur?'MOVE END':'SET END'; pickB.onclick=()=>{ endPick={set}; opts(); toast('click the node where it vanishes'); };
+    row.append(s,pickB); body.appendChild(row); if(cur){ const c=document.createElement('button'); c.textContent='✕ NO END'; c.onclick=()=>{ snap(); set(null); touch(); enUI(); }; body.appendChild(c); } };
+  if(SEL.enemy==='av'){ const a=SEL.a, ix=L.avs.indexOf(a);
+    $('#enTitle').textContent='ANTIVIRUS · AV-'+String(ix+1).padStart(2,'0');
+    H('ROUTE'); { const d=document.createElement('div'); d.className='sub'; d.textContent=`${a.route.length} steps · ${a.oneway?'walks it once':'loops'}`; body.appendChild(d); }
+    chk('goes back to its start when you are caught', a.reset!==false, v=>a.reset=v);
+    chk('one-way (walks the line once)', !!a.oneway, v=>{ a.oneway=v; if(v&&!a.end) a.end=a.route[a.route.length-1]; });
+    H('END POINT'); endRow(a.end, v=>a.end=v);
+    H('SPEED'); { const row=document.createElement('label'); const r=document.createElement('input'); r.type='range'; r.min=.25; r.max=3; r.step=.25; r.value=a.speed||1; r.style.flex='1'; const out=document.createElement('span'); out.style.minWidth='38px'; out.textContent='×'+(+(a.speed||1)).toFixed(2);
+      r.oninput=()=>{ a.speed=+r.value; out.textContent='×'+(+r.value).toFixed(2); touch(); }; r.onchange=()=>{ snap(); }; row.append(r,out); body.appendChild(row); const s2=document.createElement('div'); s2.className='sub'; s2.textContent='×1 normal · lower is slower · higher is faster'; body.appendChild(s2); }
+
+  } else { const k=SEL.k, o=hOpt(k);
+    $('#enTitle').textContent='HUNTER · '+k;
+    H('START');
+    chk('active from the start', !!o.active, v=>o.active=v, o.active?'it hunts you from the first second':'dormant until something wakes it:');
+    if(!o.active){ const w=o.wake=o.wake||[]; const tog=(id,v)=>{ o.wake= v? [...new Set([...w,id])] : w.filter(x=>x!==id); };
+      chk('you come close', w.includes('near'), v=>tog('near',v)); if(w.includes('near')) num('within steps ', o.near||3, 1, 12, v=>o.near=v);
+      chk('you take a fragment', w.includes('frag'), v=>tog('frag',v));
+      chk('you take a key', w.includes('key'), v=>tog('key',v));
+      chk('a timer', w.includes('time'), v=>tog('time',v)); if(w.includes('time')) num('seconds after start ', o.sec||10, 1, 600, v=>o.sec=v);
+      if(!w.length){ const s=document.createElement('div'); s.className='sub'; s.style.color='#ff3b47'; s.textContent='nothing wakes it · it will sleep forever'; body.appendChild(s); } }
+    H('END POINT'); endRow(o.end, v=>o.end=v);
+    H('SPEED'); { const row=document.createElement('label'); const r=document.createElement('input'); r.type='range'; r.min=.25; r.max=3; r.step=.25; r.value=o.speed||1; r.style.flex='1'; const out=document.createElement('span'); out.style.minWidth='38px'; out.textContent='×'+(+(o.speed||1)).toFixed(2);
+      r.oninput=()=>{ o.speed=+r.value; out.textContent='×'+(+r.value).toFixed(2); touch(); }; r.onchange=()=>{ snap(); }; row.append(r,out); body.appendChild(row); const s2=document.createElement('div'); s2.className='sub'; s2.textContent='×1 normal · lower is slower · higher is faster'; body.appendChild(s2); }
+
+  }
+}
+$('#enDel').onclick=()=>{ if(!SEL||!SEL.enemy) return; snap();
+  if(SEL.enemy==='av') L.avs=L.avs.filter(a=>a!==SEL.a); else { L.hunters=L.hunters.filter(k=>k!==SEL.k); if(L.hunterOpts) delete L.hunterOpts[SEL.k]; }
+  SEL=null; touch(); enUI(); ui(); };
 
 addEventListener('keydown',e=>{
   const typing=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
@@ -344,6 +438,7 @@ addEventListener('keydown',e=>{
   if(typing) return;
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){ e.preventDefault(); undo(); return; }
   if(e.code==='Space'){ spaceDown=true; e.preventDefault(); return; }
+  if(e.code==='Escape' && endPick){ endPick=null; opts(); return; }
   if(e.code==='Enter' && avDraft){ finishAV(); return; }
   if(e.code==='Escape'){ avDraft=null; pendingA=null; $('#list').classList.remove('open'); opts(); return; }
   if(e.code==='KeyF' && !e.ctrlKey){ /* F = fragment tool, shift+F = fit */ if(e.shiftKey){ fitView(); return; } }
@@ -373,7 +468,7 @@ $('#btnDelLayer').onclick=()=>{ if(L.layers.length<2) return; const b=$('#btnDel
 $('#name').oninput=e=>{ L.name=e.target.value; touch(); };
 $('#notes').oninput=e=>{ L.notes=e.target.value; touch(); };
 $('#time').oninput=e=>{ L.time=+e.target.value||0; touch(); };
-function objUI(){ const ib=$('#infoBox'); if(SEL && (L.infos||[]).includes(SEL)){ ib.style.display='flex'; $('#objBox').style.display='none';
+function objUI(){ if(!(SEL&&SEL.enemy)) $('#enBox').style.display='none'; else { $('#infoBox').style.display='none'; $('#objBox').style.display='none'; return; } const ib=$('#infoBox'); if(SEL && (L.infos||[]).includes(SEL)){ ib.style.display='flex'; $('#objBox').style.display='none';
     const sel=$('#infoKind'); if(!sel.options.length) INFO_KINDS.forEach(([v,t])=>{ const op=document.createElement('option'); op.value=v; op.textContent=t; sel.appendChild(op); }); sel.value=SEL.kind||'general';
     if(document.activeElement!==$('#infoTitle')) $('#infoTitle').value=SEL.title||''; if(document.activeElement!==$('#infoText')) $('#infoText').value=SEL.text||''; return; }
   ib.style.display='none';
@@ -456,8 +551,17 @@ function draw(t){
   (L.objs||[]).forEach(o=>{ const s=S_(o.at); if(!s) return; drawObj(ctx,o.type,s.x,s.y-24,1); txt(pieceLabel(o),s.x+18,s.y-20,9,OBJC,'left'); if(o===SEL){ ctx.strokeStyle=OBJC; ctx.lineWidth=1.5; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.ellipse(s.x,s.y,22,13,0,0,7); ctx.stroke(); ctx.setLineDash([]); } });
   (L.keys||[]).forEach((k,ix)=>{ const s=S_(k); if(!s) return; drawKey(ctx,s.x,s.y-20+Math.sin(t/380+ix)*2,1); txt('KEY',s.x+16,s.y-14,9,KEYC,'left'); });
   L.locks.forEach(k=>{ const s=S_(k); if(!s) return; const x=s.x, y=s.y-30; ctx.strokeStyle=WHITE; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(x-6,y); ctx.lineTo(x-6,y-7); ctx.arc(x,y-7,6,Math.PI,0); ctx.lineTo(x+6,y); ctx.stroke(); ctx.fillStyle=WHITE; ctx.fillRect(x-10,y-1,20,15); ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(x,y+5,2.2,0,7); ctx.fill(); txt('LOCK',x,s.y+24,9,WHITE,'center'); });
-  L.hunters.forEach(k=>{ const s=S_(k); if(!s) return; ctx.save(); ctx.shadowColor=RED; ctx.shadowBlur=12; ctx.fillStyle=RED; ctx.beginPath(); ctx.ellipse(s.x,s.y,10,6,0,0,7); ctx.fill(); ctx.restore(); txt('HUNTER',s.x+14,s.y-12,9,RED,'left'); });
-  L.avs.forEach((a,ix)=>{ const s=S_(a.route[0]); if(!s) return; ctx.fillStyle=RED; ctx.beginPath(); ctx.ellipse(s.x,s.y,10,6,0,0,7); ctx.fill(); const ty=s.y-38; ctx.strokeStyle=RED; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(s.x,ty-12); ctx.lineTo(s.x+11,ty+7); ctx.lineTo(s.x-11,ty+7); ctx.closePath(); ctx.stroke(); txt('AV-'+String(ix+1).padStart(2,'0'),s.x+15,ty+5,9,RED,'left'); });
+  const endMark=(k,lab)=>{ const s=S_(k); if(!s) return; ctx.strokeStyle=RED; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(s.x-7,s.y-7); ctx.lineTo(s.x+7,s.y+7); ctx.moveTo(s.x+7,s.y-7); ctx.lineTo(s.x-7,s.y+7); ctx.stroke(); txt(lab+' ENDS',s.x+12,s.y+16,8,RED,'left'); };
+  L.hunters.forEach(k=>{ const s=S_(k); if(!s) return; const o=(L.hunterOpts||{})[k]||{active:false,wake:['frag']};
+    ctx.save(); ctx.shadowColor=RED; ctx.shadowBlur=12; ctx.fillStyle=o.active?RED:'rgba(255,59,71,.45)'; ctx.beginPath(); ctx.ellipse(s.x,s.y,10,6,0,0,7); ctx.fill(); ctx.restore();
+    const wk=o.active?'AWAKE':'WAKES: '+((o.wake||[]).map(w=>w==='near'?'NEAR '+(o.near||3):w==='time'?(o.sec||10)+'S':w==='frag'?'FRAG':'KEY').join(' / ')||'NEVER');
+    txt('HUNTER',s.x+14,s.y-12,9,RED,'left'); txt(wk+((o.speed||1)!==1?' · ×'+o.speed:''),s.x+14,s.y-1,7.5,'rgba(255,59,71,.75)','left');
+    if(SEL&&SEL.enemy==='hunter'&&SEL.k===k){ ctx.strokeStyle=RED; ctx.setLineDash([3,3]); ctx.lineWidth=1.5; ctx.beginPath(); ctx.ellipse(s.x,s.y,24,14,0,0,7); ctx.stroke(); ctx.setLineDash([]); }
+    if(o.end) endMark(o.end,'HUNTER'); });
+  L.avs.forEach((a,ix)=>{ const s=S_(a.route[0]); if(!s) return; ctx.fillStyle=RED; ctx.beginPath(); ctx.ellipse(s.x,s.y,10,6,0,0,7); ctx.fill(); const ty=s.y-38; ctx.strokeStyle=RED; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(s.x,ty-12); ctx.lineTo(s.x+11,ty+7); ctx.lineTo(s.x-11,ty+7); ctx.closePath(); ctx.stroke(); txt('AV-'+String(ix+1).padStart(2,'0'),s.x+15,ty+5,9,RED,'left');
+    txt((a.oneway?'ONE-WAY':'LOOP')+(a.reset!==false?' · RESETS':'')+((a.speed||1)!==1?' · ×'+a.speed:''),s.x+15,ty+15,7.5,'rgba(255,59,71,.75)','left');
+    if(SEL&&SEL.enemy==='av'&&SEL.a===a){ ctx.strokeStyle=RED; ctx.setLineDash([3,3]); ctx.lineWidth=1.5; ctx.beginPath(); ctx.ellipse(s.x,s.y,24,14,0,0,7); ctx.stroke(); ctx.setLineDash([]); }
+    if(a.end) endMark(a.end,'AV-'+String(ix+1).padStart(2,'0')); });
   // hover ghost
   if(hover && !drag && tool!=='pan' && tool!=='erase'){ const s=toS(P(hover.i,hover.j)); ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.setLineDash([2,3]); ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(s.x,s.y,17,10.5,0,0,7); ctx.stroke(); ctx.setLineDash([]); }
   if(hover && tool==='erase'){ const s=toS(P(hover.i,hover.j)); ctx.strokeStyle=RED; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(s.x-7,s.y-7); ctx.lineTo(s.x+7,s.y+7); ctx.moveTo(s.x+7,s.y-7); ctx.lineTo(s.x-7,s.y+7); ctx.stroke(); }
@@ -558,8 +662,8 @@ function start(){
   G={t:0,mode:'play',time:L.time||180,trace:0,opened:new Set(),keys:0,keyItems:(L.keys||[]).filter(k=>NODES.has(k)).map(k=>({n:NODES.get(k),got:false,pickT:-9})),coreOpenT:-1,infoSeen:new Set(),pieces:(L.objs||[]).filter(o=>NODES.has(o.at)).map(o=>({o,n:NODES.get(o.at),got:false,pickT:-9})),lockFx:0,flash:0,shake:0,seq:null,log:[],steps:0,caught:0,winT:0,
      pl:{n:st,from:st,k:1,inv:0}, frags:L.frags.filter(k=>NODES.has(k)).map((k,id)=>({id,n:NODES.get(k),got:false,done:false,pickT:-9})),
      delivered:0, tick:0, trail:new Set([st.k]),
-     av:[...L.avs.map(a=>({route:a.route.filter(k=>NODES.has(k)).map(k=>NODES.get(k)),idx:0})).filter(a=>a.route.length).map(a=>({...a,n:a.route[0],from:null,k:1})),
-         ...L.hunters.filter(k=>NODES.has(k)).map(k=>({hunter:true,awake:false,n:NODES.get(k),from:null,k:1,skip:0}))] };
+     av:[...L.avs.map(a=>({route:a.route.filter(k=>NODES.has(k)).map(k=>NODES.get(k)),idx:0,speed:a.speed||1,reset:a.reset!==false,oneway:!!a.oneway,end:a.end&&NODES.get(a.end)||null})).filter(a=>a.route.length).map(a=>({...a,n:a.route[0],from:null,k:1})),
+         ...L.hunters.filter(k=>NODES.has(k)).map(k=>{ const o=(L.hunterOpts||{})[k]||{active:false,wake:['frag'],near:3,sec:10}; return {hunter:true,speed:o.speed||1,awake:!!o.active,o,n:NODES.get(k),from:null,k:1,skip:0,end:o.end&&NODES.get(o.end)||null}; })] };
   { const inf=(L.infos||[]).find(x=>x.at===L.entry); if(inf){ G.infoSeen.add(inf); setTimeout(()=>{ if(PL.on&&!PL.info) openInfo(inf); },450); } }
   CAMp={x:st.x,y:st.y+30}; /* already where the camera settles: no glide at the start */ window.__PG=()=>G; window.__PROJ=function(){ const S=n=>({x:PW/2+(n.x-CAMp.x)*ZM, y:PH/2+(n.y-CAMp.y)*ZM}); return { nodes:[...NODES.values()].filter(n=>n.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(n=>({k:n.k, ...S(n)})), links:E.filter(e=>e.a.l===e.b.l && e.a.l===(G.pl&&G.pl.n?G.pl.n.l:0)).map(e=>({a:S(e.a), b:S(e.b), kind:e.kind})), zm:ZM }; }; say(`${(L.name||'level').toLowerCase()} · the core opens with ${NEED()} fragment${NEED()===1?'':'s'}`); if(!NEED()) G.coreOpenT=0;
 }
@@ -608,9 +712,13 @@ function seqKey(d){ const s=G.seq; if(s.e.seq[s.idx]===d){ s.idx++; beep(600+s.i
   else { s.idx=0; s.err=.35; G.trace=Math.min(100,G.trace+5); G.shake=.2; beep(120,.12,'sawtooth',.05); say('wrong key · +5% trace'); } }
 function checkCaught(){ if(G.pl.inv>0||G.mode!=='play') return; if(G.av.some(a=>a.n===G.pl.n)) caught(); }
 function caught(){ G.caught++; G.trace=Math.min(100,G.trace+22); G.flash=1; G.shake=.4; G.seq=null; beep(80,.35,'sawtooth',.08);
+  G.av.forEach(a=>{ if(!a.hunter && a.reset){ a.idx=0; a.n=a.route[0]; a.from=null; a.k=1; } });   // antiviruses set to reset go back to where they began
   const st=NODES.get(L.entry); G.pl.from=G.pl.n; G.pl.n=st; G.pl.k=0; G.pl.inv=1.4; say('caught · +22% trace · back to entry'); }
 function hunt(a){
-  if(!a.awake){ if(G.frags.some(f=>f.got)){ a.awake=true; say('HUNTER awake'); beep(150,.4,'sawtooth',.06); } return; }
+  if(!a.awake){ const o=a.o||{wake:['frag']}, w=o.wake||[], p=G.pl.n;
+    const near = w.includes('near') && p.l===a.n.l && Math.abs(p.i-a.n.i)+Math.abs(p.j-a.n.j) <= (o.near||3);
+    const why = near?'you came close' : w.includes('frag')&&G.frags.some(f=>f.got)?'a fragment was taken' : w.includes('key')&&G.keyItems.some(q=>q.got)?'a key was taken' : w.includes('time')&&G.t>=(o.sec||10)?'its timer ran out' : null;
+    if(why){ a.awake=true; say('HUNTER awake · '+why); beep(150,.4,'sawtooth',.06); } return; }
   a.skip=(a.skip+1)%2; if(a.skip) return; const goal=G.pl.n; if(goal.l!==a.n.l) return;
   const seen=new Map([[a.n,null]]), q=[a.n];
   while(q.length){ const n=q.shift(); if(n===goal) break; E.forEach(e=>{ if(!pass(e)) return; const o=e.a===n?e.b:e.b===n?e.a:null; if(o&&!seen.has(o)){ seen.set(o,n); q.push(o); } }); }
@@ -621,9 +729,15 @@ function update(dt){
   G.time-=dt; G.trace=Math.min(100,G.trace+dt*.06); if(G.time<=0||G.trace>=100){ G.mode='lost'; beep(60,.6,'sawtooth',.08); return; }
   G.pl.k=Math.min(1,G.pl.k+dt/.13); G.pl.inv=Math.max(0,G.pl.inv-dt); G.flash=Math.max(0,G.flash-dt*1.6); G.shake=Math.max(0,G.shake-dt); G.lockFx=Math.max(0,G.lockFx-dt*.8);
   if(G.seq) G.seq.err=Math.max(0,G.seq.err-dt); E.forEach(e=>{ if(e.built&&e.kind==='gap') e.bt=Math.min(1,e.bt+dt*2.5); });
-  G.av.forEach(a=>a.k=Math.min(1,a.k+dt/.3)); G.tick+=dt;
-  if(G.tick>=TICK){ G.tick-=TICK; G.av.forEach(a=>{ if(a.hunter){ hunt(a); return; } const prev=a.n; a.idx=(a.idx+1)%a.route.length; a.from=prev; a.n=a.route[a.idx]; a.k=0;
-      if(G.pl.n===prev&&G.pl.from===a.n&&G.pl.k<1) caught(); }); checkCaught(); }
+  G.av.forEach(a=>a.k=Math.min(1,a.k+dt*(a.speed||1)/.3)); let stepped=false;
+  G.av.forEach(a=>{ a.acc=(a.acc||0)+dt*(a.speed||1); });
+  if(G.av.some(a=>a.acc>=TICK)){ G.av.forEach(a=>{ if(a.gone||a.acc<TICK) return; a.acc-=TICK; stepped=true; if(a.hunter){ hunt(a); if(a.end&&a.n===a.end){ a.gone=true; say('HUNTER gone'); } return; }
+      if(a.oneway && a.idx>=a.route.length-1){ a.gone=true; return; }
+      const prev=a.n; a.idx=(a.idx+1)%a.route.length; a.from=prev; a.n=a.route[a.idx]; a.k=0;
+      if(G.pl.n===prev&&G.pl.from===a.n&&G.pl.k<1) caught();
+      if(a.end && a.n===a.end){ a.gone=true; } });
+    if(G.av.some(a=>a.gone)){ G.av.filter(a=>a.gone).forEach(a=>{ G.vanish=G.vanish||[]; G.vanish.push({n:a.n,t:G.t}); }); G.av=G.av.filter(a=>!a.gone); }   // reached its end: gone from the level
+    checkCaught(); }
 }
 addEventListener('keydown',e=>{ if(!PL.on) return; e.stopImmediatePropagation();
   if(PL.info){ const mv=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(e.code);
