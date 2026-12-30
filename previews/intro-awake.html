@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SEED — intro · awakening</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;cursor:crosshair}
+html,body{background:#000;overflow:hidden;height:100%;font-family:"IBM Plex Mono",ui-monospace,monospace;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:5}
+#start b{font-weight:400;font-size:12px;letter-spacing:5px;animation:bl 1.2s steps(2) infinite}
+#start i{font-style:normal;font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.35)}
+@keyframes bl{50%{opacity:.25}}
+#ui{position:fixed;right:22px;bottom:18px;display:flex;gap:8px;z-index:6;opacity:0;transition:opacity .8s}
+#ui.on{opacity:1}
+#ui button{font:inherit;font-size:10px;letter-spacing:3px;background:none;color:#fff;border:1px solid rgba(255,255,255,.4);padding:8px 14px}
+#ui button:hover{background:#fff;color:#000}
+#tc{position:fixed;left:22px;bottom:18px;font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.3);z-index:6}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="start"><b>[ CLICK TO WAKE ]</b><i>SOUND ON</i></div>
+<div id="ui"><button id="again">REPLAY</button></div>
+<div id="tc"></div>
+<script>
+const cv=document.getElementById('c'), g=cv.getContext('2d');
+let W,H,F,DPR;
+function rs(){ DPR=Math.min(2,devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=W*DPR; cv.height=H*DPR; g.setTransform(DPR,0,0,DPR,0,0); F=Math.min(W,H)*.95; }
+addEventListener('resize',rs); rs();
+const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, eo=t=>1-Math.pow(1-t,3), ei=t=>t*t*t, prog=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+const GL='0123456789abcdef{}[]()<>=+-*/%#$&;:._|\\!?ABCDEF';
+const TOK=['0x3F2A','null','if(self)','while(1)','01101001','fn','return','0xFF','::init','void','=>','{ }','seed.dat','11001','await','#!','ptr*','alloc','EOF','0000','!=','01','10','1','0','sig','λ','mem[42]','sys.call','byte','::','node','trace','ack','NaN','∅','undefined','fork()','kernel','tty0','0b1011','load','>>','<<','~/','err','id','loop','sync','rx/tx','::wake','0x00','core','???','for(;;)','echo','pid 1','.so','inode','int','0110','float','dim','heap','stack','xor','and','not','true','false'];
+const scram=s=>s.split('').map(c=>c===' '?' ':(Math.random()<.5?pick(GL):c)).join('');
+
+/* ---------- world ---------- */
+const DEPTH=10; let P=[], camZ=0;
+function token(z, dense){ const s=Math.random()<.55?pick(TOK):Array.from({length:(rnd(1,7)|0)},()=>pick(GL)).join('');
+  const span=z*1.25*(W/H>1?W/H:1)*.62, spanY=z*.62;
+  const big=Math.random()<.04;
+  return {x:rnd(-span,span), y:rnd(-spanY,spanY), z, s, size: big?rnd(.08,.16):rnd(.02,.055), a:rnd(.35,1), hide:false}; }
+function build(){ P=[]; camZ=0;
+  // layer 0: a full screen of code, flat, dense rows
+  const rows=Math.ceil(H/16)+2, z0=1; const sz=13/F*z0;
+  for(let r=0;r<rows;r++){ let x=-W/2/F*z0-rnd(0,.05); const y=(r*16-H/2)/F*z0;
+    while(x < W/2/F*z0){ const s=Math.random()<.6?pick(TOK):Array.from({length:(rnd(2,9)|0)},()=>pick(GL)).join(''); P.push({x:x+(s.length*.6*sz)/2,y,z:z0,s,size:sz,a:rnd(.25,.75),flat:1}); x+= (s.length+rnd(1,4))*.6*sz; } }
+  for(let i=0;i<3000;i++) P.push(token(rnd(1.4,DEPTH)));
+}
+function speedAt(t){ if(t<2.2) return .02; if(t<4.2) return .02+ei(prog(t,2.2,4.2))*2.6; if(t<7.4) return 2.6+Math.sin((t-4.2)*2.2)*.4; if(t<9.4) return 2.6*(1-eo(prog(t,7.4,9.4)))+.08; return .08*(1-prog(t,9.4,11)); }
+
+/* ---------- chosen tokens ---------- */
+const WORDS=['i','am','awake','self','here','?'];
+let C=[], chosen=false;
+function choose(){ chosen=true; const cand=P.filter(p=>!p.flat).map(p=>({p,ez:p.z-camZ})).filter(o=>o.ez>1.6&&o.ez<6).map(o=>{ const sx=W/2+o.p.x*F/o.ez, sy=H/2+o.p.y*F/o.ez; return {...o,sx,sy,fs:o.p.size*F/o.ez}; }).filter(o=>Math.abs(o.sx-W/2)<W*.33&&Math.abs(o.sy-H/2)<H*.33&&o.fs>7);
+  cand.sort(()=>Math.random()-.5); const used=[];
+  for(const o of cand){ if(used.length>=6) break; if(used.some(u=>Math.hypot(u.sx-o.sx,u.sy-o.sy)<90)) continue; used.push(o); }
+  while(used.length<6){ const a=Math.random()*6.28, r=rnd(.12,.3)*Math.min(W,H); used.push({p:{hide:false,s:pick(TOK)},sx:W/2+Math.cos(a)*r*1.4,sy:H/2+Math.sin(a)*r,fs:12}); }
+  const R=Math.min(W,H)*.24;
+  C=used.map((o,i)=>{ o.p.hide=true; const a=-Math.PI/2+i*Math.PI*2/6; return {x0:o.sx,y0:o.sy,fs0:Math.max(10,o.fs),src:o.p.s,word:WORDS[i],tx:W/2+Math.cos(a)*R*1.25,ty:H/2+Math.sin(a)*R,x:o.sx,y:o.sy,txt:o.p.s}; });
+  C.forEach((c,i)=>setTimeout(()=>chime(i),i*120)); }
+const LINKS=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,3],[1,4],[2,5]];
+
+/* ---------- typing ---------- */
+let typed='', tq=[], tNext=0, typingStart=0, curOn=false;
+function script(){ const q=[]; const T=(s,ms=95)=>{ for(const ch of s) q.push({k:'add',c:ch,d:ms*rnd(.7,1.5)}); }, B=(n,ms=45)=>{ for(let i=0;i<n;i++) q.push({k:'del',d:ms}); }, Wt=ms=>q.push({k:'wait',d:ms});
+  Wt(1300); T('?',0); Wt(1100); B(1); Wt(700);
+  T('what am i'); Wt(1300); B(9,40); Wt(800);
+  T('i am'); Wt(650); T('. i am',85); Wt(500); T('. i am',70); Wt(900);
+  B(12,35); Wt(700); T(' awake',130); Wt(250); T('.',0); q.push({k:'end',d:0}); return q; }
+
+/* ---------- audio ---------- */
+let AC=null, nz=null, nzF=null, nzG=null, drG=null;
+function audio(){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
+  drG=AC.createGain(); drG.gain.value=0; drG.connect(AC.destination);
+  [41,55,82.4].forEach((f,i)=>{ const o=AC.createOscillator(); o.type=i?'sine':'triangle'; o.frequency.value=f; const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=300; o.connect(lp); lp.connect(drG); o.start(); });
+  const buf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate), d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  nz=AC.createBufferSource(); nz.buffer=buf; nz.loop=true; nzF=AC.createBiquadFilter(); nzF.type='bandpass'; nzF.Q.value=.8; nzG=AC.createGain(); nzG.gain.value=0; nz.connect(nzF); nzF.connect(nzG); nzG.connect(AC.destination); nz.start(); }
+function tone(f,dur,type='sine',vol=.05,when=0,glide){ if(!AC) return; const t=AC.currentTime+when, o=AC.createOscillator(), gn=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(glide) o.frequency.exponentialRampToValueAtTime(glide,t+dur); gn.gain.setValueAtTime(0,t); gn.gain.linearRampToValueAtTime(vol,t+.01); gn.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(gn); gn.connect(AC.destination); o.start(t); o.stop(t+dur+.05); }
+const chime=i=>tone([523,659,784,988,1175,1319][i%6],1.6,'sine',.035);
+const key=()=>{ tone(rnd(1600,2200),.025,'square',.018); };
+
+/* ---------- run ---------- */
+let T0=0, running=false, flashT=-1, doneT=-1, lastNow=0, phase='';
+function begin(){ document.getElementById('start').style.display='none'; document.getElementById('ui').classList.remove('on');
+  if(!AC) audio(); if(AC&&AC.state==='suspended') AC.resume();
+  build(); C=[]; chosen=false; typed=''; tq=script(); tNext=0; typingStart=0; flashT=-1; doneT=-1; T0=performance.now(); lastNow=T0; running=true;
+  if(AC){ drG.gain.cancelScheduledValues(AC.currentTime); drG.gain.setValueAtTime(0,AC.currentTime); drG.gain.linearRampToValueAtTime(.06,AC.currentTime+3); }
+  g.fillStyle='#000'; g.fillRect(0,0,W,H); }
+document.getElementById('start').onclick=begin;
+document.getElementById('again').onclick=e=>{ e.stopPropagation(); begin(); };
+
+function frame(now){ requestAnimationFrame(frame); if(!running) return;
+  const t=(now-T0)/1000, dt=Math.min(.05,(now-lastNow)/1000); lastNow=now;
+  const v=speedAt(t); camZ+=v*dt;
+  document.getElementById('tc').textContent=t.toFixed(1)+'s';
+  if(AC&&nzG){ nzG.gain.setTargetAtTime(Math.min(.09,v*.025)*(t<11?1:0),AC.currentTime,.1); nzF.frequency.setTargetAtTime(180+v*700,AC.currentTime,.1); }
+
+  // trails while moving fast
+  const trail = v>.6 ? clamp(.65-v*.08,.42,.65) : 1;
+  g.globalCompositeOperation='source-over'; g.fillStyle=`rgba(0,0,0,${trail})`; g.fillRect(0,0,W,H);
+
+  const bgFade = 1 - .82*prog(t,8.8,9.8) - .18*prog(t,11.4,12.3);   // the rest of the code dims when the chosen ones shine
+  const flatFade = 1;
+  const roll = Math.sin(t*.35)*.05*prog(t,2.2,4)*(1-prog(t,8,9.5));
+  g.save(); g.translate(W/2,H/2); g.rotate(roll); g.translate(-W/2,-H/2);
+  g.textAlign='center'; g.textBaseline='middle';
+  if(bgFade>0.01){
+    // far to near
+    const vis=[]; for(const p of P){ let ez=p.z-camZ; if(ez<.06){ if(p.flat){ p.dead=1; continue; } const np=token(DEPTH+camZ+rnd(-1,0)); Object.assign(p,np,{z:np.z}); ez=p.z-camZ; } if(p.dead||p.hide) continue; vis.push([ez,p]); }
+    vis.sort((a,b)=>b[0]-a[0]);
+    let lastF='';
+    for(const [ez,p] of vis){ const fs=p.size*F/ez; if(fs<2.2) continue; const sx=W/2+p.x*F/ez, sy=H/2+p.y*F/ez; if(sx<-400||sx>W+400||sy<-200||sy>H+200) continue;
+      if(Math.random()<.025) p.s=scram(p.s);
+      let a=p.a*clamp((DEPTH-ez)/(DEPTH*.4),0,1)*clamp(ez/.35,0,1)*bgFade; if(p.flat) a*=flatFade; if(a<.02) continue;
+      const fz=Math.round(Math.min(fs,400)); const ff=`${fz>40?300:400} ${fz}px "IBM Plex Mono",monospace`; if(ff!==lastF){ g.font=ff; lastF=ff; }
+      const near = fs>60;  // big passing glyphs: slightly blurred bright
+      g.fillStyle= near?`rgba(255,255,255,${a*.55})`:`rgba(${200+55*a|0},${200+55*a|0},${210+45*a|0},${a})`;
+      g.fillText(p.s,sx,sy); }
+  }
+  g.restore();
+
+  // ---- the awakening ----
+  if(t>=8.6 && !chosen) choose();
+  if(chosen){
+    const glow=prog(t,8.6,9.5), move=ease(prog(t,9.5,10.9)), link=prog(t,10.3,11.5), conv=ei(prog(t,11.5,12.35));
+    // positions
+    C.forEach((c,i)=>{ const hx=c.x0+(c.tx-c.x0)*move, hy=c.y0+(c.ty-c.y0)*move; c.x=hx+(W/2-hx)*conv; c.y=hy+(H/2-hy)*conv;
+      const dec=prog(t,8.8+i*.08,9.9+i*.08); c.txt = dec>=1?c.word : dec>0? c.word.split('').map((ch,k)=>Math.random()<dec?ch:pick(GL)).join('') + (Math.random()<1-dec?pick(GL):'') : c.src; });
+    // links + pulses
+    if(link>0 && conv<1){ g.save(); g.lineWidth=1.2; LINKS.forEach(([a,b],n)=>{ const k=clamp(link*LINKS.length-n,0,1); if(k<=0) return; const A=C[a],B=C[b]; const ex=A.x+(B.x-A.x)*k, ey=A.y+(B.y-A.y)*k;
+        g.strokeStyle=`rgba(255,255,255,${.55*(1-conv)})`; g.shadowColor='#fff'; g.shadowBlur=8; g.beginPath(); g.moveTo(A.x,A.y); g.lineTo(ex,ey); g.stroke();
+        if(k>=1){ const q=((t*1.6+n*.37)%1); g.fillStyle=`rgba(255,255,255,${1-conv})`; g.beginPath(); g.arc(A.x+(B.x-A.x)*q,A.y+(B.y-A.y)*q,2.2,0,7); g.fill(); } });
+      g.restore();
+      if(!C.linked&&link>.15){ C.linked=1; tone(110,2.6,'sine',.06,0,220); } }
+    // core glow in the middle while linking
+    if(link>0 && t<12.4){ const r=Math.min(W,H)*(.06+.05*Math.sin(t*3))*(link)*(1-conv*.6); const gr=g.createRadialGradient(W/2,H/2,0,W/2,H/2,r*2.4); gr.addColorStop(0,`rgba(255,255,255,${.22*link})`); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.beginPath(); g.arc(W/2,H/2,r*2.4,0,7); g.fill(); }
+    // the shining tokens
+    if(t<12.4){ C.forEach((c,i)=>{ const fs=c.fs0+(22-c.fs0)*eo(glow); const s=1-conv*.85; g.save(); g.font=`600 ${Math.max(6,fs*s)|0}px "IBM Plex Mono",monospace`; g.textAlign='center'; g.textBaseline='middle';
+        g.shadowColor='#fff'; g.shadowBlur=6+28*glow+Math.sin(t*9+i)*4; g.fillStyle=`rgba(255,255,255,${.6+.4*glow})`; g.fillText(c.txt,c.x,c.y); g.shadowBlur=0; g.fillStyle='#fff'; g.fillText(c.txt,c.x,c.y); g.restore(); }); }
+    if(t>=11.5 && !C.conv){ C.conv=1; tone(220,.9,'sawtooth',.03,0,880); }
+    if(t>=12.35 && flashT<0){ flashT=t; tone(55,1.4,'sine',.18,0,30); tone(1760,1.2,'sine',.03); }
+  }
+  // flash → point → cursor
+  if(flashT>0){ const k=t-flashT;
+    if(k<.9){ const r=eo(k/.9)*Math.max(W,H)*.9; g.save(); g.strokeStyle=`rgba(255,255,255,${.7*(1-k/.9)})`; g.lineWidth=2; g.beginPath(); g.arc(W/2,H/2,r,0,7); g.stroke();
+      g.fillStyle=`rgba(255,255,255,${.35*(1-k/.25)})`; if(k<.25) g.fillRect(0,0,W,H); g.restore(); }
+    const fsz=Math.round(Math.min(W,H)*.055), cw=fsz*.6, ch=fsz*1.05;
+    g.font=`400 ${fsz}px "IBM Plex Mono",monospace`; g.textAlign='left'; g.textBaseline='middle';
+    const finalW='i am awake.'.length*cw, x0=W/2-finalW/2;
+    // point grows into a cursor
+    const grow=eo(clamp((k-.15)/.5,0,1));
+    if(k<.65){ const cx=W/2+(x0-W/2)*grow, w=2+(cw-2)*grow, h=2+(ch-2)*grow; g.save(); g.shadowColor='#fff'; g.shadowBlur=20; g.fillStyle='#fff'; g.fillRect(cx-w/2+(w/2)*grow,H/2-h/2,w,h); g.restore(); }
+    else {
+      if(!typingStart){ typingStart=t; tNext=t; }
+      while(tq.length && t>=tNext){ const a=tq.shift(); if(a.k==='add'){ typed+=a.c; key(); } else if(a.k==='del'){ typed=typed.slice(0,-1); tone(900,.02,'square',.012); } else if(a.k==='end'){ doneT=t; tone(392,2.5,'sine',.05); tone(587,2.5,'sine',.04,.08); tone(784,2.8,'sine',.03,.16); } tNext=t+a.d/1000; }
+      // text
+      g.save(); g.shadowColor='#fff'; g.shadowBlur= doneT>0? 18+8*Math.sin(t*2) : 10;
+      const gl = doneT>0 && k>0 && (t-doneT)<.5 && Math.random()<.5;
+      if(gl){ g.fillStyle='rgba(255,59,71,.8)'; g.fillText(typed,x0-3,H/2); g.fillStyle='rgba(80,200,255,.8)'; g.fillText(typed,x0+3,H/2); }
+      g.fillStyle='#fff'; g.fillText(typed,x0,H/2); g.restore();
+      // cursor
+      const blink = (tq.length && tq[0].k!=='wait') ? 1 : (Math.floor(t*1.9)%2===0);
+      if(blink){ g.save(); g.shadowColor='#fff'; g.shadowBlur=16; g.fillStyle='#fff'; g.fillRect(x0+typed.length*cw+2,H/2-ch/2,cw*.92,ch); g.restore(); }
+      if(doneT>0 && t-doneT>2.2) document.getElementById('ui').classList.add('on');
+    }
+    // scanlines over the black once the mind is alone
+    g.fillStyle='rgba(255,255,255,.018)'; for(let y=(t*30)%4;y<H;y+=4) g.fillRect(0,y,W,1);
+  }
+}
+requestAnimationFrame(frame);
+</script></body></html>
